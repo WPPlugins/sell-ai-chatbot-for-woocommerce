@@ -1,0 +1,1531 @@
+# Sellia AI WooCommerce Plugin
+# Copyright (C) 2025 Sellia AI
+# This file is distributed under the same license as the plugin.
+msgid ""
+msgstr ""
+"Project-Id-Version: Sellia AI WooCommerce Plugin\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-01-01 00:00+0000\n"
+"PO-Revision-Date: 2025-01-01 00:00+0000\n"
+"Last-Translator: Sellia AI <support@sellia.ai>\n"
+"Language-Team: Template\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Sellia AI i18n generator\n"
+"X-Domain: woo-ai-chatbot\n"
+
+
+msgid "\" products. You can resume.\""
+msgstr ""
+
+msgid "\" products.\""
+msgstr ""
+
+msgid "\"Add to cart\" button in cards"
+msgstr ""
+
+msgid "+ Add"
+msgstr ""
+
+msgid "+ Add synonym"
+msgstr ""
+
+msgid "24/7 sales assistant"
+msgstr ""
+
+msgid "AI"
+msgstr ""
+
+msgid "AI Product Enrichment"
+msgstr ""
+
+msgid "AI Prompt"
+msgstr ""
+
+msgid "AI Search Maintenance"
+msgstr ""
+
+msgid "AI model"
+msgstr ""
+
+msgid "AI response language"
+msgstr ""
+
+msgid "AI semantic search"
+msgstr ""
+
+msgid "AI will analyze products and suggest synonyms. Requires enriched products."
+msgstr ""
+
+msgid "AI will analyze your product keywords and automatically suggest synonym pairs tailored to the store assortment. Requires enriched products."
+msgstr ""
+
+msgid "AI will analyze your product keywords and generate synonyms. This may take up to 30 seconds. Continue?"
+msgstr ""
+
+msgid "AI will generate synonyms based on products. Continue?"
+msgstr ""
+
+msgid "API"
+msgstr ""
+
+msgid "API & Model"
+msgstr ""
+
+msgid "API Key"
+msgstr ""
+
+msgid "API Key:"
+msgstr ""
+
+msgid "API connection test"
+msgstr ""
+
+msgid "API key is not exported."
+msgstr ""
+
+msgid "Accent color"
+msgstr ""
+
+msgid "Action %d"
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Active OpenAI model"
+msgstr ""
+
+msgid "Active model"
+msgstr ""
+
+msgid "Add API key →"
+msgstr ""
+
+msgid "Add synonym"
+msgstr ""
+
+msgid "Add to cart events"
+msgstr ""
+
+msgid "Additional instructions appended to every system prompt."
+msgstr ""
+
+msgid "Advanced"
+msgstr ""
+
+msgid "Advanced settings"
+msgstr ""
+
+msgid "Aggressive sales"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "All languages"
+msgstr ""
+
+msgid "Analytics"
+msgstr ""
+
+msgid "Analytics and leads"
+msgstr ""
+
+msgid "Answers questions and helps find products"
+msgstr ""
+
+msgid "Appearance"
+msgstr ""
+
+msgid "Appearance & Behaviour"
+msgstr ""
+
+msgid "Asks for email after the conversation ends"
+msgstr ""
+
+msgid "Auto — match customer's language"
+msgstr ""
+
+msgid "Auto-open"
+msgstr ""
+
+msgid "Automotive"
+msgstr ""
+
+msgid "Avg. tokens / message"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Backend"
+msgstr ""
+
+msgid "Balanced"
+msgstr ""
+
+msgid "Behaviour"
+msgstr ""
+
+msgid "Blacklist (exclude)"
+msgstr ""
+
+msgid "Bottom"
+msgstr ""
+
+msgid "Bottom left"
+msgstr ""
+
+msgid "Bottom right"
+msgstr ""
+
+msgid "Browsing"
+msgstr ""
+
+msgid "Button offset"
+msgstr ""
+
+msgid "Button position"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Casual"
+msgstr ""
+
+msgid "Chat Logs"
+msgstr ""
+
+msgid "Chat logs"
+msgstr ""
+
+msgid "Chat opens a few seconds after visiting the page"
+msgstr ""
+
+msgid "Chat-to-order rate"
+msgstr ""
+
+msgid "Chatbot"
+msgstr ""
+
+msgid "Chatbot active"
+msgstr ""
+
+msgid "Chatbot appearance"
+msgstr ""
+
+msgid "Chatbot disabled"
+msgstr ""
+
+msgid "Chatbot name"
+msgstr ""
+
+msgid "Chatbot status"
+msgstr ""
+
+msgid "Chatbot status updated."
+msgstr ""
+
+msgid "Check status"
+msgstr ""
+
+msgid "Checking…"
+msgstr ""
+
+msgid "Clear"
+msgstr ""
+
+msgid "Clear cache"
+msgstr ""
+
+msgid "Clear lock"
+msgstr ""
+
+msgid "Clear search cache"
+msgstr ""
+
+msgid "Clearing…"
+msgstr ""
+
+msgid "Clears and rebuilds the"
+msgstr ""
+
+msgid "Clears category and product embedding transients. New searches will rebuild the cache automatically. Does not delete database data."
+msgstr ""
+
+msgid "Click \"Check status\" to see how many products are waiting for enrichment."
+msgstr ""
+
+msgid "Click \"Refresh\" to load recent reports."
+msgstr ""
+
+msgid "Click \"Refresh\" to load the latest reports."
+msgstr ""
+
+msgid "Click \"Start generation\" — AI will process each product one by one."
+msgstr ""
+
+msgid "Color:"
+msgstr ""
+
+msgid "Comparing products"
+msgstr ""
+
+msgid "Comparisons"
+msgstr ""
+
+msgid "Concise"
+msgstr ""
+
+msgid "Configured"
+msgstr ""
+
+msgid "Connect with OpenAI"
+msgstr ""
+
+msgid "Connected"
+msgstr ""
+
+msgid "Connection OK"
+msgstr ""
+
+msgid "Connection error"
+msgstr ""
+
+msgid "Connection error."
+msgstr ""
+
+msgid "Connection test"
+msgstr ""
+
+msgid "Construction"
+msgstr ""
+
+msgid "Context"
+msgstr ""
+
+msgid "Conversation memory:"
+msgstr ""
+
+msgid "Conversations"
+msgstr ""
+
+msgid "Conversations (%dd)"
+msgstr ""
+
+msgid "Conversations today"
+msgstr ""
+
+msgid "Conversion rate"
+msgstr ""
+
+msgid "Conversions"
+msgstr ""
+
+msgid "Cosmetics"
+msgstr ""
+
+msgid "Cost of full reindexing: ~$"
+msgstr ""
+
+msgid "Cost: ~$0.0002/product (gpt-4o-mini)."
+msgstr ""
+
+msgid "Count"
+msgstr ""
+
+msgid "Coverage"
+msgstr ""
+
+msgid "Cron jobs"
+msgstr ""
+
+msgid "Cron: logs"
+msgstr ""
+
+msgid "Custom instructions"
+msgstr ""
+
+msgid "Customer"
+msgstr ""
+
+msgid "Customize to match your store."
+msgstr ""
+
+msgid "Daily conversations"
+msgstr ""
+
+msgid "Daily revenue"
+msgstr ""
+
+msgid "Daily revenue via chat"
+msgstr ""
+
+msgid "Dashboard"
+msgstr ""
+
+msgid "Data"
+msgstr ""
+
+msgid "Data export"
+msgstr ""
+
+msgid "Data removal"
+msgstr ""
+
+msgid "Database tables"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Debug disabled."
+msgstr ""
+
+msgid "Debug information"
+msgstr ""
+
+msgid "Debug is active — queries are being logged."
+msgstr ""
+
+msgid "Debug mode"
+msgstr ""
+
+msgid "Debug mode is"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Delete all data when plugin is removed"
+msgstr ""
+
+msgid "Delete document"
+msgstr ""
+
+msgid "Delete the entire vector index? This action cannot be undone."
+msgstr ""
+
+msgid "Delete the uploaded privacy policy document?"
+msgstr ""
+
+msgid "Delete the uploaded terms document?"
+msgstr ""
+
+msgid "Delete this synonym?"
+msgstr ""
+
+msgid "Detailed"
+msgstr ""
+
+msgid "Diagnostics"
+msgstr ""
+
+msgid "Disable"
+msgstr ""
+
+msgid "Disable chatbot"
+msgstr ""
+
+msgid "Disable debug"
+msgstr ""
+
+msgid "Disabled"
+msgstr ""
+
+msgid "Display currency"
+msgstr ""
+
+msgid "Display products as cards"
+msgstr ""
+
+msgid "Distance of the button from the screen edge (in pixels)."
+msgstr ""
+
+msgid "Do not leave enabled permanently in production"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Done!"
+msgstr ""
+
+msgid "Done! Indexed "
+msgstr ""
+
+msgid "Done! Processed "
+msgstr ""
+
+msgid "Download JSON"
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "Electronics"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "Email notifications"
+msgstr ""
+
+msgid "Embedded chat"
+msgstr ""
+
+msgid "Embeddings Index"
+msgstr ""
+
+msgid "Embeddings coverage"
+msgstr ""
+
+msgid "Embeddings index"
+msgstr ""
+
+msgid "Embeddings processing"
+msgstr ""
+
+msgid "Embeds the chat widget in page content."
+msgstr ""
+
+msgid "Empty = all products"
+msgstr ""
+
+msgid "Enable"
+msgstr ""
+
+msgid "Enable chatbot"
+msgstr ""
+
+msgid "Enable debug"
+msgstr ""
+
+msgid "Enable debug mode to start logging queries."
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Enriched"
+msgstr ""
+
+msgid "Enriched:"
+msgstr ""
+
+msgid "Enrichment"
+msgstr ""
+
+msgid "Enter API key."
+msgstr ""
+
+msgid "Environment"
+msgstr ""
+
+msgid "Error"
+msgstr ""
+
+msgid "Error loading reports."
+msgstr ""
+
+msgid "Error starting: "
+msgstr ""
+
+msgid "Error stopping."
+msgstr ""
+
+msgid "Error."
+msgstr ""
+
+msgid "Error:"
+msgstr ""
+
+msgid "Error: "
+msgstr ""
+
+msgid "Est. API cost"
+msgstr ""
+
+msgid "Est. index cost"
+msgstr ""
+
+msgid "Est. total cost (USD)"
+msgstr ""
+
+msgid "Estimated time"
+msgstr ""
+
+msgid "Events"
+msgstr ""
+
+msgid "Export"
+msgstr ""
+
+msgid "Export / Import settings"
+msgstr ""
+
+msgid "Export CSV"
+msgstr ""
+
+msgid "Export Conversions CSV"
+msgstr ""
+
+msgid "Export Data"
+msgstr ""
+
+msgid "Export Leads CSV"
+msgstr ""
+
+msgid "Export conversions CSV"
+msgstr ""
+
+msgid "Export leads CSV"
+msgstr ""
+
+msgid "FAQ auto-replies"
+msgstr ""
+
+msgid "Fashion"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Flush runtime cache"
+msgstr ""
+
+msgid "Food"
+msgstr ""
+
+msgid "Forbidden topics"
+msgstr ""
+
+msgid "Force the AI to always respond in this language, regardless of the language the customer writes in."
+msgstr ""
+
+msgid "Formal"
+msgstr ""
+
+msgid "Format: %s — one pair per line. Answered without calling the OpenAI API."
+msgstr ""
+
+msgid "Found saved progress: processed "
+msgstr ""
+
+msgid "Friendly"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "From:"
+msgstr ""
+
+msgid "Full page dedicated to chat."
+msgstr ""
+
+msgid "Full screen"
+msgstr ""
+
+msgid "GPT-4o Mini — fast and cheap"
+msgstr ""
+
+msgid "GPT-4o Mini — fast, economical (recommended)"
+msgstr ""
+
+msgid "GPT-4o — best quality"
+msgstr ""
+
+msgid "GPT-5 (recommended)"
+msgstr ""
+
+msgid "Generate AI synonyms"
+msgstr ""
+
+msgid "Generates keywords and use description for each product in customer language. Improves search relevance."
+msgstr ""
+
+msgid "Generating…"
+msgstr ""
+
+msgid "Generation uses OpenAI gpt-4o-mini. Cost: approx. $0.0002 per product. For 500 products = ~$0.10."
+msgstr ""
+
+msgid "Get your key at %s."
+msgstr ""
+
+msgid "H."
+msgstr ""
+
+msgid "Hide on pages"
+msgstr ""
+
+msgid "Home & Garden"
+msgstr ""
+
+msgid "How many products AI considers per response (5–100)."
+msgstr ""
+
+msgid "If provided, AI will direct customers to this page for GDPR/privacy questions."
+msgstr ""
+
+msgid "If provided, AI will direct customers to this page for returns/purchase conditions questions."
+msgstr ""
+
+msgid "Import"
+msgstr ""
+
+msgid "In index"
+msgstr ""
+
+msgid "Indexed "
+msgstr ""
+
+msgid "Indexed / Total"
+msgstr ""
+
+msgid "Indexing complete!"
+msgstr ""
+
+msgid "Indexing started in background. Progress is updated every few seconds."
+msgstr ""
+
+msgid "Indexing stopped."
+msgstr ""
+
+msgid "Industry template"
+msgstr ""
+
+msgid "Info about shipping, returns, etc. — AI will use this."
+msgstr ""
+
+msgid "Interested / lead"
+msgstr ""
+
+msgid "Interested in"
+msgstr ""
+
+msgid "Key starts with"
+msgstr ""
+
+msgid "Knowledge base"
+msgstr ""
+
+msgid "Label"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Language of the chat widget buttons and labels (buttons, placeholders, error messages)."
+msgstr ""
+
+msgid "Language settings"
+msgstr ""
+
+msgid "Last activity"
+msgstr ""
+
+msgid "Last full indexing"
+msgstr ""
+
+msgid "Lead capture"
+msgstr ""
+
+msgid "Leads"
+msgstr ""
+
+msgid "Live preview"
+msgstr ""
+
+msgid "Load synonym list"
+msgstr ""
+
+msgid "Load synonyms"
+msgstr ""
+
+msgid "Loading…"
+msgstr ""
+
+msgid "Log retention"
+msgstr ""
+
+msgid "Logged output tokens"
+msgstr ""
+
+msgid "Logging"
+msgstr ""
+
+msgid "Logs"
+msgstr ""
+
+msgid "Logs & Data"
+msgstr ""
+
+msgid "Main term"
+msgstr ""
+
+msgid "Main term (e.g. pendrive)"
+msgstr ""
+
+msgid "Maintenance"
+msgstr ""
+
+msgid "Manage index"
+msgstr ""
+
+msgid "Max response length (100–4000). Default: 600."
+msgstr ""
+
+msgid "Max tokens"
+msgstr ""
+
+msgid "Max. execution time"
+msgstr ""
+
+msgid "Max. upload"
+msgstr ""
+
+msgid "Memory limit"
+msgstr ""
+
+msgid "Message input placeholder"
+msgstr ""
+
+msgid "Message to send"
+msgstr ""
+
+msgid "Messages"
+msgstr ""
+
+msgid "Messages sent"
+msgstr ""
+
+msgid "Missing"
+msgstr ""
+
+msgid "Model"
+msgstr ""
+
+msgid "Most frequent customer questions"
+msgstr ""
+
+msgid "Most frequent questions"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Name:"
+msgstr ""
+
+msgid "Navigation"
+msgstr ""
+
+msgid "Network error"
+msgstr ""
+
+msgid "Network error."
+msgstr ""
+
+msgid "New leads"
+msgstr ""
+
+msgid "Next run:"
+msgstr ""
+
+msgid "Next →"
+msgstr ""
+
+msgid "No chat logs yet. Logs will appear here when customers start using the chatbot."
+msgstr ""
+
+msgid "No conversations yet."
+msgstr ""
+
+msgid "No data"
+msgstr ""
+
+msgid "No history yet. Send a chat message to log the first query."
+msgstr ""
+
+msgid "No leads yet."
+msgstr ""
+
+msgid "No leads yet. Leads are captured when customers ask about out-of-stock products or when the chatbot collects their email."
+msgstr ""
+
+msgid "No reports. Perform a search in the chatbot."
+msgstr ""
+
+msgid "No reports. Run a search in the chatbot to generate a report."
+msgstr ""
+
+msgid "No synonyms defined."
+msgstr ""
+
+msgid "No synonyms."
+msgstr ""
+
+msgid "Not configured"
+msgstr ""
+
+msgid "Not detected"
+msgstr ""
+
+msgid "Not scheduled"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Offline"
+msgstr ""
+
+msgid "Old logs cleanup"
+msgstr ""
+
+msgid "On uninstall"
+msgstr ""
+
+msgid "One question per line. Will appear as buttons when chat opens."
+msgstr ""
+
+msgid "Online"
+msgstr ""
+
+msgid "Open automatically after"
+msgstr ""
+
+msgid "Open dashboard →"
+msgstr ""
+
+msgid "OpenAI API key"
+msgstr ""
+
+msgid "OpenAI API key missing"
+msgstr ""
+
+msgid "OpenAI Connection"
+msgstr ""
+
+msgid "Options"
+msgstr ""
+
+msgid "Or upload a PDF/DOCX/TXT file (content will be read by AI):"
+msgstr ""
+
+msgid "Or upload a PDF/DOCX/TXT file:"
+msgstr ""
+
+msgid "Order placed"
+msgstr ""
+
+msgid "Overwrite existing data"
+msgstr ""
+
+msgid "Overwrite existing data (re-generate for already enriched products)"
+msgstr ""
+
+msgid "PDF/DOCX document uploaded"
+msgstr ""
+
+msgid "PHP version"
+msgstr ""
+
+msgid "Page IDs, separated by commas"
+msgstr ""
+
+msgid "Passive"
+msgstr ""
+
+msgid "Pending"
+msgstr ""
+
+msgid "Pending enrichment:"
+msgstr ""
+
+msgid "Permanently deletes all tables, settings and logs. Cannot be undone."
+msgstr ""
+
+msgid "Pet shop"
+msgstr ""
+
+msgid "Please wait…"
+msgstr ""
+
+msgid "Plugin"
+msgstr ""
+
+msgid "Plugin status"
+msgstr ""
+
+msgid "Plugin version"
+msgstr ""
+
+msgid "Privacy Policy & Terms"
+msgstr ""
+
+msgid "Privacy policy URL"
+msgstr ""
+
+msgid "Processed "
+msgstr ""
+
+msgid "Product"
+msgstr ""
+
+msgid "Product IDs separated by commas"
+msgstr ""
+
+msgid "Product cards"
+msgstr ""
+
+msgid "Product carousel"
+msgstr ""
+
+msgid "Product filtering"
+msgstr ""
+
+msgid "Products in context"
+msgstr ""
+
+msgid "Products in index"
+msgstr ""
+
+msgid "Products in index:"
+msgstr ""
+
+msgid "Query"
+msgstr ""
+
+msgid "Query history (last %d)"
+msgstr ""
+
+msgid "Question (first 80 chars)"
+msgstr ""
+
+msgid "Question|Answer pairs"
+msgstr ""
+
+msgid "Quick actions"
+msgstr ""
+
+msgid "Quick enable/disable without changing settings."
+msgstr ""
+
+msgid "Re-index Changed Only"
+msgstr ""
+
+msgid "Re-index changed only"
+msgstr ""
+
+msgid "Re-index only products changed since last index?"
+msgstr ""
+
+msgid "Re-indexing started in background."
+msgstr ""
+
+msgid "Rebuild AI keywords"
+msgstr ""
+
+msgid "Rebuild full index"
+msgstr ""
+
+msgid "Rebuild search index"
+msgstr ""
+
+msgid "Rebuild the entire index?"
+msgstr ""
+
+msgid "Rebuild the entire vector index? Existing data will be deleted."
+msgstr ""
+
+msgid "Rebuild the full index? For large catalogs this may take a while."
+msgstr ""
+
+msgid "Rebuild token index"
+msgstr ""
+
+msgid "Rebuilding…"
+msgstr ""
+
+msgid "Recalculate and rebuild"
+msgstr ""
+
+msgid "Recalculate field lengths (BM25)"
+msgstr ""
+
+msgid "Recent conversations"
+msgstr ""
+
+msgid "Recent leads"
+msgstr ""
+
+msgid "Refresh"
+msgstr ""
+
+msgid "Required >= 8.0"
+msgstr ""
+
+msgid "Required after importing new products or changing category names."
+msgstr ""
+
+msgid "Required ≥ 8.0"
+msgstr ""
+
+msgid "Reset embeddings cache"
+msgstr ""
+
+msgid "Resets static PHP class caches (ranker, synonyms, analyzer). No database impact. Useful after deploying a new version."
+msgstr ""
+
+msgid "Response creativity (0–1). Lower = more predictable."
+msgstr ""
+
+msgid "Response tone"
+msgstr ""
+
+msgid "Results"
+msgstr ""
+
+msgid "Resume generation"
+msgstr ""
+
+msgid "Revenue"
+msgstr ""
+
+msgid "Revenue via chat"
+msgstr ""
+
+msgid "Role"
+msgstr ""
+
+msgid "Role:"
+msgstr ""
+
+msgid "Rows"
+msgstr ""
+
+msgid "Run AI enrichment"
+msgstr ""
+
+msgid "Run setup wizard"
+msgstr ""
+
+msgid "Save all conversations to the database"
+msgstr ""
+
+msgid "Save changes"
+msgstr ""
+
+msgid "Save error"
+msgstr ""
+
+msgid "Save settings"
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "Saved to wishlist"
+msgstr ""
+
+msgid "Saving…"
+msgstr ""
+
+msgid "Scheduled"
+msgstr ""
+
+msgid "Score"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Search debug mode"
+msgstr ""
+
+msgid "Search debug reports"
+msgstr ""
+
+msgid "Search in messages…"
+msgstr ""
+
+msgid "Search index"
+msgstr ""
+
+msgid "Search messages..."
+msgstr ""
+
+msgid "Search synonyms"
+msgstr ""
+
+msgid "Search:"
+msgstr ""
+
+msgid "Select a JSON file."
+msgstr ""
+
+msgid "Send daily digest"
+msgstr ""
+
+msgid "Separated by commas."
+msgstr ""
+
+msgid "Server connection error."
+msgstr ""
+
+msgid "Session intent breakdown"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Settings saved."
+msgstr ""
+
+msgid "Setup Wizard"
+msgstr ""
+
+msgid "Shortcodes"
+msgstr ""
+
+msgid "Show on mobile devices"
+msgstr ""
+
+msgid "Show quick action buttons below message input"
+msgstr ""
+
+msgid "Shows products as cards with a \"Buy now\" button"
+msgstr ""
+
+msgid "Side"
+msgstr ""
+
+msgid "Size"
+msgstr ""
+
+msgid "Size (est.)"
+msgstr ""
+
+msgid "Skip"
+msgstr ""
+
+msgid "Skip setup? You can run it again from the dashboard."
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Sources:"
+msgstr ""
+
+msgid "Sports"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Start generation"
+msgstr ""
+
+msgid "Starting…"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "Stopped."
+msgstr ""
+
+msgid "Store FAQ"
+msgstr ""
+
+msgid "Store assistant"
+msgstr ""
+
+msgid "Suggested questions"
+msgstr ""
+
+msgid "Synchronize changes"
+msgstr ""
+
+msgid "Synchronizing…"
+msgstr ""
+
+msgid "Synonym pairs expanding queries. E.g. \"pendrive\" → \"flash drive, usb drive\"."
+msgstr ""
+
+msgid "Synonym pairs stored in the database. Automatically used by the search engine to expand queries. E.g. \"pendrive\" → \"flash drive, usb drive\"."
+msgstr ""
+
+msgid "Synonyms"
+msgstr ""
+
+msgid "Synonyms (comma-separated)"
+msgstr ""
+
+msgid "System"
+msgstr ""
+
+msgid "System status"
+msgstr ""
+
+msgid "Table"
+msgstr ""
+
+msgid "Table missing"
+msgstr ""
+
+msgid "Temperature"
+msgstr ""
+
+msgid "Term"
+msgstr ""
+
+msgid "Term and synonyms are required."
+msgstr ""
+
+msgid "Terms of service URL"
+msgstr ""
+
+msgid "Test"
+msgstr ""
+
+msgid "Test connection"
+msgstr ""
+
+msgid "Testing…"
+msgstr ""
+
+msgid "The AI chatbot is active in your store."
+msgstr ""
+
+msgid "The chatbot will not work."
+msgstr ""
+
+msgid "This feature generates colloquial keywords and use descriptions for each product — in customer language, not technical. The chatbot uses this data during search to improve result relevance."
+msgstr ""
+
+msgid "Time"
+msgstr ""
+
+msgid "Timestamp"
+msgstr ""
+
+msgid "Title"
+msgstr ""
+
+msgid "To"
+msgstr ""
+
+msgid "To synchronize"
+msgstr ""
+
+msgid "To synchronize:"
+msgstr ""
+
+msgid "To:"
+msgstr ""
+
+msgid "Tokens"
+msgstr ""
+
+msgid "Tokens in index"
+msgstr ""
+
+msgid "Tokens in index:"
+msgstr ""
+
+msgid "Tokens:"
+msgstr ""
+
+msgid "Tools"
+msgstr ""
+
+msgid "Tools for safely managing search indexes, cache and debug mode."
+msgstr ""
+
+msgid "Top products added to cart via chat"
+msgstr ""
+
+msgid "Top products via chat"
+msgstr ""
+
+msgid "Top signals"
+msgstr ""
+
+msgid "Total conversations:"
+msgstr ""
+
+msgid "Total products"
+msgstr ""
+
+msgid "Total products:"
+msgstr ""
+
+msgid "Total tokens"
+msgstr ""
+
+msgid "Total:"
+msgstr ""
+
+msgid "Toys"
+msgstr ""
+
+msgid "Track conversions and collect customer contacts"
+msgstr ""
+
+msgid "Transients in cache"
+msgstr ""
+
+msgid "Unknown error"
+msgstr ""
+
+msgid "Unknown error."
+msgstr ""
+
+msgid "Upload"
+msgstr ""
+
+msgid "Use emoji in responses"
+msgstr ""
+
+msgid "Vector index (RAG)"
+msgstr ""
+
+msgid "Vector index cleared."
+msgstr ""
+
+msgid "View all →"
+msgstr ""
+
+msgid "Visibility"
+msgstr ""
+
+msgid "W."
+msgstr ""
+
+msgid "We'll set up your chatbot in 4 steps."
+msgstr ""
+
+msgid "Welcome message"
+msgstr ""
+
+msgid "Welcome to Sellia AI"
+msgstr ""
+
+msgid "Widget language"
+msgstr ""
+
+msgid "Window size"
+msgstr ""
+
+msgid "Wishlist saves"
+msgstr ""
+
+msgid "WooCommerce version"
+msgstr ""
+
+msgid "WordPress max upload size"
+msgstr ""
+
+msgid "WordPress memory limit"
+msgstr ""
+
+msgid "WordPress version"
+msgstr ""
+
+msgid "Write a message…"
+msgstr ""
+
+msgid "You need an API key from %s."
+msgstr ""
+
+msgid "active"
+msgstr ""
+
+msgid "all"
+msgstr ""
+
+msgid "and is encrypted in the WP database."
+msgstr ""
+
+msgid "candidates"
+msgstr ""
+
+msgid "candidates / "
+msgstr ""
+
+msgid "confidence:"
+msgstr ""
+
+msgid "days"
+msgstr ""
+
+msgid "disabled"
+msgstr ""
+
+msgid "entries"
+msgstr ""
+
+msgid "increases CPU and storage usage."
+msgstr ""
+
+msgid "invalid key"
+msgstr ""
+
+msgid "leads total"
+msgstr ""
+
+msgid "now."
+msgstr ""
+
+msgid "price:"
+msgstr ""
+
+msgid "seconds"
+msgstr ""
+
+msgid "selected"
+msgstr ""
+
+msgid "total leads captured via chatbot"
+msgstr ""
+
+msgid "turns"
+msgstr ""
+
+msgid "type:"
+msgstr ""
+
+msgid "unknown"
+msgstr ""
+
+msgid "— (not detected)"
+msgstr ""
+
+msgid "— No template —"
+msgstr ""
+
+msgid "— all —"
+msgstr ""
+
+msgid "tokens"
+msgstr ""
+
+msgid "Embeddings"
+msgstr ""

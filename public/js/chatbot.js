@@ -1,0 +1,1344 @@
+/* global SellAI, jQuery */
+/* WooCommerce AI Sales Assistant — chatbot.js v2.5.0 */
+(function ($) {
+    'use strict';
+
+    var loading    = false;
+    var staged     = {};
+    // Per-chat-instance last quantity from conversation
+    var sessionQty = {};
+    // Per-chat lead capture message counter
+    var leadMsgCount  = {};
+    var leadFormShown = {};
+
+    /* ═══════════════════════════════════════════════════════ INIT ══ */
+    function init() {
+        var $chats = $('.sellai-chat');
+        if (!$chats.length) return;
+
+        $chats.filter(':not(.sellai-inline)').each(function () {
+            var $chat = $(this);
+            var id    = $chat.attr('id');
+            [$chat, $('[data-sellai-target="' + id + '"]'), $('#sellai-overlay-' + id)].forEach(function ($el) {
+                if ($el.length && $el.parent()[0] !== document.body) {
+                    document.body.appendChild($el[0]);
+                }
+            });
+        });
+
+        $chats.each(function () {
+            var $chat = $(this);
+            sessionQty[$chat.attr('id')] = 1;
+            renderQuickBtns($chat);
+            bindEvents($chat);
+            // Restore history from server session (survives page navigation)
+            restoreSessionHistory($chat, function(hadHistory) {
+                if (!hadHistory) {
+                    appendBotMsg($chat, SellAI.welcome);
+                }
+                if (SellAI.auto_open && !$chat.hasClass('sellai-inline')) {
+                    setTimeout(function () { openChat($chat); }, (parseInt(SellAI.auto_open_delay, 10) || 5) * 1000);
+                }
+            });
+        });
+
+        if (SellAI.product_id) trackEvent('product_viewed', SellAI.product_id);
+    }
+
+    /* ══════════════════════════════════ RESTORE SESSION ══ */
+    function restoreSessionHistory($chat, callback) {
+        $.post(SellAI.ajaxurl,
+            { action: 'sellai_restore_session', nonce: SellAI.nonce },
+            function(res) {
+                if (!res.success || !res.data.messages || !res.data.messages.length) {
+                    callback(false);
+                    return;
+                }
+                res.data.messages.forEach(function(msg) {
+                    if (msg.role === 'user') {
+                        appendUserMsg($chat, msg.content);
+                    } else if (msg.role === 'assistant') {
+                        // PHP already cleaned the text and extracted cards
+                        var cards = (msg.cards && msg.cards.length) ? msg.cards : null;
+                        if (msg.content || cards) {
+                            appendBotMsg($chat, msg.content || '', cards, 1);
+                        }
+                    }
+                });
+                callback(true);
+            }
+        ).fail(function() { callback(false); });
+    }
+
+    /* ══════════════════════════════════════ QUICK ACTION BUTTONS ══ */
+    function renderQuickBtns($chat) {
+        var $qa  = $chat.find('.sellai-quick-actions');
+        var btns = SellAI.quick_btns || [];
+        $qa.empty();
+        if (!btns.length) { $qa.hide(); return; }
+        btns.forEach(function (b) {
+            $('<div>', { role: 'button', tabindex: '0', 'class': 'sellai-quick-btn', 'aria-label': b.label })
+                .text(b.label).data('message', b.message).appendTo($qa);
+        });
+        $qa.css('display', '');
+    }
+
+    /* ══════════════════════════════════════════ EVENT BINDING ══ */
+    function bindEvents($chat) {
+        var id       = $chat.attr('id');
+        var $toggle  = $('[data-sellai-target="' + id + '"]');
+        var $overlay = $('#sellai-overlay-' + id);
+        var isInline = $chat.hasClass('sellai-inline');
+
+        if (!isInline) {
+            $toggle.on('click keydown', function (e) {
+                if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+                if (e.type === 'keydown') e.preventDefault();
+                isOpen($chat) ? closeChat($chat) : openChat($chat);
+            });
+            $overlay.on('click', function () { closeChat($chat); });
+            $(document).on('keydown.sellai-' + id, function (e) {
+                if (e.key === 'Escape' && isOpen($chat)) closeChat($chat);
+            });
+        }
+
+        $chat.on('click keydown', '.sellai-btn-close', function (e) {
+            if (e.type === 'keydown' && e.key !== 'Enter') return;
+            closeChat($chat);
+        });
+        $chat.on('click keydown', '.sellai-btn-clear', function (e) {
+            if (e.type === 'keydown' && e.key !== 'Enter') return;
+            clearChat($chat);
+        });
+        $chat.on('click', '.sellai-btn-send', function () {
+            if (!$(this).hasClass('is-disabled')) sendMessage($chat);
+        });
+        $chat.on('keydown', '.sellai-input', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage($chat); }
+        });
+        $chat.on('input', '.sellai-input', function () {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+        });
+        $chat.on('click keydown', '.sellai-quick-btn', function (e) {
+            if (e.type === 'keydown' && e.key !== 'Enter') return;
+            var msg = $(this).data('message');
+            if (msg) { $chat.find('.sellai-input').val(msg); sendMessage($chat); }
+        });
+        $chat.on('click', '.sellai-btn-cart',     function () { addToCart($chat, $(this)); });
+        $chat.on('click', '.sellai-btn-add-all',  function () { addAllToCart($chat, $(this)); });
+        $chat.on('click', '.sellai-btn-wishlist', function () { addToWishlist($chat, $(this)); });
+        $chat.on('change', '.sellai-file-input',  function () { addFiles($chat, this.files); });
+        $chat.on('click', '.sellai-file-remove',  function () { removeFile($chat, parseInt($(this).data('idx'), 10)); });
+        // Variant selects inside product cards
+        $chat.on('change', '.sellai-variant-select', function () { checkVariantReady($chat, $(this)); });
+
+        // Qty stepper on cards
+        $chat.on('click', '.sellai-qty-btn', function () {
+            var $btn   = $(this);
+            var $input = $btn.closest('.sellai-qty-wrap').find('.sellai-qty-input');
+            var val    = parseInt($input.val(), 10) || 1;
+            var delta  = $btn.hasClass('sellai-qty-plus') ? 1 : -1;
+            $input.val(Math.max(1, val + delta));
+        });
+    }
+
+    /* ═══════════════════════════════════════ OPEN / CLOSE ══ */
+    function isOpen($chat) { return $chat.hasClass('is-open'); }
+    function openChat($chat) {
+        var id = $chat.attr('id');
+        $chat.addClass('is-open');
+        $('[data-sellai-target="' + id + '"]').addClass('is-open').find('.sellai-badge').hide();
+        $('#sellai-overlay-' + id).addClass('is-open');
+        // Block page scrolling on mobile when chat is open
+        if (window.innerWidth <= 768 && !$chat.hasClass('sellai-inline')) {
+            document.body.classList.add('sellai-no-scroll');
+            document.documentElement.classList.add('sellai-no-scroll');
+        }
+        scrollBottom($chat);
+        setTimeout(function () { $chat.find('.sellai-input').focus(); }, 260);
+    }
+    function closeChat($chat) {
+        var id = $chat.attr('id');
+        $chat.removeClass('is-open');
+        $('[data-sellai-target="' + id + '"]').removeClass('is-open');
+        $('#sellai-overlay-' + id).removeClass('is-open');
+        // Restore page scrolling
+        document.body.classList.remove('sellai-no-scroll');
+        document.documentElement.classList.remove('sellai-no-scroll');
+    }
+
+    /* ════════════════════════════════════ QTY DETECTION ══ */
+    /**
+     * Parse quantity from user text — multi-language patterns.
+     * Returns integer or null.
+     */
+    function parseQtyFromText(text) {
+        var lower = text.toLowerCase();
+        var m;
+        // "20 szt" / "20 sztuk" / "20 pcs" / "20 pieces" / "20 ks" / "20 stk" / "20 st"
+        m = lower.match(/(\d+)\s*(?:szt(?:uk(?:i|ę)?)?|piece?s?|pcs?|ks\.?|stk\.?)\b/);
+        if (m) return parseInt(m[1], 10);
+        // "potrzebuje 20" / "need 20" / "chce 20" / "want 20" / "order 20" / "zamów 20" / "kup 20"
+        m = lower.match(/(?:potrzebu(?:je|ję)|need|chc(?:e|ę)|want|order|zam(?:ów|ow)|buy|kup|please\s+\w+)\s+(\d+)/);
+        if (m) return parseInt(m[1], 10);
+        // "20 x produkt" / "x20"
+        m = lower.match(/(?:^|[\s,])(\d+)\s*x\b/);
+        if (m) return parseInt(m[1], 10);
+        m = lower.match(/\bx\s*(\d+)\b/);
+        if (m) return parseInt(m[1], 10);
+        // "ilosc: 20" / "qty: 20" / "quantity: 20" / "ilość: 20"
+        m = lower.match(/(?:ilo[sś][cć][:\s]+|qty[:\s]+|quantity[:\s]+|menge[:\s]+|anzahl[:\s]+)(\d+)/);
+        if (m) return parseInt(m[1], 10);
+        return null;
+    }
+
+    /* ══════════════════════════════════════════ SEND MESSAGE ══ */
+    function sendMessage($chat) {
+        if (loading) return;
+        var text  = $.trim($chat.find('.sellai-input').val());
+        var files = getStaged($chat);
+        if (!text && !files.length) return;
+
+        // Detect qty from message and store in session
+        if (text) {
+            var detectedQty = parseQtyFromText(text);
+            if (detectedQty) {
+                sessionQty[$chat.attr('id')] = detectedQty;
+            }
+        }
+
+        trackEvent('chat_started');
+        $chat.find('.sellai-input').val('').css('height', 'auto');
+        $chat.find('.sellai-quick-actions').hide();
+        if (text)         appendUserMsg($chat, text);
+        if (files.length) appendFileThumbs($chat, files);
+
+        setLoading($chat, true);
+
+        // after_n_messages lead capture trigger
+        var chatId = $chat.attr('id');
+        if (SellAI.lead_capture_enabled && SellAI.lead_capture_trigger === 'after_n_messages' && !leadFormShown[chatId]) {
+            leadMsgCount[chatId] = (leadMsgCount[chatId] || 0) + 1;
+            if (leadMsgCount[chatId] >= (SellAI.lead_capture_delay || 3)) {
+                leadFormShown[chatId] = true;
+                // Show lead form after the bot responds (small delay so bot message renders first)
+                setTimeout(function () { showLeadForm($chat, []); }, 1500);
+            }
+        }
+
+        if (files.length) {
+            sendClassic($chat, text, files);
+        } else {
+            sendStreaming($chat, text);
+        }
+        clearStaged($chat);
+    }
+
+    /* ── Strip AI directives from text ── */
+    function stripDirectives(text) {
+        text = text.replace(/PRODUCT:\[ID:\d+\][^\n]*/gi, '');
+        text = text.replace(/ADD[_\s]?TO[_\s]?CART[:\s]\{?\d+\}?(?:[:\s]QTY[:\s]\{?\d+\})?[^\n]*/gi, '');
+        text = text.replace(/ADD[_\s]?TO[_\s]?WISHLIST[:\s]\{?\d+\}?[^\n]*/gi, '');
+        text = text.replace(/SET_QTY[:\s]\{?\d+\}?[^\n]*/gi, '');
+        text = text.replace(/LEAD_CAPTURE[^\n]*/gi, '');
+        text = text.replace(/PRICE_FILTER:[^\n]*/gi, '');
+        text = text.replace(/SORT:[^\n]*/gi, '');
+        text = text.replace(/INTENT:[^\n]*/gi, '');
+        // Remove bare [ID:xxx] references GPT may write inline
+        text = text.replace(/\[ID:\d+\]/gi, '');
+        text = text.replace(/\n{3,}/g, '\n\n');
+        return text.trim();
+    }
+
+    /* ── Handle AI directives from final response data ── */
+    function processAiDirectives($chat, data) {
+        var id = $chat.attr('id');
+        // SET_QTY — update stepper defaults for this session
+        if (data.set_qty && parseInt(data.set_qty, 10) > 0) {
+            sessionQty[id] = parseInt(data.set_qty, 10);
+            // Update all visible steppers in this chat that haven't been interacted with
+            $chat.find('.sellai-qty-input').each(function() {
+                if (!$(this).data('user-set')) {
+                    $(this).val(sessionQty[id]);
+                }
+            });
+        }
+        // ADD_TO_WISHLIST — trigger wishlist on matching buttons (if visible cards)
+        if (data.wishlist_ids && data.wishlist_ids.length) {
+            data.wishlist_ids.forEach(function(pid) {
+                var $btn = $chat.find('.sellai-btn-wishlist[data-product-id="' + pid + '"]').first();
+                if ($btn.length && !$btn.hasClass('added')) {
+                    addToWishlist($chat, $btn);
+                }
+            });
+        }
+    }
+
+    /* ── Streaming send ── */
+    function sendStreaming($chat, text) {
+        var $msgWrap = $('<div class="sellai-msg sellai-msg-bot sellai-msg-streaming"></div>');
+        var $bubble  = $('<div class="sellai-bubble"></div>').appendTo($msgWrap);
+        var $time    = $('<div class="sellai-msg-time">' + hhmm() + '</div>');
+
+        var $dots = $('<div class="sellai-streaming-dots">' +
+            '<span class="sellai-tdot"></span>' +
+            '<span class="sellai-tdot"></span>' +
+            '<span class="sellai-tdot"></span>' +
+            '</div>').appendTo($bubble);
+        $chat.find('.sellai-messages').append($msgWrap);
+        scrollBottom($chat);
+
+        var accumulated = '';
+        var dotsRemoved = false;
+
+        var params = new URLSearchParams({
+            action:     'sellai_chat_stream',
+            nonce:      SellAI.nonce,
+            message:    text,
+            product_id: SellAI.product_id || 0
+        });
+
+        fetch(SellAI.ajaxurl, {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body:    params.toString()
+        }).then(function(response) {
+            var reader  = response.body.getReader();
+            var decoder = new TextDecoder();
+            var buffer  = '';
+
+            function pump() {
+                return reader.read().then(function(result) {
+                    if (result.done) {
+                        setLoading($chat, false);
+                        $chat.find('.sellai-input').focus();
+                        return;
+                    }
+                    buffer += decoder.decode(result.value, { stream: true });
+                    var lines = buffer.split('\n');
+                    buffer = lines.pop();
+
+                    lines.forEach(function(line) {
+                        line = line.trim();
+                        if (!line || line === 'data: [DONE]') return;
+                        if (line.indexOf('data: ') === 0) {
+                            try {
+                                var obj = JSON.parse(line.slice(6));
+
+                                if (obj.error) {
+                                    appendErrMsg($chat, obj.error);
+                                    setLoading($chat, false);
+                                    return;
+                                }
+
+                                if (obj.done) {
+                                    // Replace bubble with fully cleaned text
+                                    var cleanText = stripDirectives(accumulated);
+                                    $bubble.html(fmt(cleanText));
+                                    $msgWrap.append($time);
+
+                                    var chatQty = sessionQty[$chat.attr('id')] || 1;
+                                    if (obj.product_cards && obj.product_cards.length) {
+                                        var cardsHtml = obj.is_comparison
+                                            ? buildCompareHtml(obj.product_cards)
+                                            : buildCardsHtml(obj.product_cards, chatQty, obj.total_found);
+                                        $msgWrap.append(cardsHtml);
+                                        updateStickyCartBar($chat, obj.product_cards);
+                                    }
+                                    if (obj.lead_capture && SellAI.lead_capture_enabled) showLeadForm($chat, obj.product_cards);
+                                    processAiDirectives($chat, obj);
+                                    scrollBottom($chat);
+                                    return;
+                                }
+
+                                if (obj.text !== undefined) {
+                                    if (!dotsRemoved) { $dots.remove(); dotsRemoved = true; }
+                                    accumulated += obj.text;
+                                    // Show cleaned text while streaming
+                                    $bubble.html(fmt(stripDirectives(accumulated)));
+                                    scrollBottom($chat);
+                                }
+                            } catch(e) { /* ignore parse errors */ }
+                        }
+                    });
+                    return pump();
+                });
+            }
+            return pump();
+        }).catch(function() {
+            appendErrMsg($chat, i18n('error_connection'));
+            setLoading($chat, false);
+        });
+    }
+
+    /* ── Classic AJAX send (for file attachments) ── */
+    function sendClassic($chat, text, files) {
+        var $typing = showTyping($chat);
+        var fd = new FormData();
+        fd.append('action',     'sellai_chat');
+        fd.append('nonce',      SellAI.nonce);
+        fd.append('message',    text);
+        fd.append('product_id', SellAI.product_id || 0);
+        files.forEach(function (f) { fd.append('sellai_files[]', f, f.name); });
+
+        $.ajax({
+            url: SellAI.ajaxurl, method: 'POST',
+            data: fd, processData: false, contentType: false,
+            success: function (res) {
+                $typing.remove();
+                if (res.success) {
+                    // set_qty before building cards
+                    if (res.data.set_qty) sessionQty[$chat.attr('id')] = parseInt(res.data.set_qty, 10) || sessionQty[$chat.attr('id')];
+                    var chatQty = sessionQty[$chat.attr('id')] || 1;
+                    appendBotMsg($chat, res.data.message, res.data.product_cards, chatQty, res.data.is_comparison, res.data.total_found);
+                    if (res.data.lead_capture && SellAI.lead_capture_enabled) showLeadForm($chat, res.data.product_cards);
+                    processAiDirectives($chat, res.data);
+                } else {
+                    appendErrMsg($chat, res.data.message || i18n('error_generic'));
+                    // If rate limited — disable input so user knows they need to start fresh
+                    if (res.data && res.data.rate_limited) {
+                        $chat.find('.sellai-input').prop('disabled', true).attr('placeholder', res.data.message);
+                        $chat.find('.sellai-send').prop('disabled', true);
+                    }
+                }
+            },
+            error: function () { $typing.remove(); appendErrMsg($chat, i18n('error_connection')); },
+            complete: function () { setLoading($chat, false); $chat.find('.sellai-input').focus(); }
+        });
+    }
+
+    /* ═════════════════════════════════════════════ MESSAGES ══ */
+    function appendUserMsg($chat, text) {
+        $chat.find('.sellai-messages').append(
+            '<div class="sellai-msg sellai-msg-user">' +
+            '<div class="sellai-bubble">' + esc(text) + '</div>' +
+            '<div class="sellai-msg-time">' + hhmm() + '</div></div>'
+        );
+        scrollBottom($chat);
+    }
+
+    function appendBotMsg($chat, text, cards, qty, isComparison, totalFound) {
+        var $wrap = $('<div class="sellai-msg sellai-msg-bot"></div>');
+        $wrap.append('<div class="sellai-bubble">' + fmt(text) + '</div>');
+        if (cards && cards.length) {
+            $wrap.append( isComparison ? buildCompareHtml(cards) : buildCardsHtml(cards, qty || 1, totalFound) );
+            updateStickyCartBar($chat, cards);
+            updateFpProductPanel($chat, cards);
+        }
+        $wrap.append('<div class="sellai-msg-time">' + hhmm() + '</div>');
+        $chat.find('.sellai-messages').append($wrap);
+        // Auto-check variant selects that may be pre-selected (e.g. single-option products, no change event fires)
+        $wrap.find('.sellai-pcard').each(function() {
+            var $firstSelect = $(this).find('.sellai-variant-select').first();
+            if ($firstSelect.length) { checkVariantReady($chat, $firstSelect); }
+        });
+        scrollBottom($chat);
+    }
+
+    /* ─── Fullpage sidebar product panel ─── */
+    function updateFpProductPanel($chat, cards) {
+        var $panel = $chat.find('.sellai-fp-products');
+        if (!$panel.length || !cards || !cards.length) return;
+
+        cards.forEach(function(p) {
+            // Skip duplicates by product id
+            if ($panel.find('[data-product-id="' + p.id + '"]').length) return;
+
+            var img = p.image
+                ? '<img class="sellai-fp-product-img" src="' + esc(p.image) + '" alt="">'
+                : '<div class="sellai-fp-product-img"></div>';
+
+            var addBtn = p.add_to_cart_url
+                ? '<button class="sellai-fp-product-add" data-product-id="' + p.id + '" title="' + esc(i18n('btn_add_cart')) + '">+</button>'
+                : '';
+
+            var item = $('<div class="sellai-fp-product-item" data-product-id="' + p.id + '">'
+                + img
+                + '<div class="sellai-fp-product-info">'
+                + '<a class="sellai-fp-product-name" href="' + esc(p.url) + '" target="_blank">' + escName(p.name) + '</a>'
+                + '<div class="sellai-fp-product-price">' + p.price + '</div>'
+                + '</div>'
+                + addBtn
+                + '</div>');
+
+            $panel.append(item);
+        });
+    }
+
+    // Add to cart from sidebar panel
+    $(document).on('click', '.sellai-fp-product-add', function() {
+        var $btn = $(this);
+        var pid  = $btn.data('product-id');
+        if ($btn.hasClass('added') || $btn.prop('disabled')) return;
+        $btn.prop('disabled', true).text('…');
+        $.post(SellAI.ajaxurl, {
+            action:     'sellai_add_to_cart',
+            nonce:      SellAI.nonce,
+            product_id: pid,
+            qty:        1
+        }, function(r) {
+            if (r.success) {
+                $btn.addClass('added').text('✓');
+            } else {
+                $btn.prop('disabled', false).text('+');
+            }
+        }).fail(function() { $btn.prop('disabled', false).text('+'); });
+    });
+
+
+    function buildCompareHtml(cards) {
+        if (!cards || !cards.length) return '';
+        var html = '<div class="sellai-compare-wrap">';
+        cards.forEach(function(p) {
+            html += '<div class="sellai-compare-col">';
+            html += '<a href="' + esc(p.url) + '" target="_blank" class="sellai-pcard-img-wrap">' +
+                '<img src="' + esc(p.image) + '" alt="' + escName(p.name) + '" loading="lazy"/></a>';
+            html += '<div class="sellai-compare-body">';
+            html += '<a href="' + esc(p.url) + '" target="_blank" class="sellai-pcard-name">' + escName(p.name) + '</a>';
+            html += '<div class="sellai-pcard-price">' + p.price + '</div>';
+            if (p.sku) html += '<div class="sellai-pcard-sku">SKU: ' + esc(p.sku) + '</div>';
+            var stockLabel = p.stock_label || (p.in_stock ? i18n('in_stock') : i18n('unavailable'));
+            html += '<div class="' + (p.in_stock ? 'sellai-stock-ok' : 'sellai-stock-none') + '">' + esc(stockLabel) + '</div>';
+            if (p.reason) html += '<div class="sellai-compare-reason">' + esc(p.reason) + '</div>';
+            if (p.in_stock) {
+                html += '<div class="sellai-compare-actions">';
+                html += '<div class="sellai-qty-wrap">' +
+                    '<button class="sellai-qty-btn sellai-qty-minus" type="button">&#8722;</button>' +
+                    '<input class="sellai-qty-input" type="number" value="' + (p.qty || 1) + '" min="1" max="9999">' +
+                    '<button class="sellai-qty-btn sellai-qty-plus" type="button">&#43;</button>' +
+                    '</div>';
+                html += '<button class="sellai-btn-cart" type="button" data-product-id="' + p.id + '">' + esc(i18n('btn_add_cart')) + '</button>';
+                html += '</div>';
+            } else {
+                html += '<a href="' + esc(p.url) + '" class="sellai-btn-view" target="_blank">' + esc(i18n('btn_view')) + '</a>';
+            }
+            html += '</div></div>';
+        });
+        html += '</div>';
+        return html;
+    }
+
+    function appendErrMsg($chat, text) {
+        $chat.find('.sellai-messages').append(
+            '<div class="sellai-msg sellai-msg-bot sellai-msg-error">' +
+            '<div class="sellai-bubble">&#9888; ' + esc(text) + '</div></div>'
+        );
+        scrollBottom($chat);
+    }
+
+    /* ── Product cards HTML builder ── */
+    function buildCardsHtml(cards, defaultQty, totalFound) {
+        if (!cards || !cards.length) return '';
+        var fallbackQty = parseInt(defaultQty, 10) || 1;
+        var shown = cards.length;
+        var total = parseInt(totalFound, 10) || shown;
+
+        var html = '<div class="sellai-cards-list">';
+
+        // Results counter header
+        html += '<div class="sellai-cards-header">' +
+            '<span class="sellai-cards-label">' + esc(i18n('results_label') || 'Results') + '</span>' +
+            '<span class="sellai-cards-counter">' + shown + '/' + total + '</span>' +
+            '</div>';
+
+        cards.forEach(function (p) {
+            // Per-product qty: card.qty takes priority, then session default
+            var cardQty = (p.qty && parseInt(p.qty, 10) > 0) ? parseInt(p.qty, 10) : fallbackQty;
+            html += '<div class="sellai-pcard" data-product-id="' + p.id + '">';
+
+            // Image
+            html += '<a href="' + esc(p.url) + '" target="_blank" class="sellai-pcard-img-wrap">' +
+                '<img src="' + esc(p.image) + '" alt="' + escName(p.name) + '" loading="lazy"/>' +
+                '</a>';
+
+            html += '<div class="sellai-pcard-body">';
+            html += '<a href="' + esc(p.url) + '" target="_blank" class="sellai-pcard-name">' + escName(p.name) + '</a>';
+            html += '<div class="sellai-pcard-price">' + p.price + '</div>';
+
+            var stockLabel = p.stock_label || (p.in_stock ? i18n('in_stock') : i18n('unavailable'));
+            html += '<div class="' + (p.in_stock ? 'sellai-stock-ok' : 'sellai-stock-none') + '">' + escName(stockLabel) + '</div>';
+
+            if (p.reason) {
+                html += '<div class="sellai-pcard-reason">' + escName(p.reason) + '</div>';
+            }
+            if (p.short_desc) {
+                html += '<div class="sellai-pcard-desc">' + escName(p.short_desc) + '</div>';
+            }
+            if (p.sku) {
+                html += '<div class="sellai-pcard-sku">SKU: ' + esc(p.sku) + '</div>';
+            }
+
+            // Variant selectors for variable products
+            if (p.variants && p.variants.length) {
+                p.variants.forEach(function(v) {
+                    html += '<div class="sellai-variant-row">';
+                    html += '<label class="sellai-variant-label">' + esc(v.name) + ':</label>';
+                    html += '<select class="sellai-variant-select" data-attr="' + esc(v.attr_key) + '" data-product-id="' + p.id + '">';
+                    html += '<option value="">-- ' + esc(v.name) + ' --</option>';
+                    v.options.forEach(function(opt) {
+                        html += '<option value="' + esc(opt) + '">' + esc(opt) + '</option>';
+                    });
+                    html += '</select></div>';
+                });
+            }
+
+            html += '<div class="sellai-pcard-actions">';
+            if (p.in_stock) {
+                // Qty stepper
+                html += '<div class="sellai-qty-wrap">' +
+                    '<button class="sellai-qty-btn sellai-qty-minus" type="button" aria-label="-">&#8722;</button>' +
+                    '<input class="sellai-qty-input" type="number" value="' + cardQty + '" min="1" max="9999" aria-label="' + esc(i18n('qty_label')) + '">' +
+                    '<button class="sellai-qty-btn sellai-qty-plus" type="button" aria-label="+">&#43;</button>' +
+                    '</div>';
+                // For variable products, button links to product page (must choose variant)
+                if (p.type === 'variable' && p.variants && p.variants.length) {
+                    html += '<a href="' + esc(p.url) + '" class="sellai-btn-cart sellai-btn-choose-variant" target="_blank">' +
+                        esc(i18n('btn_choose_variant') || 'Choose options') + '</a>';
+                } else {
+                    html += '<button class="sellai-btn-cart" type="button" data-product-id="' + p.id + '">' +
+                        esc(i18n('btn_add_cart')) + '</button>';
+                }
+            } else {
+                html += '<a href="' + esc(p.url) + '" class="sellai-btn-view" target="_blank">' +
+                    esc(i18n('btn_view')) + '</a>';
+            }
+            if (SellAI.wishlist_enabled) {
+                html += '<button class="sellai-btn-wishlist" type="button" data-product-id="' + p.id + '">' +
+                    '<svg class="sellai-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                    '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>' +
+                    '</svg>' +
+                    '<span class="sellai-wishlist-label">' + esc(i18n('btn_wishlist') || 'Wishlist') + '</span>' +
+                    '</button>';
+            }
+            html += '</div>'; // .sellai-pcard-actions
+            html += '</div>'; // .sellai-pcard-body
+            html += '</div>'; // .sellai-pcard
+        });
+
+        // Estimated total for in-stock products
+        var instockCards = cards.filter(function(p) { return p.in_stock && p.type !== 'variable'; });
+        if (instockCards.length > 0) {
+            var estTotal = 0;
+            instockCards.forEach(function(p) {
+                var qty = (p.qty && parseInt(p.qty, 10) > 0) ? parseInt(p.qty, 10) : fallbackQty;
+                estTotal += (parseFloat(p.price_raw) || 0) * qty;
+            });
+            if (estTotal > 0) {
+                html += '<div class="sellai-est-total">' +
+                    '<span class="sellai-est-label">' + esc(i18n('est_total') || 'Est. total') + ':</span> ' +
+                    '<span class="sellai-est-value">' + formatPrice(estTotal) + '</span>' +
+                    '</div>';
+            }
+        }
+
+        html += '</div>';
+        return html;
+    }
+
+    /** Format price using WooCommerce currency settings from localized data */
+    function formatPrice(amount) {
+        var formatted = amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        return formatted + ' ' + (SellAI.currency_symbol || '');
+    }
+
+    /* ══════════════════════════════ STICKY CART BAR ══ */
+    /**
+     * Show/update a sticky "Add all to cart" bar above the input area.
+     * Displays estimated total + add-all button, persists across messages.
+     */
+    function updateStickyCartBar($chat, cards) {
+        if (!cards || !cards.length) return;
+        var instockCards = cards.filter(function(p) { return p.in_stock && p.type !== 'variable'; });
+        if (instockCards.length < 2) {
+            $chat.find('.sellai-sticky-cart').remove();
+            return;
+        }
+
+        var estTotal = 0;
+        var allIds = [];
+        instockCards.forEach(function(p) {
+            var qty = (p.qty && parseInt(p.qty, 10) > 0) ? parseInt(p.qty, 10) : 1;
+            estTotal += (parseFloat(p.price_raw) || 0) * qty;
+            allIds.push(p.id);
+        });
+
+        // Remove old bar if exists
+        $chat.find('.sellai-sticky-cart').remove();
+
+        var barHtml = '<div class="sellai-sticky-cart">' +
+            '<div class="sellai-sticky-cart-info">' +
+            '<span class="sellai-sticky-cart-total">' + esc(i18n('est_total') || 'Est. total') + ': <strong>' + formatPrice(estTotal) + '</strong></span>' +
+            '<span class="sellai-sticky-cart-count">' + instockCards.length + ' ' + esc(i18n('products_label') || 'products') + '</span>' +
+            '</div>' +
+            '<button class="sellai-btn-add-all sellai-sticky-btn" type="button" data-product-ids="' + allIds.join(',') + '">' +
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:14px;height:14px;vertical-align:middle;margin-right:4px">' +
+            '<path d="M1 1.75A.75.75 0 0 1 1.75 1h1.628a1.75 1.75 0 0 1 1.734 1.51L5.18 3H17.25a.75.75 0 0 1 .727.943l-2.5 9.5A1.75 1.75 0 0 1 13.788 15H7.212a1.75 1.75 0 0 1-1.689-1.307L3.46 3.39a.25.25 0 0 0-.248-.14H1.75A.75.75 0 0 1 1 2.5V1.75ZM8 17.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM14.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/>' +
+            '</svg>' +
+            esc(i18n('btn_add_all') || 'Add all to cart') +
+            '</button>' +
+            '</div>';
+
+        // Insert before input area
+        $chat.find('.sellai-input-area').before(barHtml);
+    }
+
+    /* ══════════════════════════════════ TYPING INDICATOR ══ */
+    function showTyping($chat) {
+        var $t = $('<div class="sellai-msg sellai-msg-bot sellai-msg-typing">' +
+            '<div class="sellai-bubble">' +
+            '<span class="sellai-tdot"></span><span class="sellai-tdot"></span><span class="sellai-tdot"></span>' +
+            '</div></div>');
+        $chat.find('.sellai-messages').append($t);
+        scrollBottom($chat);
+        return $t;
+    }
+
+    /* ════════════════════════════════════════════ CLEAR ══ */
+    function clearChat($chat) {
+        var id = $chat.attr('id');
+        sessionQty[id] = 1;
+        $chat.find('.sellai-messages').empty();
+        $chat.find('.sellai-sticky-cart').remove();
+        appendBotMsg($chat, SellAI.welcome);
+        renderQuickBtns($chat);
+        $.post(SellAI.ajaxurl, { action: 'sellai_clear_chat', nonce: SellAI.nonce });
+    }
+
+    /* ══════════════════════════════════ VARIANT SELECTION ══ */
+    /**
+     * When all variant selects on a card are chosen, swap "Choose options"
+     * link for a real "+ Cart" button so the customer can add directly.
+     */
+    function checkVariantReady($chat, $changedSelect) {
+        var $card = $changedSelect.closest('.sellai-pcard');
+        if (!$card.length) return;
+        var pid = $card.data('product-id');
+        if (!pid) return;
+
+        // Check if every variant select on this card has a non-empty value
+        var $selects = $card.find('.sellai-variant-select');
+        var allChosen = true;
+        var attrs = {};
+        $selects.each(function() {
+            var val = $(this).val();
+            if (!val) { allChosen = false; }
+            attrs[$(this).data('attr')] = val;
+        });
+
+        var $actions = $card.find('.sellai-pcard-actions');
+        var $chooseBtn = $actions.find('.sellai-btn-choose-variant');
+
+        if (allChosen) {
+            // Replace "Choose options" with "+ Cart" button (cart will receive attrs)
+            if ($chooseBtn.length) {
+                $chooseBtn.replaceWith(
+                    $('<button>', {
+                        'class':           'sellai-btn-cart',
+                        'type':            'button',
+                        'data-product-id': pid,
+                        'data-attrs':      JSON.stringify(attrs),
+                        text: i18n('btn_add_cart')
+                    })
+                );
+            }
+        } else {
+            // Revert to "Choose options" if a selection is cleared
+            var $cartBtn = $actions.find('.sellai-btn-cart[data-attrs]');
+            if ($cartBtn.length) {
+                var $card_data = $chat.find('.sellai-pcard[data-product-id="' + pid + '"]');
+                $cartBtn.replaceWith(
+                    $('<a>', {
+                        'class':   'sellai-btn-cart sellai-btn-choose-variant',
+                        'href':    $card_data.find('.sellai-pcard-name a').attr('href') || '#',
+                        'target':  '_blank',
+                        text: i18n('btn_choose_variant')
+                    })
+                );
+            }
+        }
+    }
+
+    /* ══════════════════════════════════════ ADD TO CART ══ */
+    function addToCart($chat, $btn) {
+        var pid  = $btn.data('product-id');
+        var $wrap = $btn.closest('.sellai-pcard-actions');
+        var qty  = parseInt($wrap.find('.sellai-qty-input').val(), 10) || sessionQty[$chat.attr('id')] || 1;
+        if (!pid) return;
+
+        $btn.prop('disabled', true).text(i18n('btn_adding'));
+        var attrsRaw = $btn.data('attrs');
+        var postData = { action: 'sellai_add_to_cart', nonce: SellAI.nonce, product_id: pid, qty: qty, variation_id: parseInt($btn.data('variation-id') || 0, 10) };
+        if (attrsRaw) { postData.variation_attrs = (typeof attrsRaw === 'string') ? attrsRaw : JSON.stringify(attrsRaw); }
+        $.post(SellAI.ajaxurl, postData,
+            function (res) {
+                if (res.success) {
+                    var label = qty > 1
+                        ? i18n('btn_added_qty').replace('%d', qty)
+                        : i18n('btn_added');
+                    $btn.addClass('added').text(label);
+                    if (res.data && res.data.cart_count !== undefined) {
+                        $('.cart-contents-count, .woocommerce-cart-count').text(res.data.cart_count);
+                    }
+                    $(document.body).trigger('wc_fragment_refresh');
+                    trackEvent('add_to_cart', pid);
+                } else {
+                    $btn.prop('disabled', false).text(i18n('btn_add_cart'));
+                    appendErrMsg($chat, res.data && res.data.message ? res.data.message : i18n('error_add_cart'));
+                }
+            }
+        ).fail(function() {
+            $btn.prop('disabled', false).text(i18n('btn_add_cart'));
+            appendErrMsg($chat, i18n('error_add_cart'));
+        });
+    }
+
+    /* ════════════════════════════════ ADD ALL TO CART ══ */
+    function addAllToCart($chat, $btn) {
+        var idsStr = $btn.attr('data-product-ids');
+        if (!idsStr) { return; }
+        var ids = String(idsStr).split(',').map(function(s) { return parseInt(s, 10); }).filter(Boolean);
+        if (!ids.length) { return; }
+        $btn.prop('disabled', true).text(i18n('btn_adding') || 'Adding...');
+
+        // Collect per-product quantities from the same cards group or the whole chat
+        var qtys = [];
+        var $cardsList = $btn.closest('.sellai-cards-list');
+        // Sticky bar is outside .sellai-cards-list — search in the entire chat
+        if (!$cardsList.length) $cardsList = $chat.find('.sellai-cards-list').last();
+        ids.forEach(function(pid) {
+            var $cartBtn = $cardsList.find('button.sellai-btn-cart[data-product-id="' + pid + '"]');
+            var $actions = $cartBtn.closest('.sellai-pcard-actions');
+            var qty = parseInt($actions.find('.sellai-qty-input').val(), 10) || 1;
+            qtys.push(qty);
+        });
+
+        // Single batch request with simple comma-separated values
+        $.post(SellAI.ajaxurl,
+            { action: 'sellai_add_all_to_cart', nonce: SellAI.nonce, product_ids: ids.join(','), qtys: qtys.join(',') },
+            function (res) {
+                if (res.success) {
+                    var added  = res.data.added || [];
+                    var failed = res.data.failed || [];
+                    // Mark individual buttons as added
+                    added.forEach(function(pid) {
+                        trackEvent('add_to_cart', pid);
+                        $chat.find('.sellai-btn-cart[data-product-id="' + pid + '"]').addClass('added').text(i18n('btn_added'));
+                    });
+                    if (failed.length === 0) {
+                        $btn.addClass('added').html(
+                            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;vertical-align:middle;margin-right:4px">' +
+                            '<path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd"/>' +
+                            '</svg>' +
+                            esc(i18n('btn_all_added') || 'All added!')
+                        );
+                        $(document.body).trigger('wc_fragment_refresh');
+                        showToast($chat, i18n('btn_all_added') || 'All products added to cart');
+                    } else {
+                        // Some failed — re-enable button
+                        $btn.prop('disabled', false).html(
+                            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;vertical-align:middle;margin-right:4px">' +
+                            '<path d="M1 1.75A.75.75 0 0 1 1.75 1h1.628a1.75 1.75 0 0 1 1.734 1.51L5.18 3H17.25a.75.75 0 0 1 .727.943l-2.5 9.5A1.75 1.75 0 0 1 13.788 15H7.212a1.75 1.75 0 0 1-1.689-1.307L3.46 3.39a.25.25 0 0 0-.248-.14H1.75A.75.75 0 0 1 1 2.5V1.75ZM8 17.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM14.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/>' +
+                            '</svg>' +
+                            esc(i18n('btn_add_all') || 'Add all to cart')
+                        );
+                        if (added.length > 0) {
+                            $(document.body).trigger('wc_fragment_refresh');
+                        }
+                    }
+                } else {
+                    $btn.prop('disabled', false).html(
+                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;vertical-align:middle;margin-right:4px">' +
+                        '<path d="M1 1.75A.75.75 0 0 1 1.75 1h1.628a1.75 1.75 0 0 1 1.734 1.51L5.18 3H17.25a.75.75 0 0 1 .727.943l-2.5 9.5A1.75 1.75 0 0 1 13.788 15H7.212a1.75 1.75 0 0 1-1.689-1.307L3.46 3.39a.25.25 0 0 0-.248-.14H1.75A.75.75 0 0 1 1 2.5V1.75ZM8 17.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM14.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/>' +
+                        '</svg>' +
+                        esc(i18n('btn_add_all') || 'Add all to cart')
+                    );
+                    appendErrMsg($chat, i18n('error_add_cart'));
+                }
+            }
+        ).fail(function() {
+            $btn.prop('disabled', false).text(i18n('btn_add_all') || 'Add all to cart');
+            appendErrMsg($chat, i18n('error_add_cart'));
+        });
+    }
+
+    /* ══════════════════════════════════ ADD TO WISHLIST ══ */
+    function addToWishlist($chat, $btn) {
+        var pid = $btn.data('product-id');
+        if (!pid || $btn.hasClass('loading')) return;
+
+        $btn.addClass('loading').prop('disabled', true);
+
+        var wp = SellAI.wishlist_plugin || { type: 'native' };
+        var postData = {};
+
+        if (wp.type === 'yith') {
+            postData = { action: wp.ajax_action, nonce: wp.nonce, product_id: pid, add_to_wishlist: pid };
+        } else if (wp.type === 'tinvwl') {
+            postData = { action: wp.ajax_action, _wpnonce: wp.nonce, product_id: pid, wishlist_id: 0, wishlist_name: '', wishlist_token: '' };
+        } else if (wp.type === 'wcboost') {
+            postData = { action: wp.ajax_action, nonce: wp.nonce, product_id: pid };
+        } else if (wp.type === 'wc_wishlists') {
+            postData = { action: wp.ajax_action, nonce: wp.nonce, product_id: pid, quantity: 1 };
+        } else if (wp.type === 'alg') {
+            postData = { action: wp.ajax_action, nonce: wp.nonce, product_id: pid };
+        } else if (wp.type === 'woosw') {
+            postData = { action: wp.ajax_action, nonce: wp.nonce, id: pid };
+        } else {
+            postData = { action: 'sellai_wishlist_toggle', nonce: SellAI.nonce, product_id: pid };
+        }
+
+        $.post(SellAI.ajaxurl, postData, function(res) {
+            $btn.removeClass('loading').prop('disabled', false);
+            // Each plugin has its own response shape — treat any non-error as success
+            var failed = (typeof res === 'object' && res !== null && res.success === false);
+            if (!failed) {
+                $btn.addClass('added');
+                $btn.find('.sellai-wishlist-label').text(i18n('btn_wishlisted'));
+                var wurl = (res && res.data && res.data.wishlist_url) ? res.data.wishlist_url : (wp.wishlist_url || '');
+                showToast($chat, i18n('btn_wishlisted') + ' ♥', wurl || null);
+                trackEvent('add_to_wishlist', pid);
+            } else {
+                appendErrMsg($chat, (res.data && res.data.message) || i18n('error_generic'));
+            }
+        }).fail(function() {
+            $btn.removeClass('loading').prop('disabled', false);
+            appendErrMsg($chat, i18n('error_connection'));
+        });
+    }
+
+    /* ── Toast notification ── */
+    function showToast($chat, msg, url) {
+        var $t = $('<div class="sellai-toast"></div>').text(msg);
+        if (url) {
+            $t.append(' ').append($('<a>').attr({href: url, target: '_blank'}).text('→'));
+        }
+        $chat.append($t);
+        setTimeout(function() { $t.addClass('sellai-toast-show'); }, 50);
+        setTimeout(function() { $t.removeClass('sellai-toast-show'); setTimeout(function(){ $t.remove(); }, 400); }, 3000);
+    }
+
+    /* ══════════════════════════════════ FILE ATTACHMENTS ══ */
+    function getStaged($chat) { return staged[$chat.attr('id')] || []; }
+    function setStaged($chat, arr) { staged[$chat.attr('id')] = arr; }
+    function clearStaged($chat) {
+        setStaged($chat, []);
+        $chat.find('.sellai-file-preview').empty().removeClass('active');
+        $chat.find('.sellai-file-input').val('');
+    }
+    function addFiles($chat, newFiles) {
+        var arr = getStaged($chat).slice();
+        for (var i = 0; i < newFiles.length && arr.length < 3; i++) arr.push(newFiles[i]);
+        setStaged($chat, arr);
+        redrawStrip($chat);
+        $chat.find('.sellai-file-input').val('');
+    }
+    function removeFile($chat, idx) {
+        setStaged($chat, getStaged($chat).filter(function (_, i) { return i !== idx; }));
+        redrawStrip($chat);
+    }
+    function redrawStrip($chat) {
+        var files    = getStaged($chat);
+        var $preview = $chat.find('.sellai-file-preview').empty();
+        if (!files.length) { $preview.removeClass('active'); return; }
+        $preview.addClass('active');
+        files.forEach(function (file, idx) {
+            var thumb = file.type === 'application/pdf'
+                ? '<div class="sellai-chip-pdf"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 18H17V16H7V18M10 14H7V12H10V14M7 10V8H17V10H7M19 3H5C3.89 3 3 3.9 3 5V19C3 20.1 3.89 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3Z"/></svg></div>'
+                : '<img class="sellai-chip-thumb" src="' + URL.createObjectURL(file) + '" alt=""/>';
+            $preview.append(
+                '<div class="sellai-file-chip">' + thumb +
+                '<span class="sellai-chip-name">' + esc(file.name) + '</span>' +
+                '<button class="sellai-file-remove" data-idx="' + idx + '" type="button">&#10005;</button></div>'
+            );
+        });
+    }
+    function appendFileThumbs($chat, files) {
+        var html = '';
+        files.forEach(function (f) {
+            html += f.type === 'application/pdf'
+                ? '<div class="sellai-sent-pdf">&#128196; ' + esc(f.name) + '</div>'
+                : '<img class="sellai-sent-img" src="' + URL.createObjectURL(f) + '" alt=""/>';
+        });
+        $chat.find('.sellai-messages').append('<div class="sellai-msg sellai-msg-user">' + html + '</div>');
+        scrollBottom($chat);
+    }
+
+    /* ══════════════════════════════════════════ LEAD FORM ══ */
+    function showLeadForm($chat, productCards) {
+        var $last = $chat.find('.sellai-msg-bot').last();
+        if ($last.find('.sellai-lead-form').length) return;
+
+        // Build context from product cards shown in this message
+        var context = '';
+        if (productCards && productCards.length) {
+            var names = productCards.map(function(p) { return p.name; });
+            context = names.join(', ');
+        }
+        if (!context) {
+            // Fallback: last user message text
+            var $lastUser = $chat.find('.sellai-msg-user .sellai-bubble').last();
+            context = $lastUser.length ? $lastUser.text().substring(0, 200) : document.title;
+        }
+
+        $last.append(
+            '<div class="sellai-lead-form" data-context="' + esc(context) + '">' +
+            '<input type="text"  class="sellai-lead-name"  placeholder="' + esc(i18n('lead_name_ph'))  + '"/>' +
+            '<input type="email" class="sellai-lead-email" placeholder="' + esc(i18n('lead_email_ph')) + '"/>' +
+            '<button class="sellai-lead-submit" type="button">' + esc(i18n('lead_submit')) + '</button>' +
+            '<span class="sellai-lead-result"></span></div>'
+        );
+        scrollBottom($chat);
+    }
+    $(document).on('click', '.sellai-lead-submit', function () {
+        var $btn   = $(this);
+        var $form  = $btn.closest('.sellai-lead-form');
+        var email  = $.trim($form.find('.sellai-lead-email').val());
+        var name   = $.trim($form.find('.sellai-lead-name').val());
+        var context = $form.attr('data-context') || document.title;
+        if (!email || email.indexOf('@') < 1) {
+            $form.find('.sellai-lead-result').css('color','#dc2626').text(i18n('lead_invalid_email'));
+            return;
+        }
+        $btn.prop('disabled', true).text(i18n('lead_saving'));
+        $.post(SellAI.ajaxurl,
+            { action: 'sellai_save_lead', nonce: SellAI.nonce, email: email, name: name, context: context },
+            function (res) {
+                if (res.success) $form.html('<p class="sellai-lead-success">&#10003; ' + esc(i18n('lead_success')) + '</p>');
+                else { $btn.prop('disabled', false).text(i18n('lead_submit')); }
+            }
+        );
+    });
+
+    /* ════════════════════════════════ CONVERSION TRACKING ══ */
+    var _started = false;
+    function trackEvent(evt, pid) {
+        if (evt === 'chat_started') { if (_started) return; _started = true; }
+        $.post(SellAI.ajaxurl, { action: 'sellai_track', nonce: SellAI.nonce, event: evt, product_id: pid || SellAI.product_id || 0 });
+    }
+
+    /* ═══════════════════════════════════════════ HELPERS ══ */
+    function setLoading($chat, val) {
+        loading = val;
+        $chat.find('.sellai-btn-send').toggleClass('is-disabled', val).attr('tabindex', val ? '-1' : '0');
+        $chat.find('.sellai-btn-attach').css({ opacity: val ? '0.38' : '', 'pointer-events': val ? 'none' : '' });
+    }
+    function scrollBottom($chat) {
+        var el = $chat.find('.sellai-messages')[0];
+        if (el) el.scrollTop = el.scrollHeight;
+    }
+    function hhmm() {
+        var d = new Date();
+        return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    function esc(s) {
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function decodeHtml(s) {
+        var t = document.createElement('textarea');
+        t.innerHTML = String(s);
+        return t.value;
+    }
+    function escName(s) {
+        return esc(decodeHtml(s));
+    }
+    function fmt(text) {
+        if (!text) return '';
+        // Convert raw HTML <a> tags to markdown before escaping so links work
+        var s = text.replace(/<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, '[$2]($1)');
+        s = esc(s);
+        s = s.replace(/^### (.+)$/gm, '<h4 class="sellai-h">$1</h4>');
+        s = s.replace(/^## (.+)$/gm,  '<h3 class="sellai-h">$1</h3>');
+        s = s.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+        s = s.replace(/\*\*(.+?)\*\*/g,     '<strong>$1</strong>');
+        s = s.replace(/\*(.+?)\*/g,          '<em>$1</em>');
+        s = s.replace(/__(.+?)__/g,          '<strong>$1</strong>');
+        s = s.replace(/_(.+?)_/g,            '<em>$1</em>');
+        s = s.replace(/`([^`]+)`/g, '<code class="sellai-code">$1</code>');
+        s = s.replace(/^[-*] (.+)$/gm, '<li>$1</li>');
+        s = s.replace(/(<li>.*<\/li>\n?)+/g, '<ul class="sellai-ul">$&</ul>');
+        s = s.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+        s = s.replace(/(<li>.*<\/li>\n?)+/g, function(m) {
+            return m.indexOf('<ul') > -1 ? m : '<ol class="sellai-ol">' + m + '</ol>';
+        });
+        s = s.replace(/((?:^\|.+\|\n?)+)/gm, function(block) {
+            var rows = block.trim().split('\n').filter(function(r) {
+                return r.trim() && !r.match(/^\|[-:| ]+\|$/);
+            });
+            var html = '<table class="sellai-table"><tbody>';
+            rows.forEach(function(row, idx) {
+                var cells = row.split('|').slice(1, -1);
+                var tag   = idx === 0 ? 'th' : 'td';
+                html += '<tr>' + cells.map(function(c){ return '<' + tag + '>' + c.trim() + '</' + tag + '>'; }).join('') + '</tr>';
+            });
+            return html + '</tbody></table>';
+        });
+        s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank" rel="noopener" class="sellai-link">$1</a>');
+        s = s.replace(/\[([^\]]+)\]\(\/([^\)]*)\)/g, '<a href="/$2" class="sellai-link">$1</a>');
+        s = s.replace(/(^|[^"(])((https?:\/\/)[^\s<\)]+)/g, '$1<a href="$2" target="_blank" rel="noopener" class="sellai-link">$2</a>');
+        s = s.replace(/^---$/gm, '<hr class="sellai-hr">');
+        s = s.replace(/\n/g, '<br>');
+        return s;
+    }
+    function i18n(key) { return (SellAI.i18n && SellAI.i18n[key]) ? SellAI.i18n[key] : key; }
+
+    /* ══════════════════════════════════════════════ BOOT ══ */
+    $(document).ready(init);
+
+}(jQuery));
+
+/* ═══════════════════════ CONVERSATION HISTORY ══ */
+function loadConversationHistory($chat) {
+    if (!SellAI.user_logged_in) return;
+    $.post(SellAI.ajaxurl,
+        { action: 'sellai_get_history', nonce: SellAI.nonce },
+        function(res) {
+            if (!res.success || !res.data.history || !res.data.history.length) return;
+            renderHistoryPanel($chat, res.data.history);
+        }
+    );
+}
+
+function renderHistoryPanel($chat, history) {
+    if (!history.length) return;
+    var $msgs = $chat.find('.sellai-messages');
+
+    var html = '<div class="sellai-history-panel">'
+             + '<div class="sellai-history-title">' + esc(i18n('history_title')) + '</div>'
+             + '<div class="sellai-history-list">';
+
+    history.forEach(function(conv) {
+        var intent_icon = {
+            'ordered'   : '&#9989;',
+            'wishlist'  : '&#10084;',
+            'interested': '&#128204;',
+            'comparing' : '&#9878;',
+            'browsing'  : '&#128269;'
+        }[conv.intent] || '&#128172;';
+
+        var thumbs = '';
+        if (conv.products && conv.products.length) {
+            thumbs = '<div class="sellai-hist-thumbs">';
+            conv.products.slice(0,3).forEach(function(p) {
+                thumbs += '<img src="' + esc(p.image) + '" alt="' + escName(p.name) + '" title="' + escName(p.name) + '" loading="lazy"/>';
+            });
+            thumbs += '</div>';
+        }
+
+        html += '<div class="sellai-history-item" data-session="' + esc(conv.session_id) + '">'
+              + '<div class="sellai-hist-header">'
+              + '<span class="sellai-hist-icon">' + intent_icon + '</span>'
+              + '<span class="sellai-hist-ago">' + esc(conv.ago) + '</span>'
+              + '<span class="sellai-hist-msgs">' + conv.message_count + ' msg</span>'
+              + '</div>'
+              + '<div class="sellai-hist-summary">' + esc(conv.summary || i18n('history_no_summary')) + '</div>'
+              + thumbs
+              + '<button class="sellai-hist-load" data-session="' + esc(conv.session_id) + '">' + esc(i18n('history_load_btn')) + '</button>'
+              + '</div>';
+    });
+
+    html += '</div></div>';
+
+    var $panel = $(html);
+    $msgs.prepend($panel);
+}
+
+// Bind history load button
+$(document).on('click', '.sellai-hist-load', function() {
+    var $btn     = $(this);
+    var sid      = $btn.data('session');
+    var $chat    = $btn.closest('.sellai-chat');
+    if (!sid || !$chat.length) return;
+
+    $btn.prop('disabled', true).text(i18n('history_loading'));
+
+    $.post(SellAI.ajaxurl,
+        { action: 'sellai_load_conversation', nonce: SellAI.nonce, session_id: sid },
+        function(res) {
+            if (!res.success) { $btn.prop('disabled', false).text(i18n('history_load_btn')); return; }
+            var $msgs = $chat.find('.sellai-messages');
+            $chat.find('.sellai-history-panel').remove();
+
+            // Re-render messages from log
+            (res.data.messages || []).forEach(function(msg) {
+                if (msg.role === 'user') {
+                    appendUserMsgRaw($chat, msg.message);
+                } else {
+                    appendBotMsgRaw($chat, msg.message);
+                }
+            });
+            scrollBottom($chat);
+        }
+    );
+});
+
+function appendUserMsgRaw($chat, text) {
+    $chat.find('.sellai-messages').append(
+        '<div class="sellai-msg sellai-msg-user">'
+        + '<div class="sellai-bubble">' + esc(text) + '</div></div>'
+    );
+}
+function appendBotMsgRaw($chat, text) {
+    $chat.find('.sellai-messages').append(
+        '<div class="sellai-msg sellai-msg-bot">'
+        + '<div class="sellai-bubble">' + fmt(stripDirectives(text)) + '</div></div>'
+    );
+}
+
+/* ═══════════════════════ COMPARISON BADGE ══ */
+// Mark product cards as "being compared" when is_comparison flag received
+function markCompareCards($chat, cards) {
+    if (!cards || !cards.length) return;
+    cards.forEach(function(card) {
+        if (card.compare) {
+            $chat.find('.sellai-pcard[data-product-id="' + card.id + '"] .sellai-pcard-name')
+                 .prepend('<span class="sellai-compare-badge">VS</span> ');
+        }
+    });
+}
+
+/* ═══════════════════ BOOT: load history on init ══ */
+$(document).ready(function() {
+    if (SellAI.user_logged_in) {
+        setTimeout(function() {
+            $('.sellai-chat').each(function() {
+                loadConversationHistory($(this));
+            });
+        }, 600);
+    }
+});
+
+/* ═══════════════════════ PROACTIVE TRIGGERS ══ */
+(function($){
+    if (!SellAI.triggers || !SellAI.triggers.enabled) return;
+
+    var T = SellAI.triggers;
+    var SUPPRESS_KEY = T.suppress_key || 'sellai_trigger_fired';
+    var VISIT_KEY    = 'sellai_visit_ts';
+
+    function triggerFired() {
+        return sessionStorage.getItem(SUPPRESS_KEY) === '1';
+    }
+    function suppressTrigger() {
+        sessionStorage.setItem(SUPPRESS_KEY, '1');
+    }
+    function openAndMessage(msg) {
+        if (triggerFired()) return;
+        suppressTrigger();
+        // Open the chat widget
+        var $btn = $('[data-sellai-target]').first();
+        if ($btn.length && !$btn.hasClass('is-open')) {
+            $btn.trigger('click');
+        }
+        // Wait for chat to open, then send message as bot
+        setTimeout(function(){
+            var $chat = $('.sellai-chat:visible').first();
+            if (!$chat.length) $chat = $('.sellai-chat').first();
+            if ($chat.length) {
+                appendBotMsg($chat, msg);
+                scrollBottom($chat);
+            }
+        }, 500);
+    }
+
+    // ── Return visit detection ───────────────────────────────────
+    if (T.return && T.return.active) {
+        var lastVisit = localStorage.getItem(VISIT_KEY);
+        var now = Date.now();
+        var windowMs = (T.return.window || 30) * 24 * 60 * 60 * 1000;
+        if (lastVisit && (now - parseInt(lastVisit)) < windowMs) {
+            // It's a return visit
+            setTimeout(function(){ openAndMessage(T.return.message); }, 1500);
+        }
+        localStorage.setItem(VISIT_KEY, now);
+    }
+
+    // ── Scroll depth trigger ─────────────────────────────────────
+    if (T.scroll && T.scroll.active) {
+        var scrollDepth  = T.scroll.depth || 60;
+        var scrollFired  = false;
+        $(window).on('scroll.sellai_trigger', function(){
+            if (triggerFired() || scrollFired) { $(window).off('scroll.sellai_trigger'); return; }
+            var scrollPct = ($(window).scrollTop() + $(window).height()) / $(document).height() * 100;
+            if (scrollPct >= scrollDepth) {
+                scrollFired = true;
+                $(window).off('scroll.sellai_trigger');
+                openAndMessage(T.scroll.message);
+            }
+        });
+    }
+
+    // ── Exit intent trigger (desktop only) ────────────────────────
+    if (T.exit && T.exit.active && !/Mobi|Android/i.test(navigator.userAgent)) {
+        var exitFired = false;
+        $(document).on('mouseleave.sellai_exit', function(e){
+            if (e.clientY > 5) return; // only top-of-screen exits
+            if (triggerFired() || exitFired) { $(document).off('mouseleave.sellai_exit'); return; }
+            exitFired = true;
+            $(document).off('mouseleave.sellai_exit');
+            openAndMessage(T.exit.message);
+        });
+    }
+
+    // ── Time on page trigger ─────────────────────────────────────
+    if (T.time && T.time.active && T.time.seconds > 0) {
+        setTimeout(function(){
+            if (!triggerFired()) openAndMessage(T.time.message);
+        }, T.time.seconds * 1000);
+    }
+
+    // ── Fullpage sidebar quick buttons ───────────────────────────
+    $(document).on('click', '.sellai-fp-quick-btn', function(){
+        var msg = $(this).data('fp-msg');
+        if (!msg) return;
+        // Find the chat input inside the nearest fullpage chat
+        var $chat = $(this).closest('.sellai-chat.sellai-fullpage');
+        var $input = $chat.find('.sellai-input');
+        if ($input.length) {
+            $input.val(msg).trigger('input').focus();
+            // Auto-submit after short delay
+            setTimeout(function(){ $chat.find('.sellai-btn-send').trigger('click'); }, 100);
+        }
+    });
+
+    /* ═══════════════════ VARIATION SELECTION → UPDATE CHAT BUTTON ══ */
+    $(document.body).on('found_variation', function(e, variation) {
+        if (!variation || !variation.variation_id) return;
+        var pid = SellAI && SellAI.product_id ? parseInt(SellAI.product_id, 10) : 0;
+        if (!pid) return;
+        var label = (SellAI && SellAI.i18n && SellAI.i18n.btn_add_cart) ? SellAI.i18n.btn_add_cart : '+ Cart';
+        $('.sellai-btn-choose-variant').each(function() {
+            var $btn  = $(this);
+            var $card = $btn.closest('[data-product-id]');
+            if (parseInt($card.data('product-id'), 10) === pid) {
+                $btn.replaceWith(
+                    $('<button>', {
+                        'class':             'sellai-btn-cart',
+                        'type':              'button',
+                        'data-product-id':   pid,
+                        'data-variation-id': variation.variation_id,
+                        text: label
+                    })
+                );
+            }
+        });
+    });
+
+    $(document.body).on('reset_data', function() {
+        var pid = SellAI && SellAI.product_id ? parseInt(SellAI.product_id, 10) : 0;
+        if (!pid) return;
+        var label = (SellAI && SellAI.i18n && SellAI.i18n.btn_choose_variant) ? SellAI.i18n.btn_choose_variant : 'Choose options';
+        $('.sellai-btn-cart[data-product-id="' + pid + '"][data-variation-id]').each(function() {
+            var $btn = $(this);
+            $btn.replaceWith(
+                $('<a>', {
+                    'class':  'sellai-btn-cart sellai-btn-choose-variant',
+                    'href':   '',
+                    'target': '_blank',
+                    text: label
+                })
+            );
+        });
+    });
+
+})(jQuery);

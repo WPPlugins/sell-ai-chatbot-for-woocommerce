@@ -1,0 +1,2905 @@
+# Sellia AI WooCommerce Plugin
+# Copyright (C) 2025 Sellia AI
+# This file is distributed under the same license as the plugin.
+msgid ""
+msgstr ""
+"Project-Id-Version: Sellia AI WooCommerce Plugin\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-01-01 00:00+0000\n"
+"PO-Revision-Date: 2025-01-01 00:00+0000\n"
+"Last-Translator: Sellia AI <support@sellia.ai>\n"
+"Language-Team: Polish\n"
+"Language: pl_PL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Sellia AI i18n generator\n"
+"X-Domain: woo-ai-chatbot\n"
+
+
+msgid "\" products. You can resume.\""
+msgstr " produktów. Możesz wznowić."
+
+
+msgid "\" products.\""
+msgstr " produktów."
+
+
+msgid "\"Add to cart\" button in cards"
+msgstr "Przycisk „Dodaj do koszyka\" na kartach"
+
+
+msgid "+ Add"
+msgstr "+ Dodaj"
+
+
+msgid "+ Add synonym"
+msgstr "+ Dodaj synonim"
+
+
+msgid "24/7 sales assistant"
+msgstr "Asystent sprzedaży 24/7"
+
+
+msgid "AI"
+msgstr "AI"
+
+
+msgid "AI Product Enrichment"
+msgstr "Wzbogacanie produktów AI"
+
+
+msgid "AI Prompt"
+msgstr "Prompt AI"
+
+
+msgid "AI Search Maintenance"
+msgstr "Utrzymanie wyszukiwarki AI"
+
+
+msgid "AI model"
+msgstr "Model AI"
+
+
+msgid "AI response language"
+msgstr "Język odpowiedzi AI"
+
+
+msgid "AI semantic search"
+msgstr "Semantyczne wyszukiwanie AI"
+
+
+msgid "AI will analyze products and suggest synonyms. Requires enriched products."
+msgstr "AI przeanalizuje produkty i zasugeruje synonimy. Wymaga wzbogaconych produktów."
+
+
+msgid "AI will analyze your product keywords and automatically suggest synonym pairs tailored to the store assortment. Requires enriched products."
+msgstr "AI przeanalizuje słowa kluczowe produktów i automatycznie zasugeruje pary synonimów dopasowane do asortymentu sklepu. Wymaga wzbogaconych produktów."
+
+
+msgid "AI will analyze your product keywords and generate synonyms. This may take up to 30 seconds. Continue?"
+msgstr "AI przeanalizuje słowa kluczowe produktów i wygeneruje synonimy. Może to potrwać do 30 sekund. Kontynuować?"
+
+
+msgid "AI will generate synonyms based on products. Continue?"
+msgstr "AI wygeneruje synonimy na podstawie produktów. Kontynuować?"
+
+
+msgid "API"
+msgstr "API"
+
+
+msgid "API & Model"
+msgstr "API i model"
+
+
+msgid "API Key"
+msgstr "Klucz API"
+
+
+msgid "API Key:"
+msgstr "Klucz API:"
+
+
+msgid "API connection test"
+msgstr "Test połączenia API"
+
+
+msgid "API key is not exported."
+msgstr "Klucz API nie jest eksportowany."
+
+
+msgid "Accent color"
+msgstr "Kolor akcentu"
+
+
+msgid "Action %d"
+msgstr "Akcja %d"
+
+
+msgid "Actions"
+msgstr "Akcje"
+
+
+msgid "Active"
+msgstr "Aktywny"
+
+
+msgid "Active OpenAI model"
+msgstr "Aktywny model OpenAI"
+
+
+msgid "Active model"
+msgstr "Aktywny model"
+
+
+msgid "Add API key →"
+msgstr "Dodaj klucz API →"
+
+
+msgid "Add synonym"
+msgstr "Dodaj synonim"
+
+
+msgid "Add to cart events"
+msgstr "Zdarzenia dodania do koszyka"
+
+
+msgid "Additional instructions appended to every system prompt."
+msgstr "Dodatkowe instrukcje dołączane do każdego promptu systemowego."
+
+
+msgid "Advanced"
+msgstr "Zaawansowane"
+
+
+msgid "Advanced settings"
+msgstr "Ustawienia zaawansowane"
+
+
+msgid "Aggressive sales"
+msgstr "Agresywna sprzedaż"
+
+
+msgid "All"
+msgstr "Wszystkie"
+
+
+msgid "All languages"
+msgstr "Wszystkie języki"
+
+
+msgid "Analytics"
+msgstr "Analityka"
+
+
+msgid "Analytics and leads"
+msgstr "Analityka i leady"
+
+
+msgid "Answers questions and helps find products"
+msgstr "Odpowiada na pytania i pomaga znaleźć produkty"
+
+
+msgid "Appearance"
+msgstr "Wygląd"
+
+
+msgid "Appearance & Behaviour"
+msgstr "Wygląd i zachowanie"
+
+
+msgid "Asks for email after the conversation ends"
+msgstr "Prosi o e-mail po zakończeniu rozmowy"
+
+
+msgid "Auto — match customer's language"
+msgstr "Auto — dopasuj do języka klienta"
+
+
+msgid "Auto-open"
+msgstr "Automatyczne otwieranie"
+
+
+msgid "Automotive"
+msgstr "Motoryzacja"
+
+
+msgid "Avg. tokens / message"
+msgstr "Śr. tokenów / wiadomość"
+
+
+msgid "Back"
+msgstr "Wstecz"
+
+
+msgid "Backend"
+msgstr "Backend"
+
+
+msgid "Balanced"
+msgstr "Zbalansowany"
+
+
+msgid "Behaviour"
+msgstr "Zachowanie"
+
+
+msgid "Blacklist (exclude)"
+msgstr "Czarna lista (wyklucz)"
+
+
+msgid "Bottom"
+msgstr "Dół"
+
+
+msgid "Bottom left"
+msgstr "Dół lewo"
+
+
+msgid "Bottom right"
+msgstr "Dół prawo"
+
+
+msgid "Browsing"
+msgstr "Przeglądanie"
+
+
+msgid "Button offset"
+msgstr "Przesunięcie przycisku"
+
+
+msgid "Button position"
+msgstr "Pozycja przycisku"
+
+
+msgid "Cancel"
+msgstr "Anuluj"
+
+
+msgid "Casual"
+msgstr "Casualowy"
+
+
+msgid "Chat Logs"
+msgstr "Logi czatu"
+
+
+msgid "Chat logs"
+msgstr "Logi czatu"
+
+
+msgid "Chat opens a few seconds after visiting the page"
+msgstr "Czat otwiera się kilka sekund po wejściu na stronę"
+
+
+msgid "Chat-to-order rate"
+msgstr "Wskaźnik czat-do-zamówienia"
+
+
+msgid "Chatbot"
+msgstr "Chatbot"
+
+
+msgid "Chatbot active"
+msgstr "Chatbot aktywny"
+
+
+msgid "Chatbot appearance"
+msgstr "Wygląd chatbota"
+
+
+msgid "Chatbot disabled"
+msgstr "Chatbot wyłączony"
+
+
+msgid "Chatbot name"
+msgstr "Nazwa chatbota"
+
+
+msgid "Chatbot status"
+msgstr "Status chatbota"
+
+
+msgid "Chatbot status updated."
+msgstr "Status chatbota zaktualizowany."
+
+
+msgid "Check status"
+msgstr "Sprawdź status"
+
+
+msgid "Checking…"
+msgstr "Sprawdzam…"
+
+
+msgid "Clear"
+msgstr "Wyczyść"
+
+
+msgid "Clear cache"
+msgstr "Wyczyść cache"
+
+
+msgid "Clear lock"
+msgstr "Wyczyść blokadę"
+
+
+msgid "Clear search cache"
+msgstr "Wyczyść cache wyszukiwania"
+
+
+msgid "Clearing…"
+msgstr "Czyszczę…"
+
+
+msgid "Clears and rebuilds the"
+msgstr "Czyści i odbudowuje"
+
+
+msgid "Clears category and product embedding transients. New searches will rebuild the cache automatically. Does not delete database data."
+msgstr "Czyści przejściowe osadzenia kategorii i produktów. Nowe wyszukiwania automatycznie odbudują cache. Nie usuwa danych z bazy."
+
+
+msgid "Click \"Check status\" to see how many products are waiting for enrichment."
+msgstr "Kliknij \"Sprawdź status\", aby zobaczyć ile produktów czeka na wzbogacenie."
+
+
+msgid "Click \"Refresh\" to load recent reports."
+msgstr "Kliknij \"Odśwież\", aby załadować najnowsze raporty."
+
+
+msgid "Click \"Refresh\" to load the latest reports."
+msgstr "Kliknij \"Odśwież\", aby załadować najnowsze raporty."
+
+
+msgid "Click \"Start generation\" — AI will process each product one by one."
+msgstr "Kliknij \"Rozpocznij generowanie\" — AI przetworzy każdy produkt po kolei."
+
+
+msgid "Color:"
+msgstr "Kolor:"
+
+
+msgid "Comparing products"
+msgstr "Porównywanie produktów"
+
+
+msgid "Comparisons"
+msgstr "Porównania"
+
+
+msgid "Concise"
+msgstr "Zwięzły"
+
+
+msgid "Configured"
+msgstr "Skonfigurowano"
+
+
+msgid "Connect with OpenAI"
+msgstr "Połącz z OpenAI"
+
+
+msgid "Connected"
+msgstr "Połączono"
+
+
+msgid "Connection OK"
+msgstr "Połączenie OK"
+
+
+msgid "Connection error"
+msgstr "Błąd połączenia"
+
+
+msgid "Connection error."
+msgstr "Błąd połączenia."
+
+
+msgid "Connection test"
+msgstr "Test połączenia"
+
+
+msgid "Construction"
+msgstr "Budownictwo"
+
+
+msgid "Context"
+msgstr "Kontekst"
+
+
+msgid "Conversation memory:"
+msgstr "Pamięć rozmowy:"
+
+
+msgid "Conversations"
+msgstr "Rozmowy"
+
+
+msgid "Conversations (%dd)"
+msgstr "Rozmowy (%dd)"
+
+
+msgid "Conversations today"
+msgstr "Rozmowy dzisiaj"
+
+
+msgid "Conversion rate"
+msgstr "Współczynnik konwersji"
+
+
+msgid "Conversions"
+msgstr "Konwersje"
+
+
+msgid "Cosmetics"
+msgstr "Kosmetyki"
+
+
+msgid "Cost of full reindexing: ~$"
+msgstr "Koszt pełnego reindeksowania: ~$"
+
+
+msgid "Cost: ~$0.0002/product (gpt-4o-mini)."
+msgstr "Koszt: ~0,0002$/produkt (gpt-4o-mini)."
+
+
+msgid "Count"
+msgstr "Liczba"
+
+
+msgid "Coverage"
+msgstr "Pokrycie"
+
+
+msgid "Cron jobs"
+msgstr "Zadania cron"
+
+
+msgid "Cron: logs"
+msgstr "Cron: logi"
+
+
+msgid "Custom instructions"
+msgstr "Niestandardowe instrukcje"
+
+
+msgid "Customer"
+msgstr "Klient"
+
+
+msgid "Customize to match your store."
+msgstr "Dostosuj do swojego sklepu."
+
+
+msgid "Daily conversations"
+msgstr "Dzienne rozmowy"
+
+
+msgid "Daily revenue"
+msgstr "Dzienny przychód"
+
+
+msgid "Daily revenue via chat"
+msgstr "Dzienny przychód przez czat"
+
+
+msgid "Dashboard"
+msgstr "Panel"
+
+
+msgid "Data"
+msgstr "Dane"
+
+
+msgid "Data export"
+msgstr "Eksport danych"
+
+
+msgid "Data removal"
+msgstr "Usuwanie danych"
+
+
+msgid "Database tables"
+msgstr "Tabele bazy danych"
+
+
+msgid "Date"
+msgstr "Data"
+
+
+msgid "Debug disabled."
+msgstr "Tryb debug wyłączony."
+
+
+msgid "Debug information"
+msgstr "Informacje debugowania"
+
+
+msgid "Debug is active — queries are being logged."
+msgstr "Tryb debug aktywny — zapytania są logowane."
+
+
+msgid "Debug mode"
+msgstr "Tryb debug"
+
+
+msgid "Debug mode is"
+msgstr "Tryb debugowania jest"
+
+
+msgid "Delete"
+msgstr "Usuń"
+
+
+msgid "Delete all data when plugin is removed"
+msgstr "Usuń wszystkie dane przy odinstalowaniu wtyczki"
+
+
+msgid "Delete document"
+msgstr "Usuń dokument"
+
+
+msgid "Delete the entire vector index? This action cannot be undone."
+msgstr "Usunąć cały indeks wektorowy? Tej operacji nie można cofnąć."
+
+
+msgid "Delete the uploaded privacy policy document?"
+msgstr "Usunąć wgrany dokument polityki prywatności?"
+
+
+msgid "Delete the uploaded terms document?"
+msgstr "Usunąć wgrany dokument warunków?"
+
+
+msgid "Delete this synonym?"
+msgstr "Usunąć ten synonim?"
+
+
+msgid "Detailed"
+msgstr "Szczegółowy"
+
+
+msgid "Diagnostics"
+msgstr "Diagnostyka"
+
+
+msgid "Disable"
+msgstr "Wyłącz"
+
+
+msgid "Disable chatbot"
+msgstr "Wyłącz chatbota"
+
+
+msgid "Disable debug"
+msgstr "Wyłącz debug"
+
+
+msgid "Disabled"
+msgstr "Wyłączony"
+
+
+msgid "Display currency"
+msgstr "Waluta wyświetlania"
+
+
+msgid "Display products as cards"
+msgstr "Wyświetlaj produkty jako karty"
+
+
+msgid "Distance of the button from the screen edge (in pixels)."
+msgstr "Odległość przycisku od krawędzi ekranu (w pikselach)."
+
+
+msgid "Do not leave enabled permanently in production"
+msgstr "Nie zostawiaj włączonego na stałe w środowisku produkcyjnym"
+
+
+msgid "Done"
+msgstr "Gotowe"
+
+
+msgid "Done!"
+msgstr "Gotowe!"
+
+
+msgid "Done! Indexed "
+msgstr "Gotowe! Zaindeksowano "
+
+
+msgid "Done! Processed "
+msgstr "Gotowe! Przetworzono "
+
+
+msgid "Download JSON"
+msgstr "Pobierz JSON"
+
+
+msgid "Edit"
+msgstr "Edytuj"
+
+
+msgid "Electronics"
+msgstr "Elektronika"
+
+
+msgid "Email"
+msgstr "Email"
+
+
+msgid "Email notifications"
+msgstr "Powiadomienia email"
+
+
+msgid "Embedded chat"
+msgstr "Wbudowany czat"
+
+
+msgid "Embeddings Index"
+msgstr "Indeks embeddingów"
+
+
+msgid "Embeddings coverage"
+msgstr "Pokrycie embeddingów"
+
+
+msgid "Embeddings index"
+msgstr "Indeks embeddingów"
+
+
+msgid "Embeddings processing"
+msgstr "Przetwarzanie osadzeń"
+
+
+msgid "Embeds the chat widget in page content."
+msgstr "Osadza widżet czatu w treści strony."
+
+
+msgid "Empty = all products"
+msgstr "Puste = wszystkie produkty"
+
+
+msgid "Enable"
+msgstr "Włącz"
+
+
+msgid "Enable chatbot"
+msgstr "Włącz chatbota"
+
+
+msgid "Enable debug"
+msgstr "Włącz debug"
+
+
+msgid "Enable debug mode to start logging queries."
+msgstr "Włącz tryb debug, aby rozpocząć logowanie zapytań."
+
+
+msgid "Enabled"
+msgstr "Włączony"
+
+
+msgid "Enriched"
+msgstr "Wzbogacony"
+
+
+msgid "Enriched:"
+msgstr "Wzbogacono:"
+
+
+msgid "Enrichment"
+msgstr "Wzbogacanie"
+
+
+msgid "Enter API key."
+msgstr "Wprowadź klucz API."
+
+
+msgid "Environment"
+msgstr "Środowisko"
+
+
+msgid "Error"
+msgstr "Błąd"
+
+
+msgid "Error loading reports."
+msgstr "Błąd ładowania raportów."
+
+
+msgid "Error starting: "
+msgstr "Błąd uruchamiania: "
+
+
+msgid "Error stopping."
+msgstr "Błąd zatrzymywania."
+
+
+msgid "Error."
+msgstr "Błąd."
+
+
+msgid "Error:"
+msgstr "Błąd:"
+
+
+msgid "Error: "
+msgstr "Błąd: "
+
+
+msgid "Est. API cost"
+msgstr "Szac. koszt API"
+
+
+msgid "Est. index cost"
+msgstr "Szac. koszt indeksu"
+
+
+msgid "Est. total cost (USD)"
+msgstr "Szac. całkowity koszt (USD)"
+
+
+msgid "Estimated time"
+msgstr "Szacowany czas"
+
+
+msgid "Events"
+msgstr "Zdarzenia"
+
+
+msgid "Export"
+msgstr "Eksportuj"
+
+
+msgid "Export / Import settings"
+msgstr "Eksport / Import ustawień"
+
+
+msgid "Export CSV"
+msgstr "Eksportuj CSV"
+
+
+msgid "Export Conversions CSV"
+msgstr "Eksportuj konwersje CSV"
+
+
+msgid "Export Data"
+msgstr "Eksportuj dane"
+
+
+msgid "Export Leads CSV"
+msgstr "Eksportuj leady CSV"
+
+
+msgid "Export conversions CSV"
+msgstr "Eksportuj konwersje CSV"
+
+
+msgid "Export leads CSV"
+msgstr "Eksportuj leady CSV"
+
+
+msgid "FAQ auto-replies"
+msgstr "Automatyczne odpowiedzi FAQ"
+
+
+msgid "Fashion"
+msgstr "Moda"
+
+
+msgid "Filter"
+msgstr "Filtruj"
+
+
+msgid "Flush runtime cache"
+msgstr "Wyczyść cache runtime"
+
+
+msgid "Food"
+msgstr "Żywność"
+
+
+msgid "Forbidden topics"
+msgstr "Zakazane tematy"
+
+
+msgid "Force the AI to always respond in this language, regardless of the language the customer writes in."
+msgstr "Wymusza na AI odpowiadanie zawsze w tym języku, niezależnie od języka klienta."
+
+
+msgid "Formal"
+msgstr "Formalny"
+
+
+msgid "Format: %s — one pair per line. Answered without calling the OpenAI API."
+msgstr "Format: %s — jedna para w linii. Odpowiedź bez wywoływania API OpenAI."
+
+
+msgid "Found saved progress: processed "
+msgstr "Znaleziono zapisany postęp: przetworzono "
+
+
+msgid "Friendly"
+msgstr "Przyjazny"
+
+
+msgid "From"
+msgstr "Od"
+
+
+msgid "From:"
+msgstr "Od:"
+
+
+msgid "Full page dedicated to chat."
+msgstr "Pełna strona dedykowana czatowi."
+
+
+msgid "Full screen"
+msgstr "Pełny ekran"
+
+
+msgid "GPT-4o Mini — fast and cheap"
+msgstr "GPT-4o Mini — szybki i tani"
+
+
+msgid "GPT-4o Mini — fast, economical (recommended)"
+msgstr "GPT-4o Mini — szybki, ekonomiczny (zalecany)"
+
+
+msgid "GPT-4o — best quality"
+msgstr "GPT-4o — najlepsza jakość"
+
+
+msgid "GPT-5 (recommended)"
+msgstr "GPT-5 (zalecany)"
+
+
+msgid "Generate AI synonyms"
+msgstr "Generuj synonimy AI"
+
+
+msgid "Generates keywords and use description for each product in customer language. Improves search relevance."
+msgstr "Generuje słowa kluczowe i opis zastosowania dla każdego produktu w języku klienta. Poprawia trafność wyszukiwania."
+
+
+msgid "Generating…"
+msgstr "Generuję…"
+
+
+msgid "Generation uses OpenAI gpt-4o-mini. Cost: approx. $0.0002 per product. For 500 products = ~$0.10."
+msgstr "Generowanie używa OpenAI gpt-4o-mini. Koszt: ok. 0,0002$ za produkt. Dla 500 produktów = ~0,10$."
+
+
+msgid "Get your key at %s."
+msgstr "Pobierz klucz na %s."
+
+
+msgid "H."
+msgstr "H."
+
+
+msgid "Hide on pages"
+msgstr "Ukryj na stronach"
+
+
+msgid "Home & Garden"
+msgstr "Dom i ogród"
+
+
+msgid "How many products AI considers per response (5–100)."
+msgstr "Ile produktów AI bierze pod uwagę na odpowiedź (5–100)."
+
+
+msgid "If provided, AI will direct customers to this page for GDPR/privacy questions."
+msgstr "Jeśli podano, AI będzie kierować klientów na tę stronę w sprawach RODO/prywatności."
+
+
+msgid "If provided, AI will direct customers to this page for returns/purchase conditions questions."
+msgstr "Jeśli podano, AI będzie kierować klientów na tę stronę w sprawach zwrotów/warunków zakupu."
+
+
+msgid "Import"
+msgstr "Importuj"
+
+
+msgid "In index"
+msgstr "W indeksie"
+
+
+msgid "Indexed "
+msgstr "Zaindeksowano "
+
+
+msgid "Indexed / Total"
+msgstr "Zaindeksowane / Łącznie"
+
+
+msgid "Indexing complete!"
+msgstr "Indeksowanie zakończone!"
+
+
+msgid "Indexing started in background. Progress is updated every few seconds."
+msgstr "Indeksowanie uruchomione w tle. Postęp aktualizowany co kilka sekund."
+
+
+msgid "Indexing stopped."
+msgstr "Indeksowanie zatrzymane."
+
+
+msgid "Industry template"
+msgstr "Szablon branżowy"
+
+
+msgid "Info about shipping, returns, etc. — AI will use this."
+msgstr "Informacje o wysyłce, zwrotach itp. — AI będzie z tego korzystać."
+
+
+msgid "Interested / lead"
+msgstr "Zainteresowani / lead"
+
+
+msgid "Interested in"
+msgstr "Zainteresowani w"
+
+
+msgid "Key starts with"
+msgstr "Klucz zaczyna się od"
+
+
+msgid "Knowledge base"
+msgstr "Baza wiedzy"
+
+
+msgid "Label"
+msgstr "Etykieta"
+
+
+msgid "Language"
+msgstr "Język"
+
+
+msgid "Language of the chat widget buttons and labels (buttons, placeholders, error messages)."
+msgstr "Język przycisków i etykiet widżetu czatu."
+
+
+msgid "Language settings"
+msgstr "Ustawienia języka"
+
+
+msgid "Last activity"
+msgstr "Ostatnia aktywność"
+
+
+msgid "Last full indexing"
+msgstr "Ostatnie pełne indeksowanie"
+
+
+msgid "Lead capture"
+msgstr "Zbieranie leadów"
+
+
+msgid "Leads"
+msgstr "Leady"
+
+
+msgid "Live preview"
+msgstr "Podgląd na żywo"
+
+
+msgid "Load synonym list"
+msgstr "Załaduj listę synonimów"
+
+
+msgid "Load synonyms"
+msgstr "Załaduj synonimy"
+
+
+msgid "Loading…"
+msgstr "Ładowanie…"
+
+
+msgid "Log retention"
+msgstr "Retencja logów"
+
+
+msgid "Logged output tokens"
+msgstr "Zalogowane tokeny wyjściowe"
+
+
+msgid "Logging"
+msgstr "Logowanie"
+
+
+msgid "Logs"
+msgstr "Logi"
+
+
+msgid "Logs & Data"
+msgstr "Logi i dane"
+
+
+msgid "Main term"
+msgstr "Główny termin"
+
+
+msgid "Main term (e.g. pendrive)"
+msgstr "Główny termin (np. pendrive)"
+
+
+msgid "Maintenance"
+msgstr "Konserwacja"
+
+
+msgid "Manage index"
+msgstr "Zarządzaj indeksem"
+
+
+msgid "Max response length (100–4000). Default: 600."
+msgstr "Maks. długość odpowiedzi (100–4000). Domyślnie: 600."
+
+
+msgid "Max tokens"
+msgstr "Maks. tokenów"
+
+
+msgid "Max. execution time"
+msgstr "Maks. czas wykonania"
+
+
+msgid "Max. upload"
+msgstr "Maks. przesyłanie"
+
+
+msgid "Memory limit"
+msgstr "Limit pamięci"
+
+
+msgid "Message input placeholder"
+msgstr "Placeholder pola wiadomości"
+
+
+msgid "Message to send"
+msgstr "Wiadomość do wysłania"
+
+
+msgid "Messages"
+msgstr "Wiadomości"
+
+
+msgid "Messages sent"
+msgstr "Wysłane wiadomości"
+
+
+msgid "Missing"
+msgstr "Brakujący"
+
+
+msgid "Model"
+msgstr "Model"
+
+
+msgid "Most frequent customer questions"
+msgstr "Najczęstsze pytania klientów"
+
+
+msgid "Most frequent questions"
+msgstr "Najczęstsze pytania"
+
+
+msgid "Name"
+msgstr "Nazwa"
+
+
+msgid "Name:"
+msgstr "Nazwa:"
+
+
+msgid "Navigation"
+msgstr "Nawigacja"
+
+
+msgid "Network error"
+msgstr "Błąd sieci"
+
+
+msgid "Network error."
+msgstr "Błąd sieci."
+
+
+msgid "New leads"
+msgstr "Nowe leady"
+
+
+msgid "Next run:"
+msgstr "Następne uruchomienie:"
+
+
+msgid "Next →"
+msgstr "Dalej →"
+
+
+msgid "No chat logs yet. Logs will appear here when customers start using the chatbot."
+msgstr "Brak logów. Pojawią się gdy klienci zaczną korzystać z chatbota."
+
+
+msgid "No conversations yet."
+msgstr "Brak rozmów."
+
+
+msgid "No data"
+msgstr "Brak danych"
+
+
+msgid "No history yet. Send a chat message to log the first query."
+msgstr "Brak historii. Wyślij wiadomość na czacie, aby zalogować pierwsze zapytanie."
+
+
+msgid "No leads yet."
+msgstr "Brak leadów."
+
+
+msgid "No leads yet. Leads are captured when customers ask about out-of-stock products or when the chatbot collects their email."
+msgstr "Brak leadów. Leady są zbierane gdy klienci pytają o produkty niedostępne lub gdy chatbot zbiera ich e-mail."
+
+
+msgid "No reports. Perform a search in the chatbot."
+msgstr "Brak raportów. Wykonaj wyszukiwanie w chatbocie."
+
+
+msgid "No reports. Run a search in the chatbot to generate a report."
+msgstr "Brak raportów. Uruchom wyszukiwanie w chatbocie, aby wygenerować raport."
+
+
+msgid "No synonyms defined."
+msgstr "Brak zdefiniowanych synonimów."
+
+
+msgid "No synonyms."
+msgstr "Brak synonimów."
+
+
+msgid "Not configured"
+msgstr "Nieskonfigurowany"
+
+
+msgid "Not detected"
+msgstr "Nie wykryto"
+
+
+msgid "Not scheduled"
+msgstr "Nie zaplanowany"
+
+
+msgid "OK"
+msgstr "OK"
+
+
+msgid "Offline"
+msgstr "Offline"
+
+
+msgid "Old logs cleanup"
+msgstr "Czyszczenie starych logów"
+
+
+msgid "On uninstall"
+msgstr "Przy odinstalowaniu"
+
+
+msgid "One question per line. Will appear as buttons when chat opens."
+msgstr "Jedno pytanie w linii. Pojawią się jako przyciski po otwarciu czatu."
+
+
+msgid "Online"
+msgstr "Online"
+
+
+msgid "Open automatically after"
+msgstr "Otwórz automatycznie po"
+
+
+msgid "Open dashboard →"
+msgstr "Otwórz panel →"
+
+
+msgid "OpenAI API key"
+msgstr "Klucz API OpenAI"
+
+
+msgid "OpenAI API key missing"
+msgstr "Brak klucza API OpenAI"
+
+
+msgid "OpenAI Connection"
+msgstr "Połączenie OpenAI"
+
+
+msgid "Options"
+msgstr "Opcje"
+
+
+msgid "Or upload a PDF/DOCX/TXT file (content will be read by AI):"
+msgstr "Lub prześlij plik PDF/DOCX/TXT (treść zostanie odczytana przez AI):"
+
+
+msgid "Or upload a PDF/DOCX/TXT file:"
+msgstr "Lub prześlij plik PDF/DOCX/TXT:"
+
+
+msgid "Order placed"
+msgstr "Złożone zamówienie"
+
+
+msgid "Overwrite existing data"
+msgstr "Nadpisz istniejące dane"
+
+
+msgid "Overwrite existing data (re-generate for already enriched products)"
+msgstr "Nadpisz istniejące dane (ponownie wygeneruj dla już wzbogaconych produktów)"
+
+
+msgid "PDF/DOCX document uploaded"
+msgstr "Dokument PDF/DOCX przesłany"
+
+
+msgid "PHP version"
+msgstr "Wersja PHP"
+
+
+msgid "Page IDs, separated by commas"
+msgstr "ID stron oddzielone przecinkami"
+
+
+msgid "Passive"
+msgstr "Pasywny"
+
+
+msgid "Pending"
+msgstr "Oczekujące"
+
+
+msgid "Pending enrichment:"
+msgstr "Oczekujące wzbogacenie:"
+
+
+msgid "Permanently deletes all tables, settings and logs. Cannot be undone."
+msgstr "Trwale usuwa wszystkie tabele, ustawienia i logi. Nie można cofnąć."
+
+
+msgid "Pet shop"
+msgstr "Sklep zoologiczny"
+
+
+msgid "Please wait…"
+msgstr "Proszę czekać…"
+
+
+msgid "Plugin"
+msgstr "Wtyczka"
+
+
+msgid "Plugin status"
+msgstr "Status wtyczki"
+
+
+msgid "Plugin version"
+msgstr "Wersja wtyczki"
+
+
+msgid "Privacy Policy & Terms"
+msgstr "Polityka prywatności i warunki"
+
+
+msgid "Privacy policy URL"
+msgstr "URL polityki prywatności"
+
+
+msgid "Processed "
+msgstr "Przetworzono "
+
+
+msgid "Product"
+msgstr "Produkt"
+
+
+msgid "Product IDs separated by commas"
+msgstr "ID produktów oddzielone przecinkami"
+
+
+msgid "Product cards"
+msgstr "Karty produktów"
+
+
+msgid "Product carousel"
+msgstr "Karuzela produktów"
+
+
+msgid "Product filtering"
+msgstr "Filtrowanie produktów"
+
+
+msgid "Products in context"
+msgstr "Produkty w kontekście"
+
+
+msgid "Products in index"
+msgstr "Produkty w indeksie"
+
+
+msgid "Products in index:"
+msgstr "Produkty w indeksie:"
+
+
+msgid "Query"
+msgstr "Zapytanie"
+
+
+msgid "Query history (last %d)"
+msgstr "Historia zapytań (ostatnie %d)"
+
+
+msgid "Question (first 80 chars)"
+msgstr "Pytanie (pierwsze 80 znaków)"
+
+
+msgid "Question|Answer pairs"
+msgstr "Pary pytanie|odpowiedź"
+
+
+msgid "Quick actions"
+msgstr "Szybkie akcje"
+
+
+msgid "Quick enable/disable without changing settings."
+msgstr "Szybkie włączenie/wyłączenie bez zmiany ustawień."
+
+
+msgid "Re-index Changed Only"
+msgstr "Reindeksuj tylko zmienione"
+
+
+msgid "Re-index changed only"
+msgstr "Reindeksuj tylko zmienione"
+
+
+msgid "Re-index only products changed since last index?"
+msgstr "Reindeksować tylko produkty zmienione od ostatniego indeksowania?"
+
+
+msgid "Re-indexing started in background."
+msgstr "Reindeksowanie uruchomiono w tle."
+
+
+msgid "Rebuild AI keywords"
+msgstr "Przebuduj słowa kluczowe AI"
+
+
+msgid "Rebuild full index"
+msgstr "Przebuduj pełny indeks"
+
+
+msgid "Rebuild search index"
+msgstr "Przebuduj indeks wyszukiwania"
+
+
+msgid "Rebuild the entire index?"
+msgstr "Odbudować cały indeks?"
+
+
+msgid "Rebuild the entire vector index? Existing data will be deleted."
+msgstr "Przebudować cały indeks wektorowy? Istniejące dane zostaną usunięte."
+
+
+msgid "Rebuild the full index? For large catalogs this may take a while."
+msgstr "Odbudować pełny indeks? Dla dużych katalogów może to chwilę potrwać."
+
+
+msgid "Rebuild token index"
+msgstr "Przebuduj indeks tokenów"
+
+
+msgid "Rebuilding…"
+msgstr "Przebudowuję…"
+
+
+msgid "Recalculate and rebuild"
+msgstr "Przelicz i odbuduj"
+
+
+msgid "Recalculate field lengths (BM25)"
+msgstr "Przelicz długości pól (BM25)"
+
+
+msgid "Recent conversations"
+msgstr "Ostatnie rozmowy"
+
+
+msgid "Recent leads"
+msgstr "Ostatnie leady"
+
+
+msgid "Refresh"
+msgstr "Odśwież"
+
+
+msgid "Required >= 8.0"
+msgstr "Wymagane >= 8.0"
+
+
+msgid "Required after importing new products or changing category names."
+msgstr "Wymagane po zaimportowaniu nowych produktów lub zmianie nazw kategorii."
+
+
+msgid "Required ≥ 8.0"
+msgstr "Wymagane ≥ 8.0"
+
+
+msgid "Reset embeddings cache"
+msgstr "Resetuj cache embeddingów"
+
+
+msgid "Resets static PHP class caches (ranker, synonyms, analyzer). No database impact. Useful after deploying a new version."
+msgstr "Resetuje statyczne cache klas PHP (ranker, synonimy, analizator). Brak wpływu na bazę danych. Przydatne po wdrożeniu nowej wersji."
+
+
+msgid "Response creativity (0–1). Lower = more predictable."
+msgstr "Kreatywność odpowiedzi (0–1). Niżej = bardziej przewidywalny."
+
+
+msgid "Response tone"
+msgstr "Ton odpowiedzi"
+
+
+msgid "Results"
+msgstr "Wyniki"
+
+
+msgid "Resume generation"
+msgstr "Wznów generowanie"
+
+
+msgid "Revenue"
+msgstr "Przychód"
+
+
+msgid "Revenue via chat"
+msgstr "Przychód przez czat"
+
+
+msgid "Role"
+msgstr "Rola"
+
+
+msgid "Role:"
+msgstr "Rola:"
+
+
+msgid "Rows"
+msgstr "Wiersze"
+
+
+msgid "Run AI enrichment"
+msgstr "Uruchom wzbogacanie AI"
+
+
+msgid "Run setup wizard"
+msgstr "Uruchom kreator konfiguracji"
+
+
+msgid "Save all conversations to the database"
+msgstr "Zapisuj wszystkie rozmowy w bazie danych"
+
+
+msgid "Save changes"
+msgstr "Zapisz zmiany"
+
+
+msgid "Save error"
+msgstr "Błąd zapisu"
+
+
+msgid "Save settings"
+msgstr "Zapisz ustawienia"
+
+
+msgid "Saved"
+msgstr "Zapisano"
+
+
+msgid "Saved to wishlist"
+msgstr "Zapisano do listy życzeń"
+
+
+msgid "Saving…"
+msgstr "Zapisuję…"
+
+
+msgid "Scheduled"
+msgstr "Zaplanowany"
+
+
+msgid "Score"
+msgstr "Wynik"
+
+
+msgid "Search"
+msgstr "Szukaj"
+
+
+msgid "Search debug mode"
+msgstr "Tryb debug wyszukiwania"
+
+
+msgid "Search debug reports"
+msgstr "Raporty debugowania wyszukiwania"
+
+
+msgid "Search in messages…"
+msgstr "Szukaj w wiadomościach…"
+
+
+msgid "Search index"
+msgstr "Indeks wyszukiwania"
+
+
+msgid "Search messages..."
+msgstr "Szukaj wiadomości..."
+
+
+msgid "Search synonyms"
+msgstr "Synonimy wyszukiwania"
+
+
+msgid "Search:"
+msgstr "Wyszukaj:"
+
+
+msgid "Select a JSON file."
+msgstr "Wybierz plik JSON."
+
+
+msgid "Send daily digest"
+msgstr "Wysyłaj dzienny digest"
+
+
+msgid "Separated by commas."
+msgstr "Oddzielone przecinkami."
+
+
+msgid "Server connection error."
+msgstr "Błąd połączenia z serwerem."
+
+
+msgid "Session intent breakdown"
+msgstr "Rozkład intencji sesji"
+
+
+msgid "Settings"
+msgstr "Ustawienia"
+
+
+msgid "Settings saved."
+msgstr "Ustawienia zapisane."
+
+
+msgid "Setup Wizard"
+msgstr "Kreator konfiguracji"
+
+
+msgid "Shortcodes"
+msgstr "Shortcody"
+
+
+msgid "Show on mobile devices"
+msgstr "Pokaż na urządzeniach mobilnych"
+
+
+msgid "Show quick action buttons below message input"
+msgstr "Pokaż przyciski szybkich akcji pod polem wiadomości"
+
+
+msgid "Shows products as cards with a \"Buy now\" button"
+msgstr "Pokazuje produkty jako karty z przyciskiem \"Kup teraz\""
+
+
+msgid "Side"
+msgstr "Bok"
+
+
+msgid "Size"
+msgstr "Rozmiar"
+
+
+msgid "Size (est.)"
+msgstr "Rozmiar (szac.)"
+
+
+msgid "Skip"
+msgstr "Pomiń"
+
+
+msgid "Skip setup? You can run it again from the dashboard."
+msgstr "Pominąć konfigurację? Możesz ją uruchomić ponownie z panelu."
+
+
+msgid "Source"
+msgstr "Źródło"
+
+
+msgid "Sources:"
+msgstr "Źródła:"
+
+
+msgid "Sports"
+msgstr "Sport"
+
+
+msgid "Start"
+msgstr "Start"
+
+
+msgid "Start generation"
+msgstr "Rozpocznij generowanie"
+
+
+msgid "Starting…"
+msgstr "Uruchamianie…"
+
+
+msgid "Status"
+msgstr "Status"
+
+
+msgid "Stop"
+msgstr "Zatrzymaj"
+
+
+msgid "Stopped."
+msgstr "Zatrzymano."
+
+
+msgid "Store FAQ"
+msgstr "FAQ sklepu"
+
+
+msgid "Store assistant"
+msgstr "Asystent sklepu"
+
+
+msgid "Suggested questions"
+msgstr "Sugerowane pytania"
+
+
+msgid "Synchronize changes"
+msgstr "Synchronizuj zmiany"
+
+
+msgid "Synchronizing…"
+msgstr "Synchronizowanie…"
+
+
+msgid "Synonym pairs expanding queries. E.g. \"pendrive\" → \"flash drive, usb drive\"."
+msgstr "Pary synonimów rozszerzające zapytania. Np. \"pendrive\" → \"flash drive, usb drive\"."
+
+
+msgid "Synonym pairs stored in the database. Automatically used by the search engine to expand queries. E.g. \"pendrive\" → \"flash drive, usb drive\"."
+msgstr "Pary synonimów przechowywane w bazie danych. Automatycznie używane przez wyszukiwarkę do rozszerzania zapytań. Np. \"pendrive\" → \"flash drive, usb drive\"."
+
+
+msgid "Synonyms"
+msgstr "Synonimy"
+
+
+msgid "Synonyms (comma-separated)"
+msgstr "Synonimy (oddzielone przecinkami)"
+
+
+msgid "System"
+msgstr "System"
+
+
+msgid "System status"
+msgstr "Status systemu"
+
+
+msgid "Table"
+msgstr "Tabela"
+
+
+msgid "Table missing"
+msgstr "Brak tabeli"
+
+
+msgid "Temperature"
+msgstr "Temperatura"
+
+
+msgid "Term"
+msgstr "Termin"
+
+
+msgid "Term and synonyms are required."
+msgstr "Termin i synonimy są wymagane."
+
+
+msgid "Terms of service URL"
+msgstr "URL warunków usługi"
+
+
+msgid "Test"
+msgstr "Test"
+
+
+msgid "Test connection"
+msgstr "Testuj połączenie"
+
+
+msgid "Testing…"
+msgstr "Testuję…"
+
+
+msgid "The AI chatbot is active in your store."
+msgstr "Chatbot AI jest aktywny w Twoim sklepie."
+
+
+msgid "The chatbot will not work."
+msgstr "Chatbot nie będzie działać."
+
+
+msgid "This feature generates colloquial keywords and use descriptions for each product — in customer language, not technical. The chatbot uses this data during search to improve result relevance."
+msgstr "Ta funkcja generuje potoczne słowa kluczowe i opisy zastosowania dla każdego produktu — w języku klienta, nie technicznym. Chatbot używa tych danych podczas wyszukiwania, aby poprawić trafność wyników."
+
+
+msgid "Time"
+msgstr "Czas"
+
+
+msgid "Timestamp"
+msgstr "Znacznik czasu"
+
+
+msgid "Title"
+msgstr "Tytuł"
+
+
+msgid "To"
+msgstr "Do"
+
+
+msgid "To synchronize"
+msgstr "Do synchronizacji"
+
+
+msgid "To synchronize:"
+msgstr "Do synchronizacji:"
+
+
+msgid "To:"
+msgstr "Do:"
+
+
+msgid "Tokens"
+msgstr "Tokeny"
+
+
+msgid "Tokens in index"
+msgstr "Tokeny w indeksie"
+
+
+msgid "Tokens in index:"
+msgstr "Tokeny w indeksie:"
+
+
+msgid "Tokens:"
+msgstr "Tokeny:"
+
+
+msgid "Tools"
+msgstr "Narzędzia"
+
+
+msgid "Tools for safely managing search indexes, cache and debug mode."
+msgstr "Narzędzia do bezpiecznego zarządzania indeksami, cache i trybem debug."
+
+
+msgid "Top products added to cart via chat"
+msgstr "Najczęściej dodawane do koszyka przez czat"
+
+
+msgid "Top products via chat"
+msgstr "Najlepsze produkty przez czat"
+
+
+msgid "Top signals"
+msgstr "Najważniejsze sygnały"
+
+
+msgid "Total conversations:"
+msgstr "Łączne rozmowy:"
+
+
+msgid "Total products"
+msgstr "Łączne produkty"
+
+
+msgid "Total products:"
+msgstr "Łączna liczba produktów:"
+
+
+msgid "Total tokens"
+msgstr "Łączne tokeny"
+
+
+msgid "Total:"
+msgstr "Łącznie:"
+
+
+msgid "Toys"
+msgstr "Zabawki"
+
+
+msgid "Track conversions and collect customer contacts"
+msgstr "Śledź konwersje i zbieraj kontakty klientów"
+
+
+msgid "Transients in cache"
+msgstr "Przejściowe w cache"
+
+
+msgid "Unknown error"
+msgstr "Nieznany błąd"
+
+
+msgid "Unknown error."
+msgstr "Nieznany błąd."
+
+
+msgid "Upload"
+msgstr "Prześlij"
+
+
+msgid "Use emoji in responses"
+msgstr "Używaj emoji w odpowiedziach"
+
+
+msgid "Vector index (RAG)"
+msgstr "Indeks wektorowy (RAG)"
+
+
+msgid "Vector index cleared."
+msgstr "Indeks wektorowy wyczyszczony."
+
+
+msgid "View all →"
+msgstr "Pokaż wszystkie →"
+
+
+msgid "Visibility"
+msgstr "Widoczność"
+
+
+msgid "W."
+msgstr "W."
+
+
+msgid "We'll set up your chatbot in 4 steps."
+msgstr "Skonfigurujemy Twój chatbot w 4 krokach."
+
+
+msgid "Welcome message"
+msgstr "Wiadomość powitalna"
+
+
+msgid "Welcome to Sellia AI"
+msgstr "Witaj w Sellia AI"
+
+
+msgid "Widget language"
+msgstr "Język widżetu"
+
+
+msgid "Window size"
+msgstr "Rozmiar okna"
+
+
+msgid "Wishlist saves"
+msgstr "Zapisy do listy życzeń"
+
+
+msgid "WooCommerce version"
+msgstr "Wersja WooCommerce"
+
+
+msgid "WordPress max upload size"
+msgstr "Maks. rozmiar przesyłania WordPress"
+
+
+msgid "WordPress memory limit"
+msgstr "Limit pamięci WordPress"
+
+
+msgid "WordPress version"
+msgstr "Wersja WordPress"
+
+
+msgid "Write a message…"
+msgstr "Napisz wiadomość…"
+
+
+msgid "You need an API key from %s."
+msgstr "Potrzebujesz klucza API od %s."
+
+
+msgid "active"
+msgstr "aktywny"
+
+
+msgid "all"
+msgstr "wszystkie"
+
+
+msgid "and is encrypted in the WP database."
+msgstr "i jest zaszyfrowany w bazie danych WP."
+
+
+msgid "candidates"
+msgstr "kandydaci"
+
+
+msgid "candidates / "
+msgstr "kandydaci / "
+
+
+msgid "confidence:"
+msgstr "pewność:"
+
+
+msgid "days"
+msgstr "dni"
+
+
+msgid "disabled"
+msgstr "wyłączony"
+
+
+msgid "entries"
+msgstr "wpisy"
+
+
+msgid "increases CPU and storage usage."
+msgstr "zwiększa użycie CPU i pamięci."
+
+
+msgid "invalid key"
+msgstr "nieprawidłowy klucz"
+
+
+msgid "leads total"
+msgstr "leadów łącznie"
+
+
+msgid "now."
+msgstr "teraz."
+
+
+msgid "price:"
+msgstr "cena:"
+
+
+msgid "seconds"
+msgstr "sekund"
+
+
+msgid "selected"
+msgstr "wybrany"
+
+
+msgid "total leads captured via chatbot"
+msgstr "łączna liczba leadów zebranych przez chatbot"
+
+
+msgid "turns"
+msgstr "tur"
+
+
+msgid "type:"
+msgstr "typ:"
+
+
+msgid "unknown"
+msgstr "nieznany"
+
+
+msgid "— (not detected)"
+msgstr "— (nie wykryto)"
+
+
+msgid "— No template —"
+msgstr "— Brak szablonu —"
+
+
+msgid "— all —"
+msgstr "— wszystkie —"
+
+
+msgid "tokens"
+msgstr "tokenów"
+
+
+msgid "Embeddings"
+msgstr "Embeddings"
+
+
+msgid "Lead Capture"
+msgstr "Zbieranie leadów"
+
+
+msgid "Enable lead capture"
+msgstr "Włącz zbieranie leadów"
+
+
+msgid "Collect customer emails via the chatbot"
+msgstr "Zbieraj e-maile klientów przez chatbota"
+
+
+msgid "When enabled, the chatbot can show a lead capture form to collect customer contact information."
+msgstr "Gdy włączone, chatbot może wyświetlić formularz do zbierania danych kontaktowych klientów."
+
+
+msgid "Trigger mode"
+msgstr "Tryb wyzwalacza"
+
+
+msgid "Out of stock — show form when product is unavailable"
+msgstr "Brak w magazynie — pokaż formularz gdy produkt jest niedostępny"
+
+
+msgid "After N messages — show form after a number of user messages"
+msgstr "Po N wiadomościach — pokaż formularz po określonej liczbie wiadomości"
+
+
+msgid "Proactive — AI decides when to ask for email"
+msgstr "Proaktywny — AI decyduje kiedy zapytać o e-mail"
+
+
+msgid "Messages before form"
+msgstr "Wiadomości przed formularzem"
+
+
+msgid "Number of user messages before the lead form appears automatically."
+msgstr "Liczba wiadomości użytkownika zanim formularz leadowy pojawi się automatycznie."
+
+
+msgid "Email notification"
+msgstr "Powiadomienie e-mail"
+
+
+msgid "Notify admin by email when a new lead is captured"
+msgstr "Powiadom admina e-mailem gdy pojawi się nowy lead"
+
+
+msgid "products."
+msgstr "produktów."
+
+
+msgid "products. You can resume."
+msgstr "produktów. Możesz kontynuować."
+
+
+msgid "AI Enrichment requires %s plan."
+msgstr "Wzbogacanie AI wymaga planu %s."
+
+
+msgid "AI will read this page and use it to answer customer questions about shipping, returns, etc. Click \"Fetch content\" after saving the URL to download and index the page."
+msgstr "AI przeczyta tę stronę i użyje jej do odpowiadania na pytania klientów dotyczące wysyłki, zwrotów itp. Kliknij \"Pobierz zawartość\" po zapisaniu URL, aby pobrać i zaindeksować stronę."
+
+
+msgid "Activate"
+msgstr "Aktywuj"
+
+
+msgid "Activate License"
+msgstr "Aktywuj licencję"
+
+
+msgid "Activating…"
+msgstr "Aktywowanie…"
+
+
+msgid "Activation failed."
+msgstr "Aktywacja nie powiodła się."
+
+
+msgid "Activations"
+msgstr "Aktywacje"
+
+
+msgid "Admin panel language"
+msgstr "Język panelu admina"
+
+
+msgid "After the trial ALL features will be locked until you activate a license."
+msgstr "Po zakończeniu okresu próbnego WSZYSTKIE funkcje zostaną zablokowane do momentu aktywacji licencji."
+
+
+msgid "Button icon"
+msgstr "Ikona przycisku"
+
+
+msgid "CSV export requires %s plan."
+msgstr "Eksport CSV wymaga planu %s."
+
+
+msgid "Chat bubble"
+msgstr "Dymek czatu"
+
+
+msgid "Clear index"
+msgstr "Wyczyść indeks"
+
+
+msgid "Custom image"
+msgstr "Własny obrazek"
+
+
+msgid "Daily digest requires %s plan."
+msgstr "Dzienny raport wymaga planu %s."
+
+
+msgid "Deactivate"
+msgstr "Dezaktywuj"
+
+
+msgid "Deactivate license on this site?"
+msgstr "Dezaktywować licencję na tej stronie?"
+
+
+msgid "Deactivating…"
+msgstr "Dezaktywowanie…"
+
+
+msgid "Deactivation failed."
+msgstr "Dezaktywacja nie powiodła się."
+
+
+msgid "Decide how the chatbot will behave."
+msgstr "Zdecyduj jak chatbot ma się zachowywać."
+
+
+msgid "Delete content"
+msgstr "Usuń zawartość"
+
+
+msgid "Delete the indexed FAQ content?"
+msgstr "Usunąć zaindeksowaną zawartość FAQ?"
+
+
+msgid "Done! Indexed"
+msgstr "Gotowe! Zaindeksowano"
+
+
+msgid "Done! Processed"
+msgstr "Gotowe! Przetworzono"
+
+
+msgid "Enable it in <a href=\"%s\">Settings → Advanced</a> to record search reports."
+msgstr "Włącz w <a href=\"%s\">Ustawienia → Zaawansowane</a> aby rejestrować raporty wyszukiwania."
+
+
+msgid "Enter FAQ URL first."
+msgstr "Najpierw wpisz URL strony FAQ."
+
+
+msgid "Enter a license key."
+msgstr "Wpisz klucz licencyjny."
+
+
+msgid "Enter the license key you received after purchasing a plan. You can find it in the confirmation email."
+msgstr "Wpisz klucz licencyjny otrzymany po zakupie planu. Znajdziesz go w e-mailu potwierdzającym."
+
+
+msgid "Error starting:"
+msgstr "Błąd uruchamiania:"
+
+
+msgid "Expired"
+msgstr "Wygasła"
+
+
+msgid "Expires"
+msgstr "Wygasa"
+
+
+msgid "FAQ page"
+msgstr "Strona FAQ"
+
+
+msgid "FAQ page URL"
+msgstr "URL strony FAQ"
+
+
+msgid "Fast B-tree index replacing slow LIKE queries on large catalogs. Rebuild after every bulk enrichment or product import."
+msgstr "Szybki indeks B-tree zastępujący wolne zapytania LIKE na dużych katalogach. Przebuduj po każdym masowym wzbogaceniu lub imporcie produktów."
+
+
+msgid "Fast B-tree index. Rebuild after bulk enrichment or product import."
+msgstr "Szybki indeks B-tree. Przebuduj po masowym wzbogaceniu lub imporcie produktów."
+
+
+msgid "Fetch content"
+msgstr "Pobierz zawartość"
+
+
+msgid "Fetching…"
+msgstr "Pobieranie…"
+
+
+msgid "Found saved progress: processed"
+msgstr "Znaleziono zapisany postęp: przetworzono"
+
+
+msgid "GPT-3.5 Turbo — cheapest"
+msgstr "GPT-3.5 Turbo — najtańszy"
+
+
+msgid "GPT-5 requires the %s plan."
+msgstr "GPT-5 wymaga planu %s."
+
+
+msgid "Generate"
+msgstr "Generuj"
+
+
+msgid "Get a plan"
+msgstr "Wybierz plan"
+
+
+msgid "Heart"
+msgstr "Serce"
+
+
+msgid "Hi! How can I help you?"
+msgstr "Cześć! W czym mogę pomóc?"
+
+
+msgid "How does it work?"
+msgstr "Jak to działa?"
+
+
+msgid "Indexed"
+msgstr "Zaindeksowano"
+
+
+msgid "Language for admin panel UI elements, notifications and error messages."
+msgstr "Język elementów interfejsu panelu admina, powiadomień i komunikatów o błędach."
+
+
+msgid "Last verified"
+msgstr "Ostatnia weryfikacja"
+
+
+msgid "License"
+msgstr "Licencja"
+
+
+msgid "License deactivated."
+msgstr "Licencja dezaktywowana."
+
+
+msgid "License key"
+msgstr "Klucz licencyjny"
+
+
+msgid "License refreshed."
+msgstr "Licencja odświeżona."
+
+
+msgid "Lightning"
+msgstr "Błyskawica"
+
+
+msgid "Max"
+msgstr "Maks"
+
+
+msgid "Max messages from the same IP address within 24 hours. Catches slow bots that stay under the hourly limit."
+msgstr "Maks. wiadomości z tego samego IP w ciągu 24 godzin. Łapie wolne boty, które mieszczą się w limicie godzinowym."
+
+
+msgid "Max messages from the same IP address within one hour. Effective against simple bots."
+msgstr "Maks. wiadomości z tego samego IP w ciągu godziny. Skuteczne przeciwko prostym botom."
+
+
+msgid "Max messages per single chat session. Resets when the customer clears the chat."
+msgstr "Maks. wiadomości na sesję czatu. Resetuje się po wyczyszczeniu czatu przez klienta."
+
+
+msgid "Min"
+msgstr "Min"
+
+
+msgid "Min — minimum cards shown per response (0 = no minimum). Max — hard cap on cards per response (1–20)."
+msgstr "Min — minimalna liczba kart na odpowiedź (0 = brak minimum). Max — twarde ograniczenie kart na odpowiedź (1–20)."
+
+
+msgid "Need more features? Upgrade your plan:"
+msgstr "Potrzebujesz więcej funkcji? Ulepsz swój plan:"
+
+
+msgid "Never (lifetime)"
+msgstr "Nigdy (dożywotnia)"
+
+
+msgid "None"
+msgstr "Brak"
+
+
+msgid "OpenAI API — estimated cost — %d days"
+msgstr "OpenAI API — szacowany koszt — %d dni"
+
+
+msgid "OpenAI embeddings for more accurate results"
+msgstr "Embeddings OpenAI dla dokładniejszych wyników"
+
+
+msgid "Page %1$d of %2$d"
+msgstr "Strona %1$d z %2$d"
+
+
+msgid "Page indexed (%d characters)"
+msgstr "Strona zaindeksowana (%d znaków)"
+
+
+msgid "Per IP / day"
+msgstr "Na IP / dzień"
+
+
+msgid "Per IP / hour"
+msgstr "Na IP / godzina"
+
+
+msgid "Per session"
+msgstr "Na sesję"
+
+
+msgid "Permission denied."
+msgstr "Brak uprawnień."
+
+
+msgid "Privacy Policy &amp; Terms"
+msgstr "Polityka prywatności i regulamin"
+
+
+msgid "Processed"
+msgstr "Przetworzono"
+
+
+msgid "Product cards shown"
+msgstr "Wyświetlane karty produktów"
+
+
+msgid "Rate limiting (anti-bot)"
+msgstr "Ograniczanie zapytań (anty-bot)"
+
+
+msgid "Re-generates"
+msgstr "Regeneruje"
+
+
+msgid "Rebuild index"
+msgstr "Przebuduj indeks"
+
+
+msgid "Rebuilds the index, recalibrating BM25 field-length normalization. Recommended after bulk changes to product descriptions."
+msgstr "Przebudowuje indeks, rekalibrując normalizację długości pól BM25. Zalecane po masowych zmianach opisów produktów."
+
+
+msgid "Refresh failed."
+msgstr "Odświeżanie nie powiodło się."
+
+
+msgid "Refreshing…"
+msgstr "Odświeżanie…"
+
+
+msgid "Reindex all"
+msgstr "Reindeksuj wszystko"
+
+
+msgid "Removes all"
+msgstr "Usuwa wszystkie"
+
+
+msgid "Requires %s plan"
+msgstr "Wymaga planu %s"
+
+
+msgid "Requires %s plan."
+msgstr "Wymaga planu %s."
+
+
+msgid "Results available in the history below (last %s queries)."
+msgstr "Wyniki dostępne w historii poniżej (ostatnie %s zapytań)."
+
+
+msgid "Robot"
+msgstr "Robot"
+
+
+msgid "Semantic product vectors (OpenAI text-embedding-3-small). Enable semantic search — e.g. \"lightweight laptop backpack\" will find the right product even without keyword matching."
+msgstr "Wektory produktowe (OpenAI text-embedding-3-small). Włącz wyszukiwanie semantyczne — np. \"lekki plecak na laptopa\" znajdzie odpowiedni produkt nawet bez dopasowania słów kluczowych."
+
+
+msgid "Sparkles"
+msgstr "Iskierki"
+
+
+msgid "Star"
+msgstr "Gwiazdka"
+
+
+msgid "Synchronize"
+msgstr "Synchronizuj"
+
+
+msgid "Synonym expansion:"
+msgstr "Rozszerzanie synonimów:"
+
+
+msgid "This license has expired. Please renew your subscription."
+msgstr "Ta licencja wygasła. Proszę odnowić subskrypcję."
+
+
+msgid "Token search index"
+msgstr "Indeks wyszukiwania tokenów"
+
+
+msgid "Trial"
+msgstr "Okres próbny"
+
+
+msgid "URL of a custom icon image (PNG, SVG, WebP). Recommended size: 40×40 px."
+msgstr "URL własnego obrazka ikony (PNG, SVG, WebP). Zalecany rozmiar: 40×40 px."
+
+
+msgid "Upgrade before it expires →"
+msgstr "Ulepsz zanim wygaśnie →"
+
+
+msgid "Upgrade →"
+msgstr "Ulepsz →"
+
+
+msgid "Vector index (RAG) requires %s plan."
+msgstr "Indeks wektorowy (RAG) wymaga planu %s."
+
+
+msgid "Welcome to Sell.AI"
+msgstr "Witaj w Sell.AI"
+
+
+msgid "When done, go to the Embeddings tab and perform re-indexing."
+msgstr "Po zakończeniu przejdź do zakładki Embeddings i wykonaj reindeksację."
+
+
+msgid "When enabled, every query logs a full scoring breakdown for all candidates."
+msgstr "Gdy włączone, każde zapytanie loguje pełny rozkład punktacji dla wszystkich kandydatów."
+
+
+msgid "Whitelist (only these)"
+msgstr "Biała lista (tylko te)"
+
+
+msgid "You can also edit fields manually — open any product in WooCommerce → Products and scroll to the \"AI Sales Assistant — Enrichment\" section."
+msgstr "Możesz też edytować pola ręcznie — otwórz dowolny produkt w WooCommerce → Produkty i przewiń do sekcji \"AI Sales Assistant — Wzbogacanie\"."
+
+
+msgid "ago"
+msgstr "temu"
+
+
+msgid "candidates /"
+msgstr "kandydatów /"
+
+
+msgid "e.g. flash drive, usb drive, thumb drive"
+msgstr "np. flash drive, usb drive, pendrive"
+
+
+msgid "e.g. pendrive"
+msgstr "np. pendrive"
+
+
+msgid "each search saves a full report."
+msgstr "każde wyszukiwanie zapisuje pełny raport."
+
+
+msgid "https://…/icon.png"
+msgstr "https://…/icon.png"
+
+
+msgid "messages (0 = unlimited)"
+msgstr "wiadomości (0 = bez limitu)"
+
+
+msgid "meta for all products. Useful when product descriptions have been changed."
+msgstr "meta dla wszystkich produktów. Przydatne gdy opisy produktów zostały zmienione."
+
+
+msgid "transients and resets runtime caches (synonyms, ranker, query analyzer). Safe operation."
+msgstr "tymczasowe dane i resetuje cache (synonimy, ranker, analizator zapytań). Bezpieczna operacja."
+
+
+msgid "Debug mode is <strong style=\"color:#16a34a\">active</strong>. Every search saves a full report: tokens, candidate sources, detailed product scoring."
+msgstr "Tryb debugowania jest <strong style=\"color:#16a34a\">aktywny</strong>. Każde wyszukiwanie zapisuje pełny raport: tokeny, źródła kandydatów, szczegółową punktację produktów."
+
+
+msgid "Debug mode is <strong>disabled</strong>. Enable it in <a href=\"%s\">Settings → Advanced</a> to log detailed reports for every search."
+msgstr "Tryb debugowania jest <strong>wyłączony</strong>. Włącz go w <a href=\"%s\">Ustawienia → Zaawansowane</a> aby logować szczegółowe raporty dla każdego wyszukiwania."
+
+
+msgid "● Active"
+msgstr "● Aktywna"
+
+
+msgid "● Configured"
+msgstr "● Skonfigurowana"
+
+
+msgid "● Disabled"
+msgstr "● Wyłączony"
+
+
+msgid "● Missing"
+msgstr "● Brak"
+
+
+msgid "⚠ Note:"
+msgstr "⚠ Uwaga:"
+
+
+msgid "Estimate based on logged output tokens + 50%% estimated input tokens per current pricing for %s. Actual costs may vary. Input tokens include the system prompt (~600–1200 tokens per message depending on catalog size). To reduce costs: lower %s in Behaviour settings or switch to %s in General settings."
+msgstr "Szacunek na podstawie zalogowanych tokenów wyjściowych + 50%% szacowanych tokenów wejściowych wg aktualnych cen dla %s. Rzeczywiste koszty mogą się różnić. Tokeny wejściowe obejmują prompt systemowy (~600–1200 tokenów na wiadomość w zależności od rozmiaru katalogu). Aby zmniejszyć koszty: zmniejsz %s w Ustawieniach zachowania lub przełącz na %s w Ustawieniach ogólnych."
+
+
+msgid "<strong>Your Sell.AI free trial has expired.</strong> The chatbot and ALL plugin features are now <strong>completely disabled</strong> until you activate a license. <a href=\"%1$s\" target=\"_blank\">Choose a plan</a> or <a href=\"%2$s\">enter your license key</a> to restore access."
+msgstr "<strong>Twój darmowy okres próbny Sell.AI wygasł.</strong> Chatbot i WSZYSTKIE funkcje pluginu są teraz <strong>całkowicie wyłączone</strong> do momentu aktywacji licencji. <a href=\"%1$s\" target=\"_blank\">Wybierz plan</a> lub <a href=\"%2$s\">wprowadź klucz licencyjny</a> aby przywrócić dostęp."
+
+
+msgid "What kind of store do you run?"
+msgstr "Jakiego rodzaju sklep prowadzisz?"
+
+
+msgid "We'll pre-configure the chatbot for your industry. You can change everything later."
+msgstr "Wstępnie skonfigurujemy chatbota dla Twojej branży. Możesz zmienić wszystko później."
+
+
+msgid "Skip — I'll configure manually"
+msgstr "Pomiń — skonfiguruję ręcznie"
+
+
+msgid "Sell.AI uses your OpenAI API key to generate responses."
+msgstr "Sell.AI używa Twojego klucza API OpenAI do generowania odpowiedzi."
+
+
+msgid "Go to %s"
+msgstr "Przejdź do %s"
+
+
+msgid "Click \"Create new secret key\" and copy it"
+msgstr "Kliknij „Utwórz nowy klucz tajny” i skopiuj go"
+
+
+msgid "Paste it below and click Test"
+msgstr "Wklej go poniżej i kliknij Testuj"
+
+
+msgid "Typical cost: $5–15/month. You pay OpenAI directly — Sell.AI never charges for API usage."
+msgstr "Typowy koszt: 5–15 $/miesiąc. Płacisz bezpośrednio do OpenAI — Sell.AI nigdy nie pobiera opłat za użycie API."
+
+
+msgid "See chatbot on your store →"
+msgstr "Zobacz chatbota w swoim sklepie →"
+
+
+msgid "Open dashboard"
+msgstr "Otwórz panel"
+
+
+msgid "Fashion & Apparel"
+msgstr "Moda i odzież"
+
+
+msgid "Electronics & Tech"
+msgstr "Elektronika i technologia"
+
+
+msgid "Home & Furniture"
+msgstr "Dom i meble"
+
+
+msgid "Sports & Outdoors"
+msgstr "Sport i outdoor"
+
+
+msgid "Beauty & Personal Care"
+msgstr "Uroda i pielęgnacja"
+
+
+msgid "Food & Drink"
+msgstr "Żywność i napoje"
+
+
+msgid "Pet Supplies"
+msgstr "Artykuły dla zwierząt"
+
+
+msgid "Toys & Kids"
+msgstr "Zabawki i dzieci"
+
+
+msgid "Books & Media"
+msgstr "Książki i media"
+
+
+msgid "Health & Wellness"
+msgstr "Zdrowie i wellness"
+
+
+msgid "Automotive Parts"
+msgstr "Części samochodowe"
+
+
+msgid "Jewelry & Accessories"
+msgstr "Biżuteria i akcesoria"
+
+
+msgid "Hi! I'm your personal style advisor. Tell me what you're looking for — occasion, style, size — and I'll find the perfect match."
+msgstr "Cześć! Jestem Twoim osobistym doradcą stylu. Powiedz mi, czego szukasz — okazja, styl, rozmiar — a znajdę idealne dopasowanie."
+
+
+msgid "Hello! I'm your tech advisor. Describe what you need — budget, use case, features — and I'll help you find the right product."
+msgstr "Cześć! Jestem Twoim doradcą technologicznym. Opisz czego potrzebujesz — budżet, zastosowanie, funkcje — a pomogę Ci znaleźć odpowiedni produkt."
+
+
+msgid "Welcome! I can help you find the perfect furniture and home décor. Tell me about your space and style."
+msgstr "Witaj! Mogę pomóc Ci znaleźć idealne meble i dekoracje. Opowiedz mi o swoim wnętrzu i stylu."
+
+
+msgid "Hey! Ready to gear up? Tell me your sport, activity level, or what you need and I'll find the right equipment."
+msgstr "Hej! Gotowy na wyposażenie? Powiedz mi swój sport, poziom aktywności lub czego potrzebujesz, a znajdę odpowiedni sprzęt."
+
+
+msgid "Hi! I'm your beauty consultant. Share your skin type, concerns, or what you're looking for and I'll recommend the perfect products."
+msgstr "Cześć! Jestem Twoim konsultantem urody. Podaj swój typ skóry, potrzeby lub czego szukasz, a polecę idealne produkty."
+
+
+msgid "Welcome! Let me help you discover amazing products. Tell me what you're craving or looking for."
+msgstr "Witaj! Pozwól, że pomogę Ci odkryć wspaniałe produkty. Powiedz mi, czego szukasz lub pragniesz."
+
+
+msgid "Hello, pet parent! Tell me about your furry friend — species, breed, age — and I'll help you find everything they need."
+msgstr "Cześć, opiekunie! Powiedz mi o swoim pupilu — gatunek, rasa, wiek — a pomogę Ci znaleźć wszystko, czego potrzebuje."
+
+
+msgid "Hi there! I can help you find the perfect toy. Tell me the child's age and interests and I'll suggest something they'll love."
+msgstr "Cześć! Mogę pomóc Ci znaleźć idealną zabawkę. Podaj wiek i zainteresowania dziecka, a zaproponuję coś, co je zachwyci."
+
+
+msgid "Welcome to the store! Tell me what genre, author, or topic interests you and I'll help you find your next great read."
+msgstr "Witaj w sklepie! Powiedz mi, jaki gatunek, autor lub temat Cię interesuje, a pomogę Ci znaleźć następną świetną lekturę."
+
+
+msgid "Hello! I'm here to help you find the right health and wellness products. What are your health goals?"
+msgstr "Cześć! Jestem tutaj, aby pomóc Ci znaleźć odpowiednie produkty zdrowotne i wellness. Jakie są Twoje cele zdrowotne?"
+
+
+msgid "Hi! To find the right part, tell me your vehicle's make, model, and year, and what you're looking for."
+msgstr "Cześć! Aby znaleźć odpowiednią część, podaj markę, model i rok produkcji pojazdu oraz czego szukasz."
+
+
+msgid "Welcome! Let me help you find something special. Tell me the occasion, who it's for, and your budget."
+msgstr "Witaj! Pozwól, że pomogę Ci znaleźć coś wyjątkowego. Powiedz mi o okazji, dla kogo to jest i jaki masz budżet."
+
+
+msgid "What are your newest arrivals?"
+msgstr "Jakie są Wasze nowości?"
+
+
+msgid "Show me dresses under $100"
+msgstr "Pokaż mi sukienki poniżej 100$"
+
+
+msgid "Do you have free returns?"
+msgstr "Czy macie darmowe zwroty?"
+
+
+msgid "What's the best laptop for under $800?"
+msgstr "Jaki jest najlepszy laptop poniżej 800$?"
+
+
+msgid "Do you have wireless earbuds?"
+msgstr "Czy macie słuchawki bezprzewodowe?"
+
+
+msgid "What's your warranty policy?"
+msgstr "Jaka jest Wasza polityka gwarancyjna?"
+
+
+msgid "Show me sofas for a small apartment"
+msgstr "Pokaż mi sofy do małego mieszkania"
+
+
+msgid "What dining tables do you have?"
+msgstr "Jakie stoły jadalne macie?"
+
+
+msgid "Do you offer assembly services?"
+msgstr "Czy oferujecie usługi montażu?"
+
+
+msgid "What running shoes do you recommend?"
+msgstr "Jakie buty do biegania polecacie?"
+
+
+msgid "Do you have camping gear?"
+msgstr "Czy macie sprzęt kempingowy?"
+
+
+msgid "Show me gym equipment"
+msgstr "Pokaż mi sprzęt do siłowni"
+
+
+msgid "What moisturizers do you have for dry skin?"
+msgstr "Jakie kremy nawilżające macie do suchej skóry?"
+
+
+msgid "Do you carry cruelty-free brands?"
+msgstr "Czy macie marki cruelty-free?"
+
+
+msgid "What are your bestselling serums?"
+msgstr "Jakie są Wasze najlepiej sprzedające się serum?"
+
+
+msgid "What are your bestselling products?"
+msgstr "Jakie są Wasze bestsellery produktów?"
+
+
+msgid "Do you have organic options?"
+msgstr "Czy macie opcje organiczne?"
+
+
+msgid "How long does delivery take?"
+msgstr "Ile trwa dostawa?"
+
+
+msgid "What food do you recommend for senior dogs?"
+msgstr "Jaką karmę polecacie dla starszych psów?"
+
+
+msgid "Do you have cat toys?"
+msgstr "Czy macie zabawki dla kotów?"
+
+
+msgid "Show me dog beds"
+msgstr "Pokaż mi legowiska dla psów"
+
+
+msgid "What toys are suitable for a 3-year-old?"
+msgstr "Jakie zabawki są odpowiednie dla 3-latka?"
+
+
+msgid "Do you have educational toys?"
+msgstr "Czy macie zabawki edukacyjne?"
+
+
+msgid "What are your bestselling gifts?"
+msgstr "Jakie są Wasze najlepiej sprzedające się prezenty?"
+
+
+msgid "Recommend a thriller novel"
+msgstr "Poleć powieść kryminalną"
+
+
+msgid "Do you have audiobooks?"
+msgstr "Czy macie audiobooki?"
+
+
+msgid "What are your bestselling books this month?"
+msgstr "Jakie są Wasze bestsellery tego miesiąca?"
+
+
+msgid "What vitamins do you recommend for energy?"
+msgstr "Jakie witaminy polecacie na energię?"
+
+
+msgid "Do you have protein supplements?"
+msgstr "Czy macie suplementy białkowe?"
+
+
+msgid "Show me sleep aids"
+msgstr "Pokaż mi suplementy na sen"
+
+
+msgid "I need brake pads for a 2019 Toyota Camry"
+msgstr "Potrzebuję klocków hamulcowych do Toyota Camry 2019"
+
+
+msgid "Do you have engine oil filters?"
+msgstr "Czy macie filtry oleju silnikowego?"
+
+
+msgid "What's your return policy on electrical parts?"
+msgstr "Jaka jest Wasza polityka zwrotów części elektrycznych?"
+
+
+msgid "Show me engagement rings under $1000"
+msgstr "Pokaż mi pierścionki zaręczynowe poniżej 1000$"
+
+
+msgid "Do you offer engraving?"
+msgstr "Czy oferujecie grawerowanie?"
+
+
+msgid "What are your most popular necklaces?"
+msgstr "Jakie są Wasze najpopularniejsze naszyjniki?"
+
+
+msgid "Free returns within 30 days.\nStandard shipping: 3–5 business days.\nExpress shipping available at checkout."
+msgstr "Darmowe zwroty w ciągu 30 dni.\nStandardowa dostawa: 3–5 dni roboczych.\nDostawa ekspresowa dostępna przy kasie."
+
+
+msgid "1-year warranty on all electronics.\nFree shipping on orders over $50.\n30-day returns for unopened items."
+msgstr "Roczna gwarancja na całą elektronikę.\nBezpłatna dostawa przy zamówieniach powyżej 50$.\n30-dniowe zwroty nieotwartych produktów."
+
+
+msgid "Free delivery on orders over $100.\nAssembly service available for $49.\n30-day hassle-free returns."
+msgstr "Bezpłatna dostawa przy zamówieniach powyżej 100$.\nUsługa montażu dostępna za 49$.\n30-dniowe zwroty bez problemów."
+
+
+msgid "Free shipping on orders over $75.\n60-day returns on unused items.\nExpert advice available via chat."
+msgstr "Bezpłatna dostawa przy zamówieniach powyżej 75$.\n60-dniowe zwroty nieużywanych produktów.\nPorada eksperta dostępna przez czat."
+
+
+msgid "Free samples with orders over $40.\nStandard shipping: 3–5 business days.\nReturns accepted within 30 days."
+msgstr "Darmowe próbki przy zamówieniach powyżej 40$.\nStandardowa dostawa: 3–5 dni roboczych.\nZwroty przyjmowane w ciągu 30 dni."
+
+
+msgid "All perishables ship with ice packs for freshness.\nNext-day delivery available in most areas."
+msgstr "Wszystkie produkty łatwo psujące się wysyłamy z wkładami chłodzącymi.\nDostawa następnego dnia dostępna w większości obszarów."
+
+
+msgid "Free shipping on auto-ship orders.\n30-day returns.\nAll food products are vet-formulated."
+msgstr "Bezpłatna dostawa przy zamówieniach cyklicznych.\n30-dniowe zwroty.\nWszystkie karmy są opracowane przez weterynarzy."
+
+
+msgid "All toys meet safety standards.\nGift wrapping available at checkout.\nFree shipping on orders over $35."
+msgstr "Wszystkie zabawki spełniają normy bezpieczeństwa.\nPakowanie na prezent dostępne przy kasie.\nBezpłatna dostawa przy zamówieniach powyżej 35$."
+
+
+msgid "Standard shipping: 2–4 business days.\nE-books available for instant download.\nReturns accepted on undamaged physical books."
+msgstr "Standardowa dostawa: 2–4 dni robocze.\nE-booki dostępne do natychmiastowego pobrania.\nZwroty przyjmowane na nieuszkodzone książki fizyczne."
+
+
+msgid "All supplements are third-party tested.\nFree shipping on orders over $50.\nConsult your doctor before use."
+msgstr "Wszystkie suplementy są testowane przez niezależne laboratoria.\nBezpłatna dostawa przy zamówieniach powyżej 50$.\nSkonsultuj się z lekarzem przed użyciem."
+
+
+msgid "Parts are compatible with listed vehicles.\n90-day returns on unused parts.\nFree shipping on orders over $100."
+msgstr "Części kompatybilne z wymienionymi pojazdami.\n90-dniowe zwroty nieużywanych części.\nBezpłatna dostawa przy zamówieniach powyżej 100$."
+
+
+msgid "Free gift box with every order.\nResizing available for rings.\n30-day returns on unworn items."
+msgstr "Darmowe pudełko upominkowe do każdego zamówienia.\nZmiana rozmiaru pierścionków dostępna.\n30-dniowe zwroty nienoszonej biżuterii."
+
+
+msgid "Customers rate this product %s/5."
+msgstr "Klienci oceniają ten produkt na %s/5."
+
+msgid "Upgrade to Pro →"
+msgstr "Przejdź na Pro →"

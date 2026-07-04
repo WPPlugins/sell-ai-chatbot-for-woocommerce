@@ -1,0 +1,241 @@
+<?php
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+/**
+ * SellAI_Search_Log — Behavioral Ranking & Search Event Tracking
+ *
+ * Tracks user interactions with chatbot search results to improve future rankings.
+ * Creates table: wp_sellai_search_log
+ *
+ * Action types and weights:
+ *   view         → product card was displayed (implicit)
+ *   click        → user clicked product link     (+5)
+ *   add_to_cart  → user added to cart via chatbot (+15)
+ *   purchase     → order completed after chatbot  (+25)
+ *
+ * The behavior score is used by SellAI_Product_Selector to boost
+ * products that historically performed well for similar queries.
+ */
+class SellAI_Search_Log {
+
+    /** @var string Table name suffix */
+    const TABLE_SUFFIX = 'sellai_search_log';
+
+    /** @var array Action weights for behavior score */
+    const ACTION_WEIGHTS = [
+        'view'        => 0,
+        'click'       => 5,
+        'add_to_cart' => 15,
+        'purchase'    => 25,
+    ];
+
+    /** @var int Days of data to consider for behavior score */
+    const SCORE_WINDOW_DAYS = 90;
+
+    /**
+     * Initialize hooks.
+     */
+    public static function init(): void {
+        add_action( 'wp_ajax_sellai_search_log',           [ __CLASS__, 'handle_log_event' ] );
+        add_action( 'wp_ajax_nopriv_sellai_search_log',    [ __CLASS__, 'handle_log_event' ] );
+    }
+
+    /**
+     * Create the search log table.
+     */
+    public static function create_table(): void {
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_SUFFIX;
+        $c     = $wpdb->get_charset_collate();
+
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        dbDelta( "CREATE TABLE IF NOT EXISTS {$table} (
+            id          BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+            query       VARCHAR(500) NOT NULL,
+            product_id  BIGINT(20) UNSIGNED NOT NULL,
+            action      VARCHAR(32) NOT NULL DEFAULT 'view',
+            session_id  VARCHAR(64) DEFAULT '',
+            created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            KEY idx_query_product (query(100), product_id),
+            KEY idx_product_action (product_id, action),
+            KEY idx_created_at (created_at)
+        ) {$c};" );
+    }
+
+    /**
+     * Log a search interaction event.
+     *
+     * @param string $query      Normalized search query.
+     * @param int    $product_id Product ID.
+     * @param string $action     Action type: view, click, add_to_cart, purchase.
+     * @param string $session_id Session ID (optional).
+     */
+    public static function log_event( string $query, int $product_id, string $action, string $session_id = '' ): void {
+        if ( ! $query || ! $product_id ) return;
+        if ( ! isset( self::ACTION_WEIGHTS[ $action ] ) ) return;
+
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_SUFFIX;
+
+        // Check if table exists before inserting
+        $table_exists = $wpdb->get_var( $wpdb->prepare(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = %s AND table_name = %s",
+            DB_NAME, $table
+        ) );
+        if ( ! $table_exists ) return;
+
+        $wpdb->insert( $table, [
+            'query'      => mb_substr( mb_strtolower( trim( $query ) ), 0, 500 ),
+            'product_id' => $product_id,
+            'action'     => $action,
+            'session_id' => $session_id,
+            'created_at' => current_time( 'mysql' ),
+        ], [ '%s', '%d', '%s', '%s', '%s' ] );
+    }
+
+    /**
+     * Log multiple product views at once (batch insert).
+     *
+     * @param string $query       Normalized search query.
+     * @param array  $product_ids Product IDs.
+     * @param string $session_id  Session ID.
+     */
+    public static function log_views( string $query, array $product_ids, string $session_id = '' ): void {
+        foreach ( $product_ids as $pid ) {
+            self::log_event( $query, (int) $pid, 'view', $session_id );
+        }
+    }
+
+    /**
+     * Get behavior score for a specific query-product pair.
+     *
+     * Score = (clicks × 5) + (add_to_cart × 15) + (purchase × 25)
+     * Only considers events from the last SCORE_WINDOW_DAYS days.
+     *
+     * @param  string $query      Search query.
+     * @param  int    $product_id Product ID.
+     * @return float  Behavior score.
+     */
+    public static function get_behavior_score( string $query, int $product_id ): float {
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_SUFFIX;
+
+        // Check if table exists
+        $table_exists = $wpdb->get_var( $wpdb->prepare(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = %s AND table_name = %s",
+            DB_NAME, $table
+        ) );
+        if ( ! $table_exists ) return 0.0;
+
+        $query_normalized = mb_strtolower( trim( $query ) );
+        $cutoff_date      = gmdate( 'Y-m-d H:i:s', time() - ( self::SCORE_WINDOW_DAYS * DAY_IN_SECONDS ) );
+
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            "SELECT action, COUNT(*) as cnt
+             FROM {$table}
+             WHERE query = %s AND product_id = %d AND created_at >= %s
+             GROUP BY action",
+            $query_normalized,
+            $product_id,
+            $cutoff_date
+        ) );
+
+        if ( empty( $rows ) ) return 0.0;
+
+        $score = 0.0;
+        foreach ( $rows as $row ) {
+            $weight = self::ACTION_WEIGHTS[ $row->action ] ?? 0;
+            $score += (int) $row->cnt * $weight;
+        }
+
+        return $score;
+    }
+
+    /**
+     * Get behavior scores for multiple products at once (batch query).
+     *
+     * @param  string $query       Search query.
+     * @param  array  $product_ids Product IDs.
+     * @return array  [ product_id => score ]
+     */
+    public static function get_behavior_scores( string $query, array $product_ids ): array {
+        if ( empty( $product_ids ) || ! $query ) return [];
+
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_SUFFIX;
+
+        // Check if table exists
+        $table_exists = $wpdb->get_var( $wpdb->prepare(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = %s AND table_name = %s",
+            DB_NAME, $table
+        ) );
+        if ( ! $table_exists ) return [];
+
+        $query_normalized = mb_strtolower( trim( $query ) );
+        $cutoff_date      = gmdate( 'Y-m-d H:i:s', time() - ( self::SCORE_WINDOW_DAYS * DAY_IN_SECONDS ) );
+        $product_ids     = array_values( array_map( 'intval', $product_ids ) );
+        $id_placeholders = implode( ',', array_fill( 0, count( $product_ids ), '%d' ) );
+
+        // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $id_placeholders contains %d × count($product_ids); array_merge passes all args
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            "SELECT product_id, action, COUNT(*) as cnt
+             FROM {$table}
+             WHERE query = %s AND product_id IN ({$id_placeholders}) AND created_at >= %s
+             GROUP BY product_id, action",
+            array_merge( [ $query_normalized ], $product_ids, [ $cutoff_date ] )
+        ) );
+
+        $scores = [];
+        foreach ( $rows as $row ) {
+            $pid    = (int) $row->product_id;
+            $weight = self::ACTION_WEIGHTS[ $row->action ] ?? 0;
+            if ( ! isset( $scores[ $pid ] ) ) $scores[ $pid ] = 0.0;
+            $scores[ $pid ] += (int) $row->cnt * $weight;
+        }
+
+        return $scores;
+    }
+
+    /**
+     * AJAX handler for logging events from the frontend.
+     */
+    public static function handle_log_event(): void {
+        check_ajax_referer( 'sellai_nonce', 'nonce' );
+
+        $query      = sanitize_text_field( wp_unslash( $_POST['query'] ?? '' ) );
+        $product_id = intval( $_POST['product_id'] ?? 0 );
+        $action     = sanitize_text_field( wp_unslash( $_POST['event_action'] ?? 'click' ) );
+        $session_id = sanitize_text_field( wp_unslash( $_POST['session_id'] ?? '' ) );
+
+        if ( ! $query || ! $product_id ) {
+            wp_send_json_error( [ 'message' => 'Missing query or product_id.' ] );
+        }
+
+        self::log_event( $query, $product_id, $action, $session_id );
+        wp_send_json_success();
+    }
+
+    /**
+     * Prune old search log entries.
+     * Called by cron to keep the table manageable.
+     *
+     * @param int $retention_days Days to keep (default: 365).
+     */
+    public static function prune( int $retention_days = 365 ): void {
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_SUFFIX;
+
+        $table_exists = $wpdb->get_var( $wpdb->prepare(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = %s AND table_name = %s",
+            DB_NAME, $table
+        ) );
+        if ( ! $table_exists ) return;
+
+        $wpdb->query( $wpdb->prepare(
+            "DELETE FROM {$table} WHERE created_at < DATE_SUB( NOW(), INTERVAL %d DAY )",
+            $retention_days
+        ) );
+    }
+}

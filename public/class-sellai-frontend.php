@@ -1,0 +1,242 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+class SellAI_Frontend {
+
+    public static function init() {
+        add_action( 'wp_enqueue_scripts', [ __CLASS__, 'enqueue'        ] );
+        add_action( 'wp_enqueue_scripts', [ __CLASS__, 'inject_css_vars'], 200 );
+        add_action( 'wp_footer',          [ __CLASS__, 'inject_widget'  ] );
+    }
+
+    /* ── Assets ─────────────────────────────────────────────────────── */
+    public static function enqueue() {
+        if ( is_admin() ) return;
+        if ( ! SellAI_Options::get( 'global_enabled', 1 ) ) return;
+
+        wp_enqueue_style(
+            'sellai-chat',
+            SELLAI_PLUGIN_URL . 'public/css/chatbot.css',
+            [],
+            SELLAI_VERSION
+        );
+        // Push link tag to the very end of <head> so theme CSS loads first
+        add_filter( 'style_loader_tag', [ __CLASS__, 'push_style_last' ], 10, 2 );
+
+        wp_enqueue_script(
+            'sellai-chat',
+            SELLAI_PLUGIN_URL . 'public/js/chatbot.js',
+            [ 'jquery' ],
+            SELLAI_VERSION,
+            true
+        );
+
+        $product_id = 0;
+        if ( is_product() ) {
+            global $post;
+            $product_id = $post->ID ?? 0;
+        }
+
+        // Build quick_btns array for JS
+        $quick_btns = [];
+        if ( SellAI_Options::get( 'quick_actions_enabled', 1 ) ) {
+            for ( $i = 1; $i <= 3; $i++ ) {
+                $label   = trim( SellAI_Options::get( "quick_action_{$i}_label", '' ) );
+                $message = trim( SellAI_Options::get( "quick_action_{$i}_msg",   '' ) );
+                if ( $label !== '' && $message !== '' ) {
+                    $quick_btns[] = compact( 'label', 'message' );
+                }
+            }
+        }
+
+        wp_localize_script( 'sellai-chat', 'SellAI', [
+            'ajaxurl'          => admin_url( 'admin-ajax.php' ),
+            'nonce'            => wp_create_nonce( 'sellai_nonce' ),
+            'product_id'       => $product_id,
+            'welcome'          => SellAI_Options::decode_emoji( (string) SellAI_Options::get( 'welcome_message' ) ),
+            'auto_open'        => (bool) SellAI_Options::get( 'auto_open',       0 ),
+            'auto_open_delay'  => (int)  SellAI_Options::get( 'auto_open_delay', 5 ),
+            'cart_enabled'     => (bool) SellAI_Options::get( 'enable_cart_add', 1 ),
+            'wishlist_enabled' => (bool) SellAI_Options::get( 'enable_wishlist',  0 ),
+            'wishlist_url'     => function_exists( 'YITH_WCWL' ) ? YITH_WCWL()->get_wishlist_url() : '',
+            'wishlist_plugin'  => self::detect_wishlist_plugin(),
+            'quick_btns'       => $quick_btns,
+            'history_enabled'  => is_user_logged_in(),
+            'user_logged_in'   => is_user_logged_in(),
+            'lead_capture_enabled' => (bool) SellAI_Options::get( 'lead_capture_enabled', 0 ),
+            'lead_capture_trigger' => SellAI_Options::get( 'lead_capture_trigger', 'out_of_stock' ),
+            'lead_capture_delay'   => (int) SellAI_Options::get( 'lead_capture_delay', 3 ),
+            'currency_symbol'  => html_entity_decode( get_woocommerce_currency_symbol() ),
+            'i18n'             => SellAI_I18n::get_all(),
+        ] );
+
+        // Recommendations widget add-to-cart handler — extracted from shortcode output.
+        wp_add_inline_script( 'sellai-chat', "jQuery(function(\$){
+    \$(document).on('click','.sellai-rec-btn-cart',function(){
+        var \$btn=\$(this),pid=\$btn.data('product-id'),nonce=\$btn.data('nonce');
+        \$btn.prop('disabled',true).text('...');
+        \$.post(SellAI.ajaxurl,{action:'sellai_add_to_cart',nonce:nonce,product_id:pid,qty:1},function(res){
+            if(res.success){\$btn.text(SellAI.i18n.btn_added).addClass('added');\$(document.body).trigger('wc_fragment_refresh');}
+            else{\$btn.prop('disabled',false).text(SellAI.i18n.btn_add_cart);}
+        });
+    });
+});" );
+    }
+
+    /** Delays plugin stylesheet link to priority 199, after all theme CSS */
+    public static function push_style_last( $tag, $handle ) {
+        if ( 'sellai-chat' !== $handle ) return $tag;
+        add_action( 'wp_head', function () use ( $tag ) { echo wp_kses( $tag, [ 'link' => [ 'rel' => [], 'id' => [], 'href' => [], 'media' => [], 'type' => [], 'crossorigin' => [] ] ] ); }, 199 );
+        return '';
+    }
+
+    /**
+     * Injects :root CSS vars at priority 200 — after the stylesheet at 199.
+     * Width/height stored as plain integers → appended 'px' here.
+     */
+    public static function inject_css_vars() {
+        if ( ! SellAI_Options::get( 'global_enabled', 1 ) ) return;
+
+        $color    = SellAI_Options::get( 'primary_color', '#7c3aed' );
+        $width    = (int) SellAI_Options::get( 'chat_width',  380 );
+        $height   = (int) SellAI_Options::get( 'chat_height', 560 );
+        $offset_x = (int) SellAI_Options::get( 'offset_x', 24 );
+        $offset_y = (int) SellAI_Options::get( 'offset_y', 24 );
+        $dark   = self::darken( $color, 15 );
+        $a07    = self::rgba( $color, 0.07 );
+        $a15    = self::rgba( $color, 0.15 );
+
+        $css = ':root{'
+            . '--sellai-primary:'      . esc_attr( $color )         . ';'
+            . '--sellai-primary-dark:' . esc_attr( $dark )          . ';'
+            . '--sellai-primary-a07:'  . esc_attr( $a07 )           . ';'
+            . '--sellai-primary-a15:'  . esc_attr( $a15 )           . ';'
+            . '--sellai-width:'        . (int) $width    . 'px;'
+            . '--sellai-height:'       . (int) $height   . 'px;'
+            . '--sellai-offset-x:'     . (int) $offset_x . 'px;'
+            . '--sellai-offset-y:'     . (int) $offset_y . 'px;'
+            . '--sellai-z:999999;'
+            . '}';
+        wp_add_inline_style( 'sellai-chat', $css );
+    }
+
+    /**
+     * Detect installed wishlist plugin and return config for JS.
+     * JS will call the plugin's own AJAX endpoint directly — most universal approach.
+     */
+    public static function detect_wishlist_plugin(): array {
+        // YITH WooCommerce Wishlist
+        if ( class_exists( 'YITH_WCWL' ) || function_exists( 'YITH_WCWL' ) ) {
+            return [
+                'type'        => 'yith',
+                'ajax_action' => 'yith_wcwl_add_to_wishlist',
+                'nonce'       => wp_create_nonce( 'add_to_wishlist' ),
+                'wishlist_url'=> function_exists( 'YITH_WCWL' ) ? YITH_WCWL()->get_wishlist_url() : '',
+            ];
+        }
+        // TI WooCommerce Wishlist
+        if ( class_exists( 'TInvWL_Public_Wishlist' ) || defined( 'TINVWL_PREFIX' ) ) {
+            return [
+                'type'        => 'tinvwl',
+                'ajax_action' => 'tinvwl_add_to_wishlist_by_ajax',
+                'nonce'       => wp_create_nonce( 'tinvwl_add_to_wishlist_by_ajax' ),
+                'wishlist_url'=> get_permalink( get_page_by_path( 'wishlist' ) ) ?: '',
+            ];
+        }
+        // WCBoost Wishlist
+        if ( class_exists( 'WCBoost\\Wishlist\\Wishlist' ) || defined( 'WCBOOST_WISHLIST_VERSION' ) ) {
+            return [
+                'type'        => 'wcboost',
+                'ajax_action' => 'wcboost_wishlist_add_item',
+                'nonce'       => wp_create_nonce( 'wcboost-wishlist' ),
+                'wishlist_url'=> wc_get_page_permalink( 'wishlist' ) ?: '',
+            ];
+        }
+        // WooCommerce Wishlists (WooThemes/WooCommerce.com)
+        if ( class_exists( 'WC_Wishlists_Wishlist' ) ) {
+            return [
+                'type'        => 'wc_wishlists',
+                'ajax_action' => 'woocommerce_wishlists_add_to_wishlist',
+                'nonce'       => wp_create_nonce( 'add-to-wishlist' ),
+                'wishlist_url'=> WC_Wishlists_Pages::get_wishlist_page_url() ?: '',
+            ];
+        }
+        // Wishlist for WooCommerce by WPFactory (Alg)
+        if ( class_exists( 'Alg_WC_Wishlist' ) || function_exists( 'alg_wc_wishlist' ) ) {
+            return [
+                'type'        => 'alg',
+                'ajax_action' => 'alg_wc_wishlist_add',
+                'nonce'       => wp_create_nonce( 'alg-wc-wishlist-nonce' ),
+                'wishlist_url'=> '',
+            ];
+        }
+        // Favourite Products for WooCommerce (WPClever)
+        if ( class_exists( 'WPCleverWoosw' ) || defined( 'WOOSW_VERSION' ) ) {
+            return [
+                'type'        => 'woosw',
+                'ajax_action' => 'woosw_add',
+                'nonce'       => wp_create_nonce( 'woosw-nonce' ),
+                'wishlist_url'=> WPCleverWoosw::get_url() ?: '',
+            ];
+        }
+        // No plugin — use our own native fallback
+        return [ 'type' => 'native' ];
+    }
+
+    /** Renders floating toggle + chat popup into wp_footer */
+    public static function inject_widget() {
+        if ( is_admin() ) return;
+        if ( ! SellAI_Options::get( 'global_enabled', 1 ) ) return;
+        if ( self::is_hidden_page() ) return;
+        $inline     = false;
+        $fullpage   = false;
+        $product_id = 0;
+        include SELLAI_PLUGIN_DIR . 'public/views/chatbot-widget.php';
+    }
+
+    /**
+     * Check if the current page is in the hide_on_pages list.
+     */
+    private static function is_hidden_page(): bool {
+        $raw = trim( SellAI_Options::get( 'hide_on_pages', '' ) );
+        if ( $raw === '' ) return false;
+
+        $slugs = array_filter( array_map( 'trim', explode( "\n", $raw ) ) );
+        if ( empty( $slugs ) ) return false;
+
+        // Current request path
+        $request_uri = trim( wp_parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH ), '/' );
+        $page_slug   = '';
+        if ( is_page() || is_single() ) {
+            $page_slug = get_post_field( 'post_name', get_queried_object_id() );
+        }
+
+        foreach ( $slugs as $slug ) {
+            $slug = trim( $slug, '/' );
+            if ( $slug === '' ) continue;
+            // Match against post slug
+            if ( $page_slug !== '' && $slug === $page_slug ) return true;
+            // Match against request URI (supports paths like my-account/orders)
+            if ( $request_uri === $slug || strpos( $request_uri, $slug ) === 0 ) return true;
+        }
+
+        return false;
+    }
+
+    /* ── Color helpers ───────────────────────────────────────────────── */
+    private static function rgb( $hex ) {
+        $hex = ltrim( $hex, '#' );
+        if ( strlen( $hex ) === 3 ) $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+        if ( strlen( $hex ) !== 6  ) return [ 124, 58, 237 ];
+        return [ hexdec( substr($hex,0,2) ), hexdec( substr($hex,2,2) ), hexdec( substr($hex,4,2) ) ];
+    }
+    private static function rgba( $hex, $alpha ) {
+        [ $r, $g, $b ] = self::rgb( $hex );
+        return "rgba($r,$g,$b,$alpha)";
+    }
+    private static function darken( $hex, $pct ) {
+        [ $r, $g, $b ] = self::rgb( $hex );
+        $f = 1 - $pct / 100;
+        return sprintf( '#%02x%02x%02x', max(0,round($r*$f)), max(0,round($g*$f)), max(0,round($b*$f)) );
+    }
+}

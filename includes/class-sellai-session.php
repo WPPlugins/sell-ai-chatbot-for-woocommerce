@@ -1,0 +1,193 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+class SellAI_Session {
+
+    const SESSION_KEY = 'sellai_chat_history';
+
+    public static function start() {
+        if ( ! session_id() && ! headers_sent() ) {
+            // Use WC session instead of native PHP session
+        }
+    }
+
+    /**
+     * Get session ID (WC session or cookie-based).
+     */
+    public static function get_session_id(): string {
+        if ( isset( $_COOKIE['sellai_session'] ) ) {
+            return sanitize_text_field( wp_unslash( $_COOKIE['sellai_session'] ) );
+        }
+        $id = wp_generate_uuid4();
+        setcookie( 'sellai_session', $id, time() + DAY_IN_SECONDS * 7, '/', '', is_ssl(), true );
+        return $id;
+    }
+
+    /**
+     * Load conversation history from transient.
+     */
+    public static function get_history( string $session_id ): array {
+        $data = get_transient( 'sellai_hist_' . $session_id );
+        return is_array( $data ) ? $data : [];
+    }
+
+    /**
+     * Append a message and persist.
+     */
+    public static function append( string $session_id, string $role, string $content ) {
+        $history   = self::get_history( $session_id );
+        $history[] = [ 'role' => $role, 'content' => $content ];
+
+        $max = (int) SellAI_Options::get( 'history_turns', 10 ) * 2; // user+assistant pairs
+        if ( count( $history ) > $max ) {
+            $history = array_slice( $history, -$max );
+        }
+
+        set_transient( 'sellai_hist_' . $session_id, $history, HOUR_IN_SECONDS * 4 );
+    }
+
+    /**
+     * Clear history for a session.
+     */
+    public static function clear( string $session_id ) {
+        delete_transient( 'sellai_hist_' . $session_id );
+    }
+
+    /**
+     * Returns the most recent user message from current session.
+     * Used by RAG to pick relevant products for the current query.
+     */
+    public static function get_last_user_message(): string {
+        $session_id = self::get_session_id();
+        $history    = self::get_history( $session_id );
+        foreach ( array_reverse( $history ) as $msg ) {
+            if ( ( $msg['role'] ?? '' ) === 'user' && ! empty( $msg['content'] ) ) {
+                return (string) $msg['content'];
+            }
+        }
+        return '';
+    }
+
+    /**
+     * Save product IDs shown to user in this session.
+     */
+    public static function save_shown_products( string $session_id, array $product_ids ) {
+        if ( empty( $product_ids ) ) return;
+        $existing = self::get_shown_products( $session_id );
+        $merged   = array_values( array_unique( array_merge( $existing, array_map( 'intval', $product_ids ) ) ) );
+        // Keep last 30 shown products max
+        if ( count( $merged ) > 30 ) {
+            $merged = array_slice( $merged, -30 );
+        }
+        set_transient( 'sellai_shown_' . $session_id, $merged, HOUR_IN_SECONDS * 4 );
+    }
+
+    /**
+     * Get product IDs shown to user in this session.
+     */
+    public static function get_shown_products( string $session_id ): array {
+        $data = get_transient( 'sellai_shown_' . $session_id );
+        return is_array( $data ) ? $data : [];
+    }
+
+    /**
+     * Clear shown products when session is cleared.
+     */
+    public static function clear_shown_products( string $session_id ) {
+        delete_transient( 'sellai_shown_' . $session_id );
+    }
+
+    /**
+     * Save price filter extracted from GPT response.
+     * Persists across turns so user doesn't need to repeat the budget.
+     */
+    public static function save_price_filter( string $session_id, ?float $min, ?float $max ) {
+        set_transient( 'sellai_price_' . $session_id, [ 'min' => $min, 'max' => $max ], HOUR_IN_SECONDS * 4 );
+    }
+
+    /**
+     * Get saved price filter for this session.
+     */
+    public static function get_price_filter( string $session_id ): array {
+        $data = get_transient( 'sellai_price_' . $session_id );
+        if ( is_array( $data ) ) return $data;
+        return [ 'min' => null, 'max' => null ];
+    }
+
+    /**
+     * Clear price filter (e.g. when user clears chat or explicitly removes budget).
+     */
+    public static function clear_price_filter( string $session_id ) {
+        delete_transient( 'sellai_price_' . $session_id );
+    }
+
+    /**
+     * Save sort intent from GPT (price_asc, price_desc, popularity, newest).
+     * Persists across turns.
+     */
+    public static function save_sort( string $session_id, string $sort ) {
+        set_transient( 'sellai_sort_' . $session_id, $sort, HOUR_IN_SECONDS * 4 );
+    }
+
+    public static function get_sort( string $session_id ): string {
+        return (string) ( get_transient( 'sellai_sort_' . $session_id ) ?: '' );
+    }
+
+    public static function clear_sort( string $session_id ) {
+        delete_transient( 'sellai_sort_' . $session_id );
+    }
+
+    /**
+     * Save query intent from GPT (specific, followup, general, comparison).
+     * Used to decide how to enrich RAG query without language-specific regex.
+     */
+    public static function save_intent( string $session_id, string $intent ) {
+        set_transient( 'sellai_intent_' . $session_id, $intent, HOUR_IN_SECONDS * 4 );
+    }
+
+    public static function get_intent( string $session_id ): string {
+        return (string) ( get_transient( 'sellai_intent_' . $session_id ) ?: '' );
+    }
+
+    public static function clear_intent( string $session_id ) {
+        delete_transient( 'sellai_intent_' . $session_id );
+    }
+
+    /**
+     * Save the WC category slug of the last meaningful product search.
+     * Used to detect when the user switches topic so stale filters can be cleared.
+     */
+    public static function save_last_category( string $session_id, string $category_slug ): void {
+        set_transient( 'sellai_lastcat_' . $session_id, $category_slug, HOUR_IN_SECONDS * 4 );
+    }
+
+    public static function get_last_category( string $session_id ): string {
+        return (string) ( get_transient( 'sellai_lastcat_' . $session_id ) ?: '' );
+    }
+
+    public static function clear_last_category( string $session_id ): void {
+        delete_transient( 'sellai_lastcat_' . $session_id );
+    }
+
+    /**
+     * Persist chat message to DB log.
+     */
+    public static function log_to_db( string $session_id, string $role, string $message, int $tokens = 0 ) {
+        if ( ! SellAI_Options::get( 'enable_logging', 1 ) ) return;
+
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- direct insert for chat logging; wp_cache not applicable.
+        $wpdb->insert(
+            $wpdb->prefix . 'sellai_chat_logs',
+            [
+                'session_id' => $session_id,
+                'user_id'    => get_current_user_id(),
+                'role'       => $role,
+                'message'    => $message,
+                'tokens_used'=> $tokens,
+                'created_at' => current_time( 'mysql' ),
+            ],
+            [ '%s', '%d', '%s', '%s', '%d', '%s' ]
+        );
+    }
+}

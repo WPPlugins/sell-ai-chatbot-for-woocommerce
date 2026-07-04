@@ -1,0 +1,606 @@
+<?php
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+/**
+ * SellAI_Conversations
+ *
+ * Handles:
+ *  - Persistent conversation history for logged-in users
+ *  - Smart session summaries (auto-generated after conversation ends)
+ *  - Product interest tracking per session
+ *  - Cart-aware context injection
+ *  - Comparison intent detection
+ *  - Recommendations based on history + cart
+ *
+ * DB Tables:
+ *  sellai_conversations  — one row per session (summary, products, user)
+ *  sellai_product_interest — product IDs viewed/asked per session
+ *
+ * @package WooAIChatbot
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+class SellAI_Conversations {
+
+    const TABLE_CONV     = 'sellai_conversations';
+    const TABLE_INTEREST = 'sellai_product_interest';
+    const SUMMARY_TTL    = 30 * MINUTE_IN_SECONDS; // how long after last message to auto-summarise
+
+    /* ─────────────────────────────────────── INIT ── */
+    public static function init() {
+        // AJAX — public endpoints
+        add_action( 'wp_ajax_sellai_get_history',         [ __CLASS__, 'handle_get_history' ] );
+        add_action( 'wp_ajax_sellai_load_conversation',   [ __CLASS__, 'handle_load_conversation' ] );
+        add_action( 'wp_ajax_sellai_get_recommendations', [ __CLASS__, 'handle_get_recommendations' ] );
+
+        // Hook: save conversation summary when session ends / WP shutdown
+        add_action( 'sellai_session_ended', [ __CLASS__, 'save_session_summary' ], 10, 2 );
+
+        // Scheduled summarisation of stale sessions
+        add_action( 'sellai_summarise_sessions', [ __CLASS__, 'run_scheduled_summarisation' ] );
+        if ( ! wp_next_scheduled( 'sellai_summarise_sessions' ) ) {
+            wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', 'sellai_summarise_sessions' );
+        }
+    }
+
+    /* ─────────────────────────── DB CREATION ── */
+    public static function create_tables() {
+        global $wpdb;
+        $c = $wpdb->get_charset_collate();
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+        dbDelta( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}" . self::TABLE_CONV . " (
+            id           BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+            session_id   VARCHAR(64)  NOT NULL,
+            user_id      BIGINT(20)   UNSIGNED DEFAULT 0,
+            summary      TEXT,
+            intent       VARCHAR(64)  DEFAULT 'browsing',
+            product_ids  TEXT         DEFAULT '',
+            message_count SMALLINT    DEFAULT 0,
+            last_message_at DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            UNIQUE KEY   session_id (session_id),
+            KEY          user_id (user_id),
+            KEY          last_message_at (last_message_at)
+        ) {$c};" );
+
+        dbDelta( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}" . self::TABLE_INTEREST . " (
+            id           BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+            session_id   VARCHAR(64) NOT NULL,
+            user_id      BIGINT(20)  UNSIGNED DEFAULT 0,
+            product_id   BIGINT(20)  UNSIGNED NOT NULL,
+            interaction  VARCHAR(32) DEFAULT 'viewed',
+            created_at   DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            KEY          session_id (session_id),
+            KEY          user_id (user_id),
+            KEY          product_id (product_id)
+        ) {$c};" );
+    }
+
+    /* ──────────────────── TRACK PRODUCT INTEREST ── */
+    /**
+     * Called from AJAX handlers after each response with product_cards.
+     * interaction: 'viewed' | 'cart' | 'wishlist' | 'compare'
+     */
+    public static function track_products( string $session_id, array $product_ids, string $interaction = 'viewed' ) {
+        if ( empty( $product_ids ) ) return;
+        global $wpdb;
+        $user_id = get_current_user_id();
+        $table   = $wpdb->prefix . self::TABLE_INTEREST;
+
+        foreach ( array_unique( $product_ids ) as $pid ) {
+            $pid = (int) $pid;
+            if ( ! $pid ) continue;
+            // Upsert — if same session+product+interaction exists, skip
+            $exists = $wpdb->get_var( $wpdb->prepare(
+                "SELECT id FROM {$table} WHERE session_id=%s AND product_id=%d AND interaction=%s LIMIT 1",
+                $session_id, $pid, $interaction
+            ) );
+            if ( ! $exists ) {
+                $wpdb->insert( $table, [
+                    'session_id'  => $session_id,
+                    'user_id'     => $user_id,
+                    'product_id'  => $pid,
+                    'interaction' => $interaction,
+                    'created_at'  => current_time( 'mysql' ),
+                ], [ '%s', '%d', '%d', '%s', '%s' ] );
+            }
+        }
+
+        // Update conversation row
+        self::upsert_conversation( $session_id, $product_ids );
+    }
+
+    /* ────────────────────── UPSERT CONVERSATION ── */
+    public static function upsert_conversation( string $session_id, array $new_product_ids = [], int $message_count_delta = 0 ) {
+        global $wpdb;
+        $table   = $wpdb->prefix . self::TABLE_CONV;
+        $user_id = get_current_user_id();
+
+        $existing = $wpdb->get_row( $wpdb->prepare(
+            "SELECT * FROM {$table} WHERE session_id=%s", $session_id
+        ) );
+
+        if ( $existing ) {
+            $old_ids  = $existing->product_ids ? array_map( 'intval', explode( ',', $existing->product_ids ) ) : [];
+            $all_ids  = array_unique( array_merge( $old_ids, array_map( 'intval', $new_product_ids ) ) );
+            $wpdb->update( $table, [
+                'product_ids'     => implode( ',', array_filter( $all_ids ) ),
+                'message_count'   => $existing->message_count + $message_count_delta,
+                'last_message_at' => current_time( 'mysql' ),
+                'user_id'         => $user_id ?: $existing->user_id,
+            ], [ 'session_id' => $session_id ], [ '%s', '%d', '%s', '%d' ], [ '%s' ] );
+        } else {
+            $wpdb->insert( $table, [
+                'session_id'      => $session_id,
+                'user_id'         => $user_id,
+                'product_ids'     => implode( ',', array_filter( array_map( 'intval', $new_product_ids ) ) ),
+                'message_count'   => max( 1, $message_count_delta ),
+                'last_message_at' => current_time( 'mysql' ),
+                'created_at'      => current_time( 'mysql' ),
+            ], [ '%s', '%d', '%s', '%d', '%s', '%s' ] );
+        }
+    }
+
+    /* ──────────────────── AUTO SUMMARISATION ── */
+    /**
+     * Generate a short summary of a conversation using GPT.
+     * Called by scheduler for sessions inactive > SUMMARY_TTL.
+     */
+    public static function save_session_summary( string $session_id, array $history = [] ) {
+        if ( empty( $history ) ) {
+            $history = SellAI_Session::get_history( $session_id );
+        }
+        if ( count( $history ) < 2 ) return;
+
+        $api_key = SellAI_Options::get( 'openai_api_key', '' );
+        if ( ! $api_key ) return;
+
+        // Build condensed transcript (max 3000 chars)
+        $transcript = '';
+        foreach ( $history as $msg ) {
+            $role  = $msg['role'] === 'user' ? 'Customer' : 'Assistant';
+            $transcript .= "{$role}: " . mb_substr( $msg['content'], 0, 300 ) . "\n";
+        }
+        $transcript = mb_substr( $transcript, 0, 3000 );
+
+        $prompt = "Summarize this chat in 1-2 sentences. Focus on: what product the customer was looking for, any specific requirements (price, specs), and outcome (found/not found/added to cart). Be concise. Reply in English regardless of original language.\n\nConversation:\n{$transcript}";
+
+        $response = wp_remote_post( 'https://api.openai.com/v1/chat/completions', [
+            'timeout' => 20,
+            'headers' => [
+                'Authorization' => 'Bearer ' . $api_key,
+                'Content-Type'  => 'application/json',
+            ],
+            'body' => wp_json_encode( [
+                'model'      => 'gpt-4o-mini',
+                'max_tokens' => 120,
+                'messages'   => [
+                    [ 'role' => 'user', 'content' => $prompt ],
+                ],
+            ] ),
+        ] );
+
+        if ( is_wp_error( $response ) ) return;
+        $body    = json_decode( wp_remote_retrieve_body( $response ), true );
+        $summary = trim( $body['choices'][0]['message']['content'] ?? '' );
+        if ( ! $summary ) return;
+
+        // Detect intent from summary keywords
+        $intent = self::detect_intent_from_summary( $summary, $history );
+
+        global $wpdb;
+        $wpdb->update(
+            $wpdb->prefix . self::TABLE_CONV,
+            [ 'summary' => $summary, 'intent' => $intent ],
+            [ 'session_id' => $session_id ],
+            [ '%s', '%s' ],
+            [ '%s' ]
+        );
+    }
+
+    private static function detect_intent_from_summary( string $summary, array $history ): string {
+        $lower = strtolower( $summary );
+        // Check last few messages for cart/wishlist actions
+        foreach ( array_slice( $history, -6 ) as $msg ) {
+            if ( strpos( $msg['content'] ?? '', 'ADD_TO_CART' ) !== false ) return 'ordered';
+            if ( strpos( $msg['content'] ?? '', 'ADD_TO_WISHLIST' ) !== false ) return 'wishlist';
+        }
+        if ( preg_match( '/added.*cart|purchased|bought|ordered/i', $lower ) ) return 'ordered';
+        if ( preg_match( '/wishlist|saved|bookmark/i', $lower ) ) return 'wishlist';
+        if ( preg_match( '/not found|out of stock|unavailable|looking for/i', $lower ) ) return 'interested';
+        if ( preg_match( '/compar/i', $lower ) ) return 'comparing';
+        return 'browsing';
+    }
+
+    /* ─────────────── SCHEDULED SUMMARISATION ── */
+    public static function run_scheduled_summarisation() {
+        global $wpdb;
+        $table    = $wpdb->prefix . self::TABLE_CONV;
+        $cutoff   = gmdate( 'Y-m-d H:i:s', time() - self::SUMMARY_TTL );
+
+        // Sessions with no summary that haven't been active for SUMMARY_TTL
+        $sessions = $wpdb->get_col( $wpdb->prepare(
+            "SELECT session_id FROM {$table}
+             WHERE summary IS NULL AND last_message_at < %s
+             ORDER BY last_message_at DESC LIMIT 20",
+            $cutoff
+        ) );
+
+        foreach ( $sessions as $sid ) {
+            self::save_session_summary( $sid );
+        }
+    }
+
+    /* ─────────────────── CONVERSATION HISTORY ── */
+    /**
+     * Returns the last N conversation summaries for the current user.
+     * Only works for logged-in users.
+     */
+    public static function get_user_history( int $user_id, int $limit = 10 ): array {
+        if ( ! $user_id ) return [];
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_CONV;
+
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            "SELECT session_id, summary, intent, product_ids, message_count, last_message_at
+             FROM {$table}
+             WHERE user_id=%d AND summary IS NOT NULL
+             ORDER BY last_message_at DESC LIMIT %d",
+            $user_id, $limit
+        ), ARRAY_A );
+
+        foreach ( $rows as &$row ) {
+            $row['products'] = self::get_product_summaries( $row['product_ids'] );
+            $row['ago']      = self::human_time_diff( $row['last_message_at'] );
+        }
+        return $rows;
+    }
+
+    private static function get_product_summaries( string $ids_str ): array {
+        if ( ! $ids_str ) return [];
+        $ids  = array_slice( array_filter( array_map( 'intval', explode( ',', $ids_str ) ) ), 0, 4 );
+        $out  = [];
+        foreach ( $ids as $id ) {
+            $p = wc_get_product( $id );
+            if ( ! $p ) continue;
+            $out[] = [
+                'id'    => $id,
+                'name'  => html_entity_decode( $p->get_name(), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+                'price' => wp_strip_all_tags( wc_price( $p->get_price() ) ),
+                'image' => get_the_post_thumbnail_url( $id, 'thumbnail' ) ?: wc_placeholder_img_src(),
+                'url'   => get_permalink( $id ),
+            ];
+        }
+        return $out;
+    }
+
+    private static function human_time_diff( string $mysql_date ): string {
+        $diff = time() - strtotime( $mysql_date );
+        if ( $diff < 60 )          return 'just now';
+        if ( $diff < 3600 )        return round( $diff / 60 ) . 'm ago';
+        if ( $diff < 86400 )       return round( $diff / 3600 ) . 'h ago';
+        if ( $diff < 86400 * 30 )  return round( $diff / 86400 ) . 'd ago';
+        return gmdate( 'd.m.Y', strtotime( $mysql_date ) );
+    }
+
+    /* ─────────────────────── AJAX: GET HISTORY ── */
+    public static function handle_get_history() {
+        check_ajax_referer( 'sellai_nonce', 'nonce' );
+        $user_id = get_current_user_id();
+        if ( ! $user_id ) {
+            wp_send_json_success( [ 'history' => [], 'logged_in' => false ] );
+            return;
+        }
+        wp_send_json_success( [
+            'history'   => self::get_user_history( $user_id, 8 ),
+            'logged_in' => true,
+        ] );
+    }
+
+    /* ──────────────────── AJAX: LOAD CONVERSATION ── */
+    /**
+     * Restores a previous session's full chat log into the current session.
+     * Only allowed for the session owner.
+     */
+    public static function handle_load_conversation() {
+        check_ajax_referer( 'sellai_nonce', 'nonce' );
+        $user_id    = get_current_user_id();
+        $session_id = sanitize_text_field( wp_unslash( $_POST['session_id'] ?? '' ) );
+        if ( ! $user_id || ! $session_id ) {
+            wp_send_json_error( [ 'message' => 'Not available.' ] );
+            return;
+        }
+
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_CONV;
+        $conv  = $wpdb->get_row( $wpdb->prepare(
+            "SELECT * FROM {$table} WHERE session_id=%s AND user_id=%d", $session_id, $user_id
+        ) );
+
+        if ( ! $conv ) {
+            wp_send_json_error( [ 'message' => 'Conversation not found.' ] );
+            return;
+        }
+
+        // Load logs for this session
+        $logs = $wpdb->get_results( $wpdb->prepare(
+            "SELECT role, message, created_at FROM {$wpdb->prefix}sellai_chat_logs
+             WHERE session_id=%s ORDER BY id ASC LIMIT 100",
+            $session_id
+        ), ARRAY_A );
+
+        wp_send_json_success( [
+            'messages' => $logs,
+            'summary'  => $conv->summary,
+        ] );
+    }
+
+    /* ─────────────────────── RECOMMENDATIONS ── */
+    /**
+     * Generate smart product recommendations based on:
+     *  - cart contents
+     *  - user purchase history (WC orders)
+     *  - conversation history (viewed products)
+     *  - browsing context (current page)
+     */
+    public static function get_recommendations( int $user_id = 0, int $current_product_id = 0, int $limit = 6 ): array {
+        $context_ids = [];
+
+        // 1. Cart products
+        if ( ! is_null( WC()->cart ) ) {
+            foreach ( WC()->cart->get_cart() as $item ) {
+                $context_ids[] = (int) $item['product_id'];
+            }
+        }
+
+        // 2. Current product
+        if ( $current_product_id ) $context_ids[] = $current_product_id;
+
+        // 3. Recently viewed in chat (last 3 sessions for logged-in users)
+        if ( $user_id ) {
+            global $wpdb;
+            $table   = $wpdb->prefix . self::TABLE_INTEREST;
+            $recent  = $wpdb->get_col( $wpdb->prepare(
+                "SELECT DISTINCT product_id FROM {$table}
+                 WHERE user_id=%d ORDER BY created_at DESC LIMIT 10",
+                $user_id
+            ) );
+            $context_ids = array_merge( $context_ids, array_map( 'intval', $recent ) );
+        }
+
+        // 4. Also check session interest
+        $session_id = SellAI_Session::get_session_id();
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_INTEREST;
+        $sess_ids = (array) $wpdb->get_col( $wpdb->prepare(
+            "SELECT DISTINCT product_id FROM {$table} WHERE session_id=%s", $session_id
+        ) );
+        $context_ids = array_merge( $context_ids, array_map( 'intval', $sess_ids ) );
+        $context_ids = array_unique( array_filter( $context_ids ) );
+
+        if ( empty( $context_ids ) ) {
+            // Fallback: popular products
+            return self::get_popular_products( $limit );
+        }
+
+        // Use embeddings to find similar products if RAG is ready
+        if ( class_exists( 'SellAI_Embeddings' ) && SellAI_Embeddings::is_ready() ) {
+            // Build a query string from context product names
+            $names = [];
+            foreach ( array_slice( $context_ids, 0, 3 ) as $id ) {
+                $p = wc_get_product( $id );
+                if ( $p ) $names[] = $p->get_name();
+            }
+            if ( $names ) {
+                $query       = implode( ', ', $names );
+                $similar_result = SellAI_Embeddings::search( $query, $limit + count( $context_ids ) );
+                // Extract IDs from [ product_id => similarity ] result
+                $similar_ids = array_keys( $similar_result );
+                // Exclude products already in context
+                $similar_ids = array_values( array_diff( $similar_ids, $context_ids ) );
+                $result_ids  = array_slice( $similar_ids, 0, $limit );
+                if ( $result_ids ) return self::ids_to_card_data( $result_ids );
+            }
+        }
+
+        // Fallback: related products via WC
+        $related = [];
+        foreach ( array_slice( $context_ids, 0, 2 ) as $pid ) {
+            $p = wc_get_product( $pid );
+            if ( ! $p ) continue;
+            $related = array_merge( $related, wc_get_related_products( $pid, $limit ) );
+        }
+        $related = array_values( array_unique( array_diff( $related, $context_ids ) ) );
+        if ( $related ) return self::ids_to_card_data( array_slice( $related, 0, $limit ) );
+
+        return self::get_popular_products( $limit );
+    }
+
+    private static function get_popular_products( int $limit ): array {
+        $ids = wc_get_products( [
+            'status'  => 'publish',
+            'limit'   => $limit,
+            'orderby' => 'popularity',
+            'order'   => 'DESC',
+            'return'  => 'ids',
+        ] );
+        return self::ids_to_card_data( is_array( $ids ) ? $ids : [] );
+    }
+
+    private static function ids_to_card_data( array $ids ): array {
+        $cards = [];
+        foreach ( $ids as $id ) {
+            $card = SellAI_Product_Context::get_product_card_data( (int) $id );
+            if ( $card ) $cards[] = $card;
+        }
+        return $cards;
+    }
+
+    /* ──────────────────── AJAX: RECOMMENDATIONS ── */
+    public static function handle_get_recommendations() {
+        check_ajax_referer( 'sellai_nonce', 'nonce' );
+        $user_id    = get_current_user_id();
+        $product_id = intval( $_POST['product_id'] ?? 0 );
+        $limit      = min( 8, max( 3, intval( $_POST['limit'] ?? 6 ) ) );
+
+        $cards = self::get_recommendations( $user_id, $product_id, $limit );
+        wp_send_json_success( [ 'products' => $cards ] );
+    }
+
+    /* ─────────────────── COMPARISON DETECTION ── */
+    /**
+     * Returns [ id1, id2, ... ] if message is a compare request, else [].
+     * Patterns: "porownaj X z Y", "compare X and Y", "X vs Y", "roznica miedzy X a Y"
+     */
+    public static function detect_comparison_intent( string $message, array $conversation_history = [] ): array {
+        $lower = mb_strtolower( $message );
+
+        $is_compare = (bool) preg_match(
+            '/\b(?:porownaj|porownanie|compare|comparison|vs\.?|versus|roznica|difference|unterschied|vergleich|vergelijking|comparar)\b/ui',
+            $lower
+        );
+        if ( ! $is_compare ) return [];
+
+        // Extract product IDs mentioned in this message or recent history
+        $ids = [];
+
+        // From current message: "[ID:123]" style
+        if ( preg_match_all( '/\[ID:(\d+)\]/i', $message, $m ) ) {
+            $ids = array_map( 'intval', $m[1] );
+        }
+
+        // From recent AI messages (last 4 turns) — product cards shown
+        if ( count( $ids ) < 2 ) {
+            foreach ( array_reverse( array_slice( $conversation_history, -8 ) ) as $turn ) {
+                if ( ( $turn['role'] ?? '' ) !== 'assistant' ) continue;
+                if ( preg_match_all( '/PRODUCT:\[ID:(\d+)\]/i', $turn['content'], $m ) ) {
+                    $ids = array_merge( $ids, array_map( 'intval', $m[1] ) );
+                }
+                if ( count( $ids ) >= 4 ) break;
+            }
+        }
+
+        $ids = array_unique( array_filter( $ids ) );
+        return count( $ids ) >= 2 ? array_slice( $ids, 0, 4 ) : [];
+    }
+
+    /* ──────────────────── CART CONTEXT FOR PROMPT ── */
+    /**
+     * Returns a text block describing current cart for system prompt injection.
+     */
+    public static function get_cart_context_text(): string {
+        if ( is_null( WC()->cart ) || WC()->cart->is_empty() ) return '';
+
+        $lines = [];
+        foreach ( WC()->cart->get_cart() as $item ) {
+            $pid   = (int) $item['product_id'];
+            $p     = wc_get_product( $pid );
+            if ( ! $p ) continue;
+            $price = wp_strip_all_tags( wc_price( $p->get_price() ) );
+            $qty   = (int) $item['quantity'];
+            $lines[] = "- [ID:{$pid}] {$p->get_name()} x{$qty} @ {$price}";
+        }
+        if ( empty( $lines ) ) return '';
+
+        $total = wp_strip_all_tags( wc_price( WC()->cart->get_cart_contents_total() ) );
+        return "## CUSTOMER'S CURRENT CART\n" . implode( "\n", $lines ) . "\nCart total: {$total}\n\n";
+    }
+
+    /* ────────────────── HISTORY CONTEXT FOR PROMPT ── */
+    /**
+     * Returns a short text block for prompt injection about user's past interests.
+     * Only for logged-in users with prior conversations.
+     */
+    public static function get_history_context_text( int $user_id ): string {
+        if ( ! $user_id ) return '';
+
+        $history = self::get_user_history( $user_id, 3 );
+        if ( empty( $history ) ) return '';
+
+        $lines = [];
+        foreach ( $history as $conv ) {
+            if ( ! $conv['summary'] ) continue;
+            $lines[] = "- [{$conv['ago']}] {$conv['summary']}";
+        }
+        if ( empty( $lines ) ) return '';
+
+        return "## CUSTOMER HISTORY\nThis customer has visited the chat before. Recent sessions:\n"
+             . implode( "\n", $lines )
+             . "\nUse this to personalise your recommendations if relevant.\n\n";
+    }
+
+    /* ──────────────────── COMPARISON PROMPT BUILD ── */
+    /**
+     * Build a focused system prompt for a comparison request.
+     * Returns full prompt string.
+     */
+    public static function build_compare_prompt( array $product_ids, string $user_query ): string {
+        $store_name = get_bloginfo( 'name' );
+        $currency   = get_woocommerce_currency_symbol();
+
+        $products = [];
+        foreach ( $product_ids as $id ) {
+            $p = wc_get_product( $id );
+            if ( ! $p ) continue;
+
+            $attrs = [];
+            foreach ( $p->get_attributes() as $attr ) {
+                $name = wc_attribute_label( $attr->get_name() );
+                $vals = $attr->get_terms()
+                    ? implode( '/', wp_list_pluck( $attr->get_terms(), 'name' ) )
+                    : implode( '/', (array) $attr->get_options() );
+                if ( $name && $vals ) $attrs[] = "{$name}: {$vals}";
+            }
+
+            $cats  = implode( ', ', wp_list_pluck( get_the_terms( $id, 'product_cat' ) ?: [], 'name' ) );
+            $short = wp_strip_all_tags( $p->get_short_description() );
+            $long  = mb_substr( wp_strip_all_tags( $p->get_description() ), 0, 400 );
+
+            $products[] = [
+                'id'    => $id,
+                'name'  => html_entity_decode( $p->get_name(), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+                'price' => wp_strip_all_tags( wc_price( $p->get_price() ) ),
+                'raw_price' => (float) $p->get_price(),
+                'cats'  => $cats,
+                'stock' => $p->is_in_stock() ? 'In stock' : 'Out of stock',
+                'attrs' => $attrs,
+                'short' => $short,
+                'long'  => $long,
+            ];
+        }
+
+        if ( count( $products ) < 2 ) return '';
+
+        $catalog_block = '';
+        foreach ( $products as $prod ) {
+            $catalog_block .= "[ID:{$prod['id']}] {$prod['name']}\n";
+            $catalog_block .= "  Price: {$prod['price']}\n";
+            $catalog_block .= "  Stock: {$prod['stock']}\n";
+            $catalog_block .= "  Category: {$prod['cats']}\n";
+            if ( $prod['short'] ) $catalog_block .= "  Description: {$prod['short']}\n";
+            if ( $prod['attrs'] ) $catalog_block .= "  Attributes: " . implode( ' | ', $prod['attrs'] ) . "\n";
+            if ( $prod['long'] )  $catalog_block .= "  Details: {$prod['long']}\n";
+            $catalog_block .= "\n";
+        }
+
+        $p  = "You are an AI Sales Assistant for \"{$store_name}\". Currency: {$currency}.\n\n";
+        $p .= "## TASK: PRODUCT COMPARISON\n";
+        $p .= "The customer wants to compare specific products. Your job:\n";
+        $p .= "1. Write a SHORT intro (1 sentence).\n";
+        $p .= "2. Output a comparison using EXACTLY this directive (one per product):\n";
+        $p .= "   PRODUCT:[ID:xxx] | REASON: key differentiator or best-for note\n";
+        $p .= "3. After the directives, write a comparison TABLE in markdown:\n";
+        $p .= "   - Rows: meaningful attributes (price, power, dimensions, material, etc.)\n";
+        $p .= "   - Columns: one per product (use short names)\n";
+        $p .= "   - Highlight the winner in each row with **bold**\n";
+        $p .= "4. End with a 1-2 sentence recommendation: which product is best for whom.\n";
+        $p .= "5. Do NOT list product names or prices in prose — only in the table and cards.\n\n";
+        $p .= "## LANGUAGE\nRespond in the same language as the customer's message.\n\n";
+        $p .= "## PRODUCTS TO COMPARE\n";
+        $p .= $catalog_block;
+
+        return $p;
+    }
+}
