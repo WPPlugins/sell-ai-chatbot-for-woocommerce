@@ -372,8 +372,8 @@ msgstr "Tageseinnahmen über Chat"
 msgid "Dashboard"
 msgstr "Dashboard"
 
-msgid "Data"
-msgstr "Daten"
+msgid "Analytics"
+msgstr "Analysen"
 
 msgid "Data export"
 msgstr "Datenexport"
@@ -2075,3 +2075,175 @@ msgstr "â  Hinweis:"
 
 msgid "Upgrade to Pro →"
 msgstr "Auf Pro upgraden →"
+
+
+msgid "Search & AI"
+msgstr "Suche & KI"
+
+msgid "A/B Testing"
+msgstr "A/B-Tests"
+
+msgid "AI Persona"
+msgstr "KI-Persona"
+
+msgid "AI Synonym Auto-generate"
+msgstr "KI-Synonym-Autogenerierung"
+
+msgid "Advanced positioning"
+msgstr "Erweiterte Positionierung"
+
+msgid "Affects backend logic: product count limits, CTA enforcement, and response tone."
+msgstr "Beeinflusst die Backend-Logik: Produktanzahllimits, CTA-Erzwingung und Antwortton."
+
+msgid "Answers questions and helps customers find products"
+msgstr "Beantwortet Fragen und hilft Kunden, Produkte zu finden"
+
+msgid "Comma-separated search keywords and synonyms for this product (e.g. colloquial names, common misspellings). Used by the chatbot search to match customer queries that don't use the exact product title."
+msgstr "Durch Kommas getrennte Suchschlüsselwörter und Synonyme für dieses Produkt (z. B. umgangssprachliche Bezeichnungen, häufige Tippfehler). Wird von der Chatbot-Suche verwendet, um Kundenanfragen zuzuordnen, die nicht den genauen Produkttitel verwenden."
+
+msgid "Content sources (FAQ, Privacy Policy, Terms)"
+msgstr "Inhaltsquellen (FAQ, Datenschutzerklärung, AGB)"
+
+msgid "Currently active: keyword search only."
+msgstr "Derzeit aktiv: nur Stichwortsuche."
+
+msgid "Daily Digest Email"
+msgstr "Tägliche Zusammenfassungs-E-Mail"
+
+msgid "Data removal (uninstall behaviour)"
+msgstr "Datenlöschung (Verhalten bei Deinstallation)"
+
+msgid "Debug mode is <strong>disabled</strong>. Enable it in <a href=\"%s\">Settings → Advanced</a> to log detailed reports for every search."
+msgstr "Der Debug-Modus ist <strong>deaktiviert</strong>. Aktivieren Sie ihn unter <a href=\"%s\">Einstellungen → Erweitert</a>, um detaillierte Berichte für jede Suche zu protokollieren."
+
+msgid "Electrical"
+msgstr "Elektro"
+
+msgid "Enable it in <a href=\"%s\">Settings → Advanced</a> to record search reports."
+msgstr "Aktivieren Sie ihn unter <a href=\"%s\">Einstellungen → Erweitert</a>, um Suchberichte aufzuzeichnen."
+
+msgid "Enrich my catalog →"
+msgstr "Meinen Katalog anreichern →"
+
+msgid "GPT-3.5 Turbo — cheapest"
+msgstr "GPT-3.5 Turbo — am günstigsten"
+
+msgid "GPT-4o (recommended)"
+msgstr "GPT-4o (empfohlen)"
+
+msgid "How much does shipping cost?"
+msgstr "Wie viel kostet der Versand?"
+
+msgid "Industry"
+msgstr "Branche"
+
+msgid "Keyword search only returns exact matches. Semantic Search understands intent: \"something warm for winter\" finds jackets, sweaters, fleeces — even if those words never appear in the query. Works on every conversation, no extra setup required."
+msgstr "Die Stichwortsuche liefert nur exakte Treffer. Die semantische Suche versteht die Absicht: „etwas Warmes für den Winter\" findet Jacken, Pullover, Fleecejacken — selbst wenn diese Wörter in der Anfrage nie vorkommen. Funktioniert bei jeder Unterhaltung, ohne zusätzliche Einrichtung."
+
+msgid "Look"
+msgstr "Aussehen"
+
+msgid "Medical"
+msgstr "Medizinisch"
+
+msgid "Min — minimum cards shown per response (0 = no minimum). Max — hard cap on cards per response (1–20)."
+msgstr "Min — Mindestanzahl der pro Antwort angezeigten Karten (0 = kein Minimum). Max — feste Obergrenze der Karten pro Antwort (1–20)."
+
+msgid "OpenAI embeddings understand intent, not just keywords"
+msgstr "OpenAI-Embeddings verstehen die Absicht, nicht nur Schlüsselwörter"
+
+msgid "Pro Analytics"
+msgstr "Pro-Analytics"
+
+msgid "Pro auto-generates SEO keywords, long-tail search terms, and rich descriptions for your entire catalog — in minutes, no manual work."
+msgstr "Pro generiert automatisch SEO-Schlüsselwörter, Long-Tail-Suchbegriffe und ausführliche Beschreibungen für Ihren gesamten Katalog — in wenigen Minuten, ohne manuellen Aufwand."
+
+msgid "Pro scans your catalog and suggests hundreds of synonym pairs automatically — regional names, slang, abbreviations — so customers always find what they're looking for."
+msgstr "Pro durchsucht Ihren Katalog und schlägt automatisch Hunderte von Synonympaaren vor — regionale Bezeichnungen, Slang, Abkürzungen — damit Kunden immer finden, wonach sie suchen."
+
+msgid "Pro sends you a daily email with yesterday's conversations, new leads, and revenue — so you stay informed without logging in to WordPress every day."
+msgstr "Pro sendet Ihnen täglich eine E-Mail mit den gestrigen Gesprächen, neuen Leads und dem Umsatz — so bleiben Sie informiert, ohne sich jeden Tag bei WordPress anmelden zu müssen."
+
+msgid "Save your full configuration as a JSON file and restore it on any site in one click — perfect for staging-to-production workflows or managing multiple stores."
+msgstr "Speichern Sie Ihre gesamte Konfiguration als JSON-Datei und stellen Sie sie mit einem Klick auf jeder beliebigen Website wieder her — ideal für Staging-zu-Produktion-Workflows oder die Verwaltung mehrerer Shops."
+
+msgid "Search Index"
+msgstr "Suchindex"
+
+msgid "See conversion rates, top products by click-through, revenue attributed to the chatbot, and API cost over time — as charts."
+msgstr "Sehen Sie Konversionsraten, Top-Produkte nach Klickrate, dem Chatbot zugeschriebenen Umsatz und API-Kosten im Zeitverlauf — als Diagramme."
+
+msgid "See conversion rates, top products, revenue attribution, and API cost over time — as charts, updated daily."
+msgstr "Sehen Sie Konversionsraten, Top-Produkte, Umsatzzuordnung und API-Kosten im Zeitverlauf — als täglich aktualisierte Diagramme."
+
+msgid "Sell.AI Search Keywords"
+msgstr "Sell.AI-Suchschlüsselwörter"
+
+msgid "Sell.AI requires PHP 8.0 or higher. Your server is running PHP "
+msgstr "Sell.AI erfordert PHP 8.0 oder höher. Ihr Server verwendet PHP "
+
+msgid "Semantic Search (RAG)"
+msgstr "Semantische Suche (RAG)"
+
+msgid "Settings Export / Import"
+msgstr "Einstellungen exportieren/importieren"
+
+msgid "Test two different welcome messages or AI personalities against each other. Pro tracks which version gets more conversations, clicks, and conversions — and shows you the winner."
+msgstr "Testen Sie zwei verschiedene Begrüßungsnachrichten oder KI-Persönlichkeiten gegeneinander. Pro verfolgt, welche Version mehr Gespräche, Klicks und Conversions erzielt — und zeigt Ihnen den Gewinner."
+
+msgid "This field can also be filled automatically for all products via Sell.AI → Search & AI → AI Enrichment."
+msgstr "Dieses Feld kann auch automatisch für alle Produkte über Sell.AI → Suche & KI → AI Enrichment ausgefüllt werden."
+
+msgid "URL of a custom icon image (PNG, SVG, WebP). Recommended size: 40×40 px."
+msgstr "URL eines benutzerdefinierten Icon-Bilds (PNG, SVG, WebP). Empfohlene Größe: 40×40 px."
+
+msgid "Unlock analytics →"
+msgstr "Analytics freischalten →"
+
+msgid "Upgrade for semantic search →"
+msgstr "Upgrade für semantische Suche →"
+
+msgid "We'll set up your AI sales chatbot in 5 steps."
+msgstr "Wir richten Ihren KI-Verkaufschatbot in 5 Schritten ein."
+
+msgid "What are your bestsellers?"
+msgstr "Was sind eure Bestseller?"
+
+msgid "What are your bestsellers?\nHow much does shipping cost?"
+msgstr "Was sind eure Bestseller?\nWie viel kostet der Versand?"
+
+msgid "What is the delivery time?|Shipping takes 1-3 days.\nHow to return a product?|You have 14 days to return."
+msgstr "Wie lange dauert die Lieferung?|Der Versand dauert 1-3 Tage.\nWie kann ich ein Produkt zurückgeben?|Sie haben 14 Tage Zeit für die Rückgabe."
+
+msgid "What's your return policy?"
+msgstr "Wie lautet eure Rückgaberichtlinie?"
+
+msgid "WooCommerce AI Sales Assistant"
+msgstr "WooCommerce KI-Verkaufsassistent"
+
+msgid "WordPress default"
+msgstr "WordPress-Standard"
+
+msgid "e.g. pendrive, flash drive, usb stick"
+msgstr "z. B. USB-Stick, Flash-Laufwerk"
+
+msgid "https://…/icon.png"
+msgstr "https://…/icon.png"
+
+msgid "msg"
+msgstr "Nachr."
+
+msgid "requires WooCommerce to be active."
+msgstr "erfordert, dass WooCommerce aktiv ist."
+
+msgid "● Active"
+msgstr "● Aktiv"
+
+msgid "● Configured"
+msgstr "● Konfiguriert"
+
+msgid "● Disabled"
+msgstr "● Deaktiviert"
+
+msgid "● Missing"
+msgstr "● Fehlt"

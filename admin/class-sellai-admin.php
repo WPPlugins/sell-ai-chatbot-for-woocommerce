@@ -151,8 +151,9 @@ class SellAI_Admin {
         add_submenu_page( 'sellai-dashboard', __('Settings','sell-ai-chatbot-for-woocommerce'), __('Settings','sell-ai-chatbot-for-woocommerce'), 'manage_options', 'sellai-settings',  [ __CLASS__, 'render_settings_page' ] );
 
         $new_leads   = SellAI_Leads::count_new();
-        $data_label  = __('Data','sell-ai-chatbot-for-woocommerce') . ( $new_leads ? ' <span class="awaiting-mod">' . (int) $new_leads . '</span>' : '' );
-        add_submenu_page( 'sellai-dashboard', __('Data','sell-ai-chatbot-for-woocommerce'), $data_label, 'manage_options', 'sellai-data',   [ __CLASS__, 'render_data_page' ] );
+        $data_label  = __('Analytics','sell-ai-chatbot-for-woocommerce') . ( $new_leads ? ' <span class="awaiting-mod">' . (int) $new_leads . '</span>' : '' );
+        add_submenu_page( 'sellai-dashboard', __('Analytics','sell-ai-chatbot-for-woocommerce'), $data_label, 'manage_options', 'sellai-data',   [ __CLASS__, 'render_data_page' ] );
+        add_submenu_page( 'sellai-dashboard', __('Search & AI','sell-ai-chatbot-for-woocommerce'), __('Search & AI','sell-ai-chatbot-for-woocommerce'), 'manage_options', 'sellai-search-ai', [ __CLASS__, 'render_search_ai_page' ] );
         add_submenu_page( 'sellai-dashboard', __('System','sell-ai-chatbot-for-woocommerce'), __('System','sell-ai-chatbot-for-woocommerce'),   'manage_options', 'sellai-system', [ __CLASS__, 'render_system_page' ] );
 
         // Legacy redirects — keep old URLs working (bookmarks, direct links)
@@ -178,9 +179,9 @@ class SellAI_Admin {
             'sellai-logs'               => admin_url( 'admin.php?page=sellai-data&tab=logs' ),
             'sellai-leads'              => admin_url( 'admin.php?page=sellai-data&tab=leads' ),
             'sellai-analytics'          => admin_url( 'admin.php?page=sellai-data&tab=analytics' ),
-            'sellai-enrichment'         => admin_url( 'admin.php?page=sellai-system&tab=tools' ),
+            'sellai-enrichment'         => admin_url( 'admin.php?page=sellai-search-ai&tab=index' ),
             'sellai-diagnostics'        => admin_url( 'admin.php?page=sellai-system&tab=diagnostics' ),
-            'sellai-search-maintenance' => admin_url( 'admin.php?page=sellai-system&tab=tools' ),
+            'sellai-search-maintenance' => admin_url( 'admin.php?page=sellai-search-ai&tab=index' ),
         ];
         $page = sanitize_key( wp_unslash( $_GET['page'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         if ( isset( $map[ $page ] ) ) {
@@ -212,7 +213,7 @@ class SellAI_Admin {
         if ( strpos( $hook, 'sellai-settings' ) !== false ) {
             wp_enqueue_script( 'sellai-settings', SELLAI_PLUGIN_URL . 'admin/js/sellai-settings.js', [ 'sellai-admin' ], SELLAI_VERSION, true );
         }
-        if ( strpos( $hook, 'sellai-system' ) !== false ) {
+        if ( strpos( $hook, 'sellai-system' ) !== false || strpos( $hook, 'sellai-search-ai' ) !== false ) {
             wp_enqueue_script( 'sellai-system', SELLAI_PLUGIN_URL . 'admin/js/sellai-system.js', [ 'sellai-admin' ], SELLAI_VERSION, true );
         }
         if ( strpos( $hook, 'sellai-data' ) !== false ) {
@@ -397,8 +398,11 @@ class SellAI_Admin {
 
     /* ── System: Tools + Diagnostics ────────────────────────────── */
     public static function render_system_page() {
-        $valid = [ 'tools', 'diagnostics' ];
-        $tab   = in_array( sanitize_text_field( wp_unslash( $_GET['tab'] ?? '' ) ), $valid, true ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : 'tools'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        // Extension point: Pro can register extra System tabs (e.g. 'license').
+        // No listeners by default = only the built-in 'diagnostics' tab exists.
+        $tabs  = apply_filters( 'sellai_system_tabs', [ 'diagnostics' => __( 'Diagnostics', 'sell-ai-chatbot-for-woocommerce' ) ] );
+        $valid = array_keys( $tabs );
+        $tab   = in_array( sanitize_text_field( wp_unslash( $_GET['tab'] ?? '' ) ), $valid, true ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : 'diagnostics'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         global $wpdb;
 
         $table_stats = [];
@@ -431,6 +435,25 @@ class SellAI_Admin {
         ];
 
         include SELLAI_PLUGIN_DIR . 'admin/views/system.php';
+    }
+
+    /**
+     * "Search & AI" page — consolidates the search index, synonym manager
+     * (built-in), and Pro's semantic search (RAG) + AI enrichment tools
+     * (via the sellai_search_ai_tabs / sellai_search_ai_render_tab
+     * extension points) in one place.
+     */
+    public static function render_search_ai_page() {
+        // Extension point: Pro can register extra tabs (e.g. 'rag', 'enrichment').
+        // No listeners by default = only the built-in tabs exist.
+        $tabs  = apply_filters( 'sellai_search_ai_tabs', [
+            'index'    => __( 'Search Index', 'sell-ai-chatbot-for-woocommerce' ),
+            'synonyms' => __( 'Synonyms', 'sell-ai-chatbot-for-woocommerce' ),
+        ] );
+        $valid = array_keys( $tabs );
+        $tab   = in_array( sanitize_text_field( wp_unslash( $_GET['tab'] ?? '' ) ), $valid, true ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : 'index'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+        include SELLAI_PLUGIN_DIR . 'admin/views/search-ai.php';
     }
 
     public static function render_leads_page() {

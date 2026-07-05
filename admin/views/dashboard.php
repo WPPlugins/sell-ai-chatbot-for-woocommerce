@@ -132,8 +132,8 @@ sellai_upgrade_banner(
                 <span class="sa-nav-badge"><?php echo (int) $nl; ?></span>
                 <?php endif; ?>
             </a>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-system&tab=tools' ) ); ?>" class="sa-nav-item">
-                <span class="sa-nav-icon"><span class="dashicons dashicons-admin-tools"></span></span><?php esc_html_e( 'Tools', 'sell-ai-chatbot-for-woocommerce' ); ?>
+            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-search-ai' ) ); ?>" class="sa-nav-item">
+                <span class="sa-nav-icon"><span class="dashicons dashicons-search"></span></span><?php esc_html_e( 'Search & AI', 'sell-ai-chatbot-for-woocommerce' ); ?>
             </a>
             <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-system&tab=diagnostics' ) ); ?>" class="sa-nav-item">
                 <span class="sa-nav-icon"><span class="dashicons dashicons-info"></span></span><?php esc_html_e( 'Diagnostics', 'sell-ai-chatbot-for-woocommerce' ); ?>

@@ -3,7 +3,7 @@
  * Plugin Name:       Sell.AI Chatbot for WooCommerce
  * Plugin URI:        https://trysellai.com
  * Description:       AI-powered sales chatbot for WooCommerce. Helps customers find products, answers questions and boosts conversions. Powered by OpenAI GPT-4o.
- * Version:           1.3.1
+ * Version:           1.4.2
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            creatywniwsieci.pl
@@ -20,7 +20,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'SELLAI_VERSION',     '1.3.1' );
+define( 'SELLAI_VERSION',     '1.4.2' );
 define( 'SELLAI_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'SELLAI_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'SELLAI_PLUGIN_FILE', __FILE__ );
@@ -141,6 +141,7 @@ add_action( 'plugins_loaded', function () {
     }
 
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-options.php';
+    require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-knowledge-base.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-i18n.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-openai.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-session.php';
@@ -150,6 +151,7 @@ add_action( 'plugins_loaded', function () {
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-conversion.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-leads.php';
     require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-admin.php';
+    require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-product-keywords.php';
     require_once SELLAI_PLUGIN_DIR . 'public/class-sellai-frontend.php';
 
     // Pro-bridge: extension seams for a future Pro add-on. Loaded at plugins_loaded
@@ -221,6 +223,7 @@ add_action( 'plugins_loaded', function () {
     SellAI_Ajax::init();
     SellAI_Shortcode::init();
     SellAI_Admin::init();
+    SellAI_Product_Keywords::init();
     SellAI_Frontend::init();
     SellAI_Conversion::init();
     SellAI_Leads::init();

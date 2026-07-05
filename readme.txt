@@ -4,7 +4,7 @@ Tags: woocommerce, chatbot, ai, openai, product search
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 1.3.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -182,6 +182,22 @@ No other external services are used by this plugin.
 6. System panel — search index management, synonyms, and diagnostics
 
 == Changelog ==
+
+= 1.4.2 =
+* Added a `SellAI_Knowledge_Base::count_synonym_pairs_by_source()` helper so Pro can report how many synonym pairs it has generated, distinct from manually-entered ones.
+* Supports Sell.AI Pro's new "AI Synonym Auto-generate" feature (see Pro changelog), which now writes its suggestions into the same Synonym manager table shown in Search & AI → Synonyms.
+
+= 1.4.1 =
+* Fixed incomplete admin-panel translations: several strings introduced in recent releases (Search & AI page, product-keyword meta box, setup wizard, settings) were missing from the Polish, German, French, Spanish and Italian language files and always rendered in English regardless of the selected admin panel language. All are now translated.
+* Sell.AI Pro's admin UI (tab labels, License/RAG/AI Enrichment screens) previously had no translation files at all and always rendered in English. It now reads its labels through the free plugin's language system, so it follows the same admin panel language setting.
+* Fixed a stale menu reference in the product-keyword meta box hint pointing at the old "AI / Embeddings" page name.
+
+= 1.4.0 =
+* Admin menu reorganized: "Data" renamed to "Analytics" (translated across all supported languages). System now only covers Diagnostics (plus a License tab when Pro is active). Search index, Synonyms, and Pro's Semantic Search (RAG) / AI Enrichment are consolidated into one new "Search & AI" page.
+
+= 1.3.2 =
+* Fixed the Synonym manager (System → Tools) — "Load synonym list" always returned an empty list and saving always failed, because the manual synonym storage class was referenced but never implemented. Implemented it, so admin-defined synonym pairs now save, load and power search as intended.
+* Added a "Sell.AI Search Keywords" meta box on the WooCommerce product edit screen to view and manually edit each product's search keywords (the same field used by keyword search/ranking and by Pro's AI Enrichment tool).
 
 = 1.3.1 =
 * Admin panel redesign: native WordPress-style look (nav-tab navigation, metabox-style cards, standard buttons) while keeping the Sell.AI brand accent. Rarely-used settings are now tucked into collapsible sections so the Settings page is less overwhelming at a glance. Fixed two pre-existing CSS bugs (dashboard stat colour, danger-button colour) and an invalid inline style on the Data removal card.

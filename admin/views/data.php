@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
 <div class="sa-topbar">
     <div class="sa-topbar-left">
         <img src="<?php echo esc_url( plugins_url( 'admin/images/sellia-icon.svg', SELLAI_PLUGIN_FILE ) ); ?>" alt="Sell.AI" class="sa-topbar-logo-img">
-        <div><h1><?php esc_html_e( 'Data', 'sell-ai-chatbot-for-woocommerce' ); ?></h1></div>
+        <div><h1><?php esc_html_e( 'Analytics', 'sell-ai-chatbot-for-woocommerce' ); ?></h1></div>
     </div>
     <div class="sa-topbar-right"></div>
 </div>

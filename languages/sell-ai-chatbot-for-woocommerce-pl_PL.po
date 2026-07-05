@@ -490,8 +490,8 @@ msgid "Dashboard"
 msgstr "Panel"
 
 
-msgid "Data"
-msgstr "Dane"
+msgid "Analytics"
+msgstr "Analityka"
 
 
 msgid "Data export"
@@ -2903,3 +2903,145 @@ msgstr "Klienci oceniają ten produkt na %s/5."
 
 msgid "Upgrade to Pro →"
 msgstr "Przejdź na Pro →"
+
+
+msgid "Search & AI"
+msgstr "Wyszukiwanie i AI"
+
+msgid "A/B Testing"
+msgstr "Testy A/B"
+
+msgid "AI Persona"
+msgstr "Persona AI"
+
+msgid "AI Synonym Auto-generate"
+msgstr "Automatyczne generowanie synonimów AI"
+
+msgid "Advanced positioning"
+msgstr "Zaawansowane pozycjonowanie"
+
+msgid "Affects backend logic: product count limits, CTA enforcement, and response tone."
+msgstr "Wpływa na logikę backendu: limity liczby produktów, wymuszanie CTA i ton odpowiedzi."
+
+msgid "Answers questions and helps customers find products"
+msgstr "Odpowiada na pytania i pomaga klientom znaleźć produkty"
+
+msgid "Comma-separated search keywords and synonyms for this product (e.g. colloquial names, common misspellings). Used by the chatbot search to match customer queries that don't use the exact product title."
+msgstr "Słowa kluczowe i synonimy wyszukiwania dla tego produktu, oddzielone przecinkami (np. nazwy potoczne, częste literówki). Używane przez wyszukiwarkę chatbota do dopasowania zapytań klientów, które nie zawierają dokładnej nazwy produktu."
+
+msgid "Content sources (FAQ, Privacy Policy, Terms)"
+msgstr "Źródła treści (FAQ, Polityka prywatności, Regulamin)"
+
+msgid "Currently active: keyword search only."
+msgstr "Obecnie aktywne: tylko wyszukiwanie po słowach kluczowych."
+
+msgid "Daily Digest Email"
+msgstr "Codzienne podsumowanie e-mail"
+
+msgid "Data removal (uninstall behaviour)"
+msgstr "Usuwanie danych (zachowanie przy odinstalowaniu)"
+
+msgid "Electrical"
+msgstr "Elektryczne"
+
+msgid "Enrich my catalog →"
+msgstr "Wzbogać mój katalog →"
+
+msgid "GPT-4o (recommended)"
+msgstr "GPT-4o (zalecany)"
+
+msgid "How much does shipping cost?"
+msgstr "Ile kosztuje dostawa?"
+
+msgid "Industry"
+msgstr "Branża"
+
+msgid "Keyword search only returns exact matches. Semantic Search understands intent: \"something warm for winter\" finds jackets, sweaters, fleeces — even if those words never appear in the query. Works on every conversation, no extra setup required."
+msgstr "Wyszukiwanie po słowach kluczowych zwraca tylko dokładne dopasowania. Wyszukiwanie semantyczne rozumie intencję: „coś ciepłego na zimę” znajdzie kurtki, swetry, polary — nawet jeśli te słowa nigdy nie pojawiają się w zapytaniu. Działa w każdej rozmowie, bez dodatkowej konfiguracji."
+
+msgid "Look"
+msgstr "Wygląd"
+
+msgid "Medical"
+msgstr "Medyczna"
+
+msgid "OpenAI embeddings understand intent, not just keywords"
+msgstr "Embeddingi OpenAI rozumieją intencję, nie tylko słowa kluczowe"
+
+msgid "Pro Analytics"
+msgstr "Analityka Pro"
+
+msgid "Pro auto-generates SEO keywords, long-tail search terms, and rich descriptions for your entire catalog — in minutes, no manual work."
+msgstr "Pro automatycznie generuje słowa kluczowe SEO, długie frazy wyszukiwania i rozbudowane opisy dla całego katalogu — w kilka minut, bez ręcznej pracy."
+
+msgid "Pro scans your catalog and suggests hundreds of synonym pairs automatically — regional names, slang, abbreviations — so customers always find what they're looking for."
+msgstr "Pro skanuje Twój katalog i automatycznie sugeruje setki par synonimów — nazwy regionalne, slang, skróty — dzięki czemu klienci zawsze znajdą to, czego szukają."
+
+msgid "Pro sends you a daily email with yesterday's conversations, new leads, and revenue — so you stay informed without logging in to WordPress every day."
+msgstr "Pro wysyła codzienny e-mail z podsumowaniem wczorajszych rozmów, nowych leadów i przychodów — dzięki czemu jesteś na bieżąco bez konieczności codziennego logowania do WordPressa."
+
+msgid "Save your full configuration as a JSON file and restore it on any site in one click — perfect for staging-to-production workflows or managing multiple stores."
+msgstr "Zapisz całą konfigurację jako plik JSON i przywróć ją na dowolnej stronie jednym kliknięciem — idealne do przenoszenia ze środowiska testowego na produkcyjne lub zarządzania wieloma sklepami."
+
+msgid "Search Index"
+msgstr "Indeks wyszukiwania"
+
+msgid "See conversion rates, top products by click-through, revenue attributed to the chatbot, and API cost over time — as charts."
+msgstr "Zobacz współczynniki konwersji, najlepsze produkty pod względem kliknięć, przychód przypisany chatbotowi i koszt API w czasie — w formie wykresów."
+
+msgid "See conversion rates, top products, revenue attribution, and API cost over time — as charts, updated daily."
+msgstr "Zobacz współczynniki konwersji, najlepsze produkty, atrybucję przychodu i koszt API w czasie — w formie wykresów, aktualizowanych codziennie."
+
+msgid "Sell.AI Search Keywords"
+msgstr "Słowa kluczowe wyszukiwania Sell.AI"
+
+msgid "Sell.AI requires PHP 8.0 or higher. Your server is running PHP "
+msgstr "Sell.AI wymaga PHP w wersji 8.0 lub wyższej. Twój serwer używa PHP "
+
+msgid "Semantic Search (RAG)"
+msgstr "Wyszukiwanie semantyczne (RAG)"
+
+msgid "Settings Export / Import"
+msgstr "Eksport / import ustawień"
+
+msgid "Test two different welcome messages or AI personalities against each other. Pro tracks which version gets more conversations, clicks, and conversions — and shows you the winner."
+msgstr "Przetestuj dwie różne wiadomości powitalne lub osobowości AI względem siebie. Pro śledzi, która wersja generuje więcej rozmów, kliknięć i konwersji — i pokazuje zwycięzcę."
+
+msgid "This field can also be filled automatically for all products via Sell.AI → Search & AI → AI Enrichment."
+msgstr "To pole można też wypełnić automatycznie dla wszystkich produktów przez Sell.AI → Wyszukiwanie i AI → AI Enrichment."
+
+msgid "Unlock analytics →"
+msgstr "Odblokuj analitykę →"
+
+msgid "Upgrade for semantic search →"
+msgstr "Ulepsz, aby uzyskać wyszukiwanie semantyczne →"
+
+msgid "We'll set up your AI sales chatbot in 5 steps."
+msgstr "Skonfigurujemy Twojego chatbota sprzedażowego AI w 5 krokach."
+
+msgid "What are your bestsellers?"
+msgstr "Jakie są wasze bestsellery?"
+
+msgid "What are your bestsellers?\nHow much does shipping cost?"
+msgstr "Jakie są wasze bestsellery?\nIle kosztuje dostawa?"
+
+msgid "What is the delivery time?|Shipping takes 1-3 days.\nHow to return a product?|You have 14 days to return."
+msgstr "Jaki jest czas dostawy?|Dostawa trwa 1-3 dni.\nJak zwrócić produkt?|Masz 14 dni na zwrot."
+
+msgid "What's your return policy?"
+msgstr "Jaka jest wasza polityka zwrotów?"
+
+msgid "WooCommerce AI Sales Assistant"
+msgstr "Asystent sprzedaży AI WooCommerce"
+
+msgid "WordPress default"
+msgstr "Domyślny WordPressa"
+
+msgid "e.g. pendrive, flash drive, usb stick"
+msgstr "np. pendrive, dysk flash, pamięć usb"
+
+msgid "msg"
+msgstr "wiad."
+
+msgid "requires WooCommerce to be active."
+msgstr "wymaga aktywnego WooCommerce."
