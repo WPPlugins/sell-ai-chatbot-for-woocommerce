@@ -167,6 +167,10 @@ class SellAI_Admin {
         foreach ( [ 'sellai-logs', 'sellai-leads', 'sellai-analytics', 'sellai-enrichment', 'sellai-diagnostics', 'sellai-search-maintenance' ] as $_slug ) {
             remove_submenu_page( 'sellai-dashboard', $_slug );
         }
+
+        // Extension point (F): Pro can register extra submenu pages (e.g. License).
+        // Passes the plugin's top-level menu slug. No listeners by default.
+        do_action( 'sellai_admin_menu', 'sellai-dashboard' );
     }
 
     public static function render_legacy_redirect() {
@@ -398,7 +402,10 @@ class SellAI_Admin {
         global $wpdb;
 
         $table_stats = [];
-        foreach ( [ 'sellai_chat_logs','sellai_conversions','sellai_leads','sellai_search_index','sellai_knowledge_base' ] as $tbl ) {
+        // Extension point (I): Pro can register extra managed tables (e.g. sellai_embeddings).
+        // No listeners by default = the current table list is used unchanged.
+        $managed_tables = apply_filters( 'sellai_managed_tables', [ 'sellai_chat_logs','sellai_conversions','sellai_leads','sellai_search_index','sellai_knowledge_base' ] );
+        foreach ( $managed_tables as $tbl ) {
             $full   = $wpdb->prefix . $tbl;
             $exists = (bool) $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $full ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             $table_stats[ $tbl ] = $exists ? [
@@ -443,7 +450,10 @@ class SellAI_Admin {
         global $wpdb;
 
         $table_stats = [];
-        foreach ( [ 'sellai_chat_logs', 'sellai_conversions', 'sellai_leads' ] as $tbl ) {
+        // Extension point (I): Pro can register extra managed tables (e.g. sellai_embeddings).
+        // No listeners by default = the current table list is used unchanged.
+        $managed_tables = apply_filters( 'sellai_managed_tables', [ 'sellai_chat_logs', 'sellai_conversions', 'sellai_leads' ] );
+        foreach ( $managed_tables as $tbl ) {
             $full = $wpdb->prefix . $tbl;
             $exists = $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $full ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             if ( $exists ) {

@@ -133,13 +133,10 @@ sellai_upgrade_banner(
                 <?php endif; ?>
             </a>
             <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-system&tab=tools' ) ); ?>" class="sa-nav-item">
-                <span class="sa-nav-icon"><span class="dashicons dashicons-superhero"></span></span><?php esc_html_e( 'Enrichment', 'sell-ai-chatbot-for-woocommerce' ); ?>
+                <span class="sa-nav-icon"><span class="dashicons dashicons-admin-tools"></span></span><?php esc_html_e( 'Tools', 'sell-ai-chatbot-for-woocommerce' ); ?>
             </a>
             <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-system&tab=diagnostics' ) ); ?>" class="sa-nav-item">
-                <span class="sa-nav-icon"><span class="dashicons dashicons-admin-tools"></span></span><?php esc_html_e( 'Diagnostics', 'sell-ai-chatbot-for-woocommerce' ); ?>
-            </a>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-system&tab=tools' ) ); ?>" class="sa-nav-item">
-                <span class="sa-nav-icon"><span class="dashicons dashicons-search"></span></span><?php esc_html_e( 'Maintenance', 'sell-ai-chatbot-for-woocommerce' ); ?>
+                <span class="sa-nav-icon"><span class="dashicons dashicons-info"></span></span><?php esc_html_e( 'Diagnostics', 'sell-ai-chatbot-for-woocommerce' ); ?>
             </a>
             <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-dashboard&run_wizard=1' ) ); ?>" class="sa-nav-item">
                 <span class="sa-nav-icon"><span class="dashicons dashicons-welcome-learn-more"></span></span><?php esc_html_e( 'Setup Wizard', 'sell-ai-chatbot-for-woocommerce' ); ?>

@@ -133,6 +133,13 @@ $nonce           = $diag['nonce']           ?? '';
             'sellai_conversions' => __( 'Conversions', 'sell-ai-chatbot-for-woocommerce' ),
             'sellai_leads'       => __( 'Leads', 'sell-ai-chatbot-for-woocommerce' ),
         ];
+        // Extension point (I): Pro can register extra managed tables (e.g. sellai_embeddings).
+        // No listeners by default = the current table list is displayed unchanged.
+        foreach ( apply_filters( 'sellai_managed_tables', array_keys( $table_defs ) ) as $__managed_table ) {
+            if ( ! isset( $table_defs[ $__managed_table ] ) ) {
+                $table_defs[ $__managed_table ] = $__managed_table;
+            }
+        }
         foreach ( $table_defs as $key => $label ) :
             $info  = $db_tables[ $key ] ?? [];
             $rows  = isset( $info['rows'] )  ? number_format( (int) $info['rows'] )  : '—';

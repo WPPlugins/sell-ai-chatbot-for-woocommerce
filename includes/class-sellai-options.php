@@ -50,7 +50,7 @@ class SellAI_Options {
     }
 
     public static function defaults(): array {
-        return [
+        $defaults = [
             'openai_api_key'        => '',
             'openai_model'          => 'gpt-4o',
             'max_tokens'            => 600,
@@ -120,6 +120,10 @@ class SellAI_Options {
             'lead_capture_delay'    => 3,
             'lead_notify_admin'     => 1,
         ];
+
+        // Extension point (E1): Pro can merge extra option defaults.
+        // No listeners by default = defaults array returned unchanged.
+        return apply_filters( 'sellai_default_options', $defaults );
     }
 
     /**
@@ -301,7 +305,9 @@ class SellAI_Options {
                 break;
         }
 
-        return $out;
+        // Extension point (E2): Pro can whitelist/sanitize its own keys on the
+        // already-sanitized output. No listeners by default = $out unchanged.
+        return apply_filters( 'sellai_sanitize_settings', $out, $tab, $in );
     }
 
     /** Legacy full sanitize — kept for compatibility if needed */

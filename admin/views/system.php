@@ -242,6 +242,13 @@ $badge = function( $ok, $yes, $no ) use ( &$sellai_badge_kses ) {
             'sellai_search_index' => __( 'Search index', 'sell-ai-chatbot-for-woocommerce' ),
             'sellai_knowledge_base'=> __( 'Knowledge base', 'sell-ai-chatbot-for-woocommerce' ),
         ];
+        // Extension point (I): Pro can register extra managed tables (e.g. sellai_embeddings).
+        // No listeners by default = the current table list is displayed unchanged.
+        foreach ( apply_filters( 'sellai_managed_tables', array_keys( $tbl_labels ) ) as $__managed_table ) {
+            if ( ! isset( $tbl_labels[ $__managed_table ] ) ) {
+                $tbl_labels[ $__managed_table ] = $__managed_table;
+            }
+        }
         foreach ( $tbl_labels as $key => $label ) :
             $info   = $diag['tables'][ $key ] ?? [];
             $exists = $info['exists'] ?? false;

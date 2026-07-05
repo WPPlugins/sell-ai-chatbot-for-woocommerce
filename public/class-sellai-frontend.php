@@ -11,6 +11,9 @@ class SellAI_Frontend {
 
     /* ── Assets ─────────────────────────────────────────────────────── */
     public static function enqueue() {
+        // Extension point (D): Pro can block all front-end rendering when unlicensed.
+        // Default true = unchanged behaviour with no Pro plugin present.
+        if ( ! apply_filters( 'sellai_frontend_enabled', true ) ) return;
         if ( is_admin() ) return;
         if ( ! SellAI_Options::get( 'global_enabled', 1 ) ) return;
 
@@ -49,7 +52,7 @@ class SellAI_Frontend {
             }
         }
 
-        wp_localize_script( 'sellai-chat', 'SellAI', [
+        $config = [
             'ajaxurl'          => admin_url( 'admin-ajax.php' ),
             'nonce'            => wp_create_nonce( 'sellai_nonce' ),
             'product_id'       => $product_id,
@@ -68,7 +71,12 @@ class SellAI_Frontend {
             'lead_capture_delay'   => (int) SellAI_Options::get( 'lead_capture_delay', 3 ),
             'currency_symbol'  => html_entity_decode( get_woocommerce_currency_symbol() ),
             'i18n'             => SellAI_I18n::get_all(),
-        ] );
+        ];
+
+        // Extension point (C): Pro can add keys (e.g. 'triggers') to the widget JS config.
+        $config = apply_filters( 'sellai_frontend_config', $config );
+
+        wp_localize_script( 'sellai-chat', 'SellAI', $config );
 
         // Recommendations widget add-to-cart handler — extracted from shortcode output.
         wp_add_inline_script( 'sellai-chat', "jQuery(function(\$){
@@ -95,6 +103,8 @@ class SellAI_Frontend {
      * Width/height stored as plain integers → appended 'px' here.
      */
     public static function inject_css_vars() {
+        // Extension point (D): Pro can block all front-end rendering when unlicensed.
+        if ( ! apply_filters( 'sellai_frontend_enabled', true ) ) return;
         if ( ! SellAI_Options::get( 'global_enabled', 1 ) ) return;
 
         $color    = SellAI_Options::get( 'primary_color', '#7c3aed' );
@@ -185,6 +195,8 @@ class SellAI_Frontend {
 
     /** Renders floating toggle + chat popup into wp_footer */
     public static function inject_widget() {
+        // Extension point (D): Pro can block all front-end rendering when unlicensed.
+        if ( ! apply_filters( 'sellai_frontend_enabled', true ) ) return;
         if ( is_admin() ) return;
         if ( ! SellAI_Options::get( 'global_enabled', 1 ) ) return;
         if ( self::is_hidden_page() ) return;

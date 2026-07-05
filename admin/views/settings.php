@@ -113,8 +113,9 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
     </div>
 </div>
 
-<div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'Shortcodes', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
+<details class="sa-card">
+    <summary><?php esc_html_e( 'Shortcodes', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
+    <div class="sa-details-body">
     <table class="form-table">
         <tr>
             <th><?php esc_html_e( 'Embedded chat', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
@@ -127,7 +128,8 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
                 <p class="description"><?php esc_html_e( 'Full page dedicated to chat.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></td>
         </tr>
     </table>
-</div>
+    </div>
+</details>
 
 <?php /* ══════════════════════════════ TAB: DESIGN ══ */ elseif ( $tab === 'design' ) : ?>
 
@@ -217,6 +219,13 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
                 </select>
             </td>
         </tr>
+    </table>
+</div>
+
+<details class="sa-card">
+    <summary><?php esc_html_e( 'Advanced positioning', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
+    <div class="sa-details-body">
+    <table class="form-table">
         <tr>
             <th><?php esc_html_e( 'Button offset', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
             <td>
@@ -257,7 +266,8 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             </td>
         </tr>
     </table>
-</div>
+    </div>
+</details>
 
 <div class="sa-card">
     <div class="sa-card-title"><?php esc_html_e( 'Behaviour', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
@@ -322,8 +332,9 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
     </table>
 </div>
 
-<div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'Quick actions', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
+<details class="sa-card">
+    <summary><?php esc_html_e( 'Quick actions', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
+    <div class="sa-details-body">
     <table class="form-table">
         <tr>
             <th><?php esc_html_e( 'Enable', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
@@ -344,7 +355,8 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
         </tr>
         <?php endfor; ?>
     </table>
-</div>
+    </div>
+</details>
 
 </div><!-- col left -->
 
@@ -515,8 +527,9 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
     </table>
 </div>
 
-<div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'Rate limiting (anti-bot)', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
+<details class="sa-card">
+    <summary><?php esc_html_e( 'Rate limiting (anti-bot)', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
+    <div class="sa-details-body">
     <table class="form-table">
         <tr>
             <th><label><?php esc_html_e( 'Per session', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
@@ -549,7 +562,8 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             </td>
         </tr>
     </table>
-</div>
+    </div>
+</details>
 
 <div class="sa-card">
     <div class="sa-card-title"><?php esc_html_e( 'Logs & Data', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
@@ -572,8 +586,9 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
     </table>
 </div>
 
-<div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'Product filtering', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
+<details class="sa-card">
+    <summary><?php esc_html_e( 'Product filtering', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
+    <div class="sa-details-body">
     <table class="form-table">
         <tr>
             <th><label><?php esc_html_e( 'Blacklist (exclude)', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
@@ -591,10 +606,13 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
                           placeholder="<?php esc_attr_e( 'Page IDs, separated by commas', 'sell-ai-chatbot-for-woocommerce' ); ?>"><?php echo esc_textarea($opts['hide_on_pages']??''); ?></textarea></td>
         </tr>
     </table>
-</div>
+    </div>
+</details>
 
-<div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'FAQ page', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
+<details class="sa-card">
+    <summary><?php esc_html_e( 'Content sources (FAQ, Privacy Policy, Terms)', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
+    <div class="sa-details-body">
+    <p style="font-weight:600;margin:0 0 8px;font-size:13px;"><?php esc_html_e( 'FAQ page', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
     <table class="form-table">
         <tr>
             <th><label for="sellai_faq_url"><?php esc_html_e( 'FAQ page URL', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
@@ -626,10 +644,8 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             </td>
         </tr>
     </table>
-</div>
 
-<div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'Privacy Policy &amp; Terms', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
+    <p style="font-weight:600;margin:20px 0 8px;font-size:13px;"><?php esc_html_e( 'Privacy Policy &amp; Terms', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
     <table class="form-table">
         <tr>
             <th><label for="sellai_privacy_url"><?php esc_html_e( 'Privacy policy URL', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
@@ -694,10 +710,8 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             </td>
         </tr>
     </table>
-</div>
 
-<div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'FAQ auto-replies', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
+    <p style="font-weight:600;margin:20px 0 8px;font-size:13px;"><?php esc_html_e( 'FAQ auto-replies', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
     <table class="form-table">
         <tr>
             <th><label><?php esc_html_e( 'Question|Answer pairs', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
@@ -706,7 +720,8 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
                 <p class="description"><?php /* translators: %s: format example code */ printf( esc_html__( 'Format: %s — one pair per line. Answered without calling the OpenAI API.', 'sell-ai-chatbot-for-woocommerce' ), '<code>question|answer</code>' ); ?></p></td>
         </tr>
     </table>
-</div>
+    </div>
+</details>
 
 <div class="sa-card">
     <div class="sa-card-title"><?php esc_html_e( 'Lead Capture', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
@@ -760,8 +775,9 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
     __( 'Save your full configuration as a JSON file and restore it on any site in one click — perfect for staging-to-production workflows or managing multiple stores.', 'sell-ai-chatbot-for-woocommerce' )
 ); ?>
 
-<div class="sa-card" style="border-color:var(--sa-red)20;">
-    <div class="sa-card-title" style="color:var(--sa-red);"><?php esc_html_e( 'Data removal', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
+<details class="sa-card" style="border-color:#facfcd;">
+    <summary style="color:#b32d2e;">⚠ <?php esc_html_e( 'Data removal (uninstall behaviour)', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
+    <div class="sa-details-body">
     <table class="form-table">
         <tr>
             <th><?php esc_html_e( 'On uninstall', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
@@ -769,16 +785,27 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
                 <label><input type="checkbox" name="sellai_settings[delete_data_on_uninstall]" value="1"
                     <?php checked($opts['delete_data_on_uninstall']??0,1); ?> />
                     <strong><?php esc_html_e( 'Delete all data when plugin is removed', 'sell-ai-chatbot-for-woocommerce' ); ?></strong></label>
-                <p class="description" style="color:var(--sa-red);">
+                <p class="description" style="color:#b32d2e;">
                     ⚠️ <?php esc_html_e( 'Permanently deletes all tables, settings and logs. Cannot be undone.', 'sell-ai-chatbot-for-woocommerce' ); ?>
                 </p>
             </td>
         </tr>
     </table>
-</div>
-
+    </div>
+</details>
 
 <?php endif; ?>
+
+<?php
+/**
+ * Extension point (G): Pro can render extra settings cards for the active tab.
+ * No listeners by default = nothing rendered, form output unchanged.
+ * Fired before the Save bar (regardless of which tab is active, same as
+ * before) so Pro's cards (e.g. Smart Triggers on the Advanced tab) group
+ * with their sibling cards instead of appearing detached below Save.
+ */
+do_action( 'sellai_settings_after_tab', $tab ?? '', $opts ?? array() );
+?>
 
 <!-- Save bar -->
 <div style="position:sticky;bottom:0;background:var(--sa-bg);padding:12px 0;border-top:1px solid var(--sa-border-soft);margin-top:8px;display:flex;align-items:center;gap:10px;">

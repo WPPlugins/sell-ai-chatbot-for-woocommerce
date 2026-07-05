@@ -3,7 +3,7 @@
  * Plugin Name:       Sell.AI Chatbot for WooCommerce
  * Plugin URI:        https://trysellai.com
  * Description:       AI-powered sales chatbot for WooCommerce. Helps customers find products, answers questions and boosts conversions. Powered by OpenAI GPT-4o.
- * Version:           1.2.3
+ * Version:           1.3.1
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            creatywniwsieci.pl
@@ -20,7 +20,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'SELLAI_VERSION',     '1.2.3' );
+define( 'SELLAI_VERSION',     '1.3.1' );
 define( 'SELLAI_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'SELLAI_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'SELLAI_PLUGIN_FILE', __FILE__ );
@@ -65,6 +65,9 @@ function sellai_can_manage(): bool {
  * @param string $cta         Optional CTA link text (defaults to "Upgrade to Pro →").
  */
 function sellai_upgrade_banner( string $feature, string $description, string $stat = '', string $cta = '' ): void {
+    // Extension point (H): single seam that lets Pro hide ALL upgrade banners.
+    // Default true = every banner renders exactly as before.
+    if ( ! apply_filters( 'sellai_show_upgrade_banners', true ) ) return;
     $cta = $cta ?: __( 'Upgrade to Pro →', 'sell-ai-chatbot-for-woocommerce' );
     ?>
     <div class="sellai-upgrade-banner">
@@ -149,6 +152,12 @@ add_action( 'plugins_loaded', function () {
     require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-admin.php';
     require_once SELLAI_PLUGIN_DIR . 'public/class-sellai-frontend.php';
 
+    // Pro-bridge: extension seams for a future Pro add-on. Loaded at plugins_loaded
+    // priority 10 so Free's core classes are available before Pro loads (priority 20).
+    require_once SELLAI_PLUGIN_DIR . 'includes/pro-bridge/class-sellai-pro-detector.php';
+    require_once SELLAI_PLUGIN_DIR . 'includes/pro-bridge/class-sellai-feature-gate.php';
+    require_once SELLAI_PLUGIN_DIR . 'includes/pro-bridge/class-sellai-hook-extension-points.php';
+
     // Search engine classes — lazy loaded on AJAX only (saves ~200KB RAM on regular page loads)
     $search_classes = [
         'includes/class-sellai-query-normalizer.php',   // Query normalization
@@ -216,6 +225,9 @@ add_action( 'plugins_loaded', function () {
     SellAI_Conversion::init();
     SellAI_Leads::init();
     SellAI_Conversations::init();
+
+    // Register the plugin's public extension points (documentation / future registration).
+    SellAI_Hook_Extension_Points::init();
 
     // Search log — behavior learning system
     if ( class_exists( 'SellAI_Search_Log' ) ) {

@@ -53,6 +53,11 @@ class SellAI_Synonym_Engine {
             }
         }
 
+        // Extension point (K): Pro can merge an AI-built synonym map. Sources are
+        // combined above; this runs before the final dedup/limit below.
+        // No listeners by default = $expanded returned unchanged.
+        $expanded = apply_filters( 'sellai_expand_synonyms', $expanded, $all_keywords );
+
         // Deduplicate, lowercase, remove short
         $expanded = array_map( 'mb_strtolower', $expanded );
         $expanded = array_filter( $expanded, fn( $w ) => mb_strlen( $w ) >= 2 );

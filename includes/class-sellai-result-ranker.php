@@ -164,7 +164,9 @@ class SellAI_Result_Ranker {
         $scored = [];
         foreach ( $by_product as $pid => $candidate ) {
             $score = self::compute_score( $pid, $query_data, $candidate, $search_sets );
-            $score = apply_filters( 'sellai_relevance_score', $score, $pid, $query_data );
+            // Extension point (B): candidate array added as trailing arg so a future
+            // Pro scorer can inspect the full candidate. Existing listeners ignore it.
+            $score = apply_filters( 'sellai_relevance_score', $score, $pid, $query_data, $candidate );
 
             $scored[] = [ 'product_id' => $pid, 'score' => $score ];
         }

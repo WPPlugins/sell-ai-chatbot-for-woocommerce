@@ -1031,6 +1031,10 @@ TPL,
                     'understanding'       => $analysis['understanding'] ?? [],
                 ];
 
+                // Extension point (A): a future Pro RAG can inject/annotate candidates
+                // immediately before ranking. No listeners by default = unchanged.
+                $candidates = apply_filters( 'sellai_search_candidates', $candidates, $user_query, $analysis );
+
                 $ranked = SellAI_Result_Ranker::rank( $candidates, $query_data, $search_limit );
 
                 if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
