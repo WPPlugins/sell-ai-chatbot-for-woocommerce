@@ -159,7 +159,7 @@
             $.post(SellAI_Admin.ajaxurl, { action: 'sellai_test_api', nonce: SellAI_Admin.nonce, api_key: k })
                 .done(function (r) {
                     if (r.success) apiMsg('ok', SellAI_Admin.i18n.connected_ok);
-                    else apiMsg('err', '✗ ' + (r.data || SellAI_Admin.i18n.invalid_key));
+                    else apiMsg('err', '✗ ' + (r.data && r.data.message ? r.data.message : SellAI_Admin.i18n.invalid_key));
                 })
                 .fail(function () { apiMsg('err', SellAI_Admin.i18n.connection_error); })
                 .always(function () { $b.prop('disabled', false).text(SellAI_Admin.i18n.test_btn); });

@@ -158,6 +158,16 @@ class SellAI_OpenAI {
         return [ 'content' => '', 'tokens' => 0, 'error' => $last_error ];
     }
 
+    /**
+     * Whether a model is a GPT-5 / o-series "reasoning" model, which the Chat
+     * Completions API treats differently from GPT-4-era models (no max_tokens,
+     * no custom temperature).
+     */
+    private static function is_reasoning_model( string $model ): bool {
+        return str_starts_with( $model, 'gpt-5' )
+            || (bool) preg_match( '/^o[0-9]/', $model );
+    }
+
     private static function build_payload( array $messages, string $system, bool $stream ): array {
         $model       = SellAI_Options::get( 'openai_model', 'gpt-5' );
         $max_tokens  = (int) SellAI_Options::get( 'max_tokens', 600 );
@@ -217,11 +227,21 @@ class SellAI_OpenAI {
         }
 
         $payload = [
-            'model'       => $model,
-            'messages'    => $payload_messages,
-            'max_tokens'  => $max_tokens,
-            'temperature' => $temperature,
+            'model'    => $model,
+            'messages' => $payload_messages,
         ];
+        // GPT-5 / o-series ("reasoning") models use the Chat Completions API
+        // differently: max_completion_tokens instead of max_tokens, they only
+        // accept the default temperature, and take a reasoning_effort hint. For
+        // a shopping chatbot we want minimal reasoning (fast, cheap, and it
+        // keeps reasoning tokens from eating the answer budget).
+        if ( self::is_reasoning_model( $model ) ) {
+            $payload['max_completion_tokens'] = $max_tokens;
+            $payload['reasoning_effort']      = 'minimal';
+        } else {
+            $payload['max_tokens']  = $max_tokens;
+            $payload['temperature'] = $temperature;
+        }
         if ( $stream ) {
             $payload['stream']         = true;
             $payload['stream_options'] = [ 'include_usage' => true ]; // accurate token count
@@ -242,12 +262,18 @@ class SellAI_OpenAI {
         $api_key = SellAI_Options::get( 'openai_api_key' );
         if ( empty( $api_key ) ) return '';
 
-        $body = wp_json_encode( [
-            'model'       => $model,
-            'messages'    => [ [ 'role' => 'user', 'content' => $prompt ] ],
-            'max_tokens'  => $max_tokens,
-            'temperature' => 0.1,
-        ] );
+        $params = [
+            'model'    => $model,
+            'messages' => [ [ 'role' => 'user', 'content' => $prompt ] ],
+        ];
+        if ( self::is_reasoning_model( $model ) ) {
+            $params['max_completion_tokens'] = $max_tokens;
+            $params['reasoning_effort']      = 'minimal';
+        } else {
+            $params['max_tokens']  = $max_tokens;
+            $params['temperature'] = 0.1;
+        }
+        $body = wp_json_encode( $params );
 
         $response = wp_remote_post( self::API_ENDPOINT, [
             'timeout' => 20,

@@ -4,7 +4,7 @@ Tags: woocommerce, chatbot, ai, openai, product search
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.4
+Stable tag: 1.4.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -182,6 +182,10 @@ No other external services are used by this plugin.
 6. System panel — search index management, synonyms, and diagnostics
 
 == Changelog ==
+
+= 1.4.5 =
+* Fixed: the chatbot and the "Test API connection" check failed with GPT-5 models (which are now the default), showing errors such as "✗ Error: [object Object]" when saving the API key. GPT-5 / o-series models use the Chat Completions API differently — they require `max_completion_tokens` instead of `max_tokens` and do not accept a custom temperature — so every request was rejected with an HTTP 400. Requests are now built correctly for these models (with minimal reasoning effort for fast, low-cost replies), while GPT-4-era models keep working as before.
+* Fixed: API-error messages returned by the server are now displayed in full on the Settings and Setup Wizard screens instead of the placeholder "[object Object]".
 
 = 1.4.4 =
 * Updated the AI model options to OpenAI's current GPT-5 family. New default is GPT-5, with GPT-5 Mini as the fast/economical option; the old GPT-4o / GPT-4 Turbo / GPT-3.5 choices were retired from the pickers. Existing configurations keep working. Refreshed the API cost estimates to GPT-5 pricing.

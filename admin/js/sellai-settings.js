@@ -41,7 +41,7 @@ jQuery(function($){
         $('#sellai-test-result').text(SellAI_Admin.i18n.testing).css('color','var(--sa-text-3)');
         $.post(SellAI_Admin.ajaxurl,{action:'sellai_test_api',nonce:SellAI_Admin.nonce,api_key:key},function(r){
             if(r.success){ $('#sellai-test-result').text('✓ ' + SellAI_Admin.i18n.test_ok).css('color','var(--sa-green)'); }
-            else { $('#sellai-test-result').text('✗ ' + SellAI_Admin.i18n.error_label + ' ' + (r.data||SellAI_Admin.i18n.invalid_key)).css('color','var(--sa-red)'); }
+            else { $('#sellai-test-result').text('✗ ' + SellAI_Admin.i18n.error_label + ' ' + (r.data && r.data.message ? r.data.message : SellAI_Admin.i18n.invalid_key)).css('color','var(--sa-red)'); }
         }).fail(function(){ $('#sellai-test-result').text('✗ ' + SellAI_Admin.i18n.connection_error).css('color','var(--sa-red)'); })
           .always(function(){ $b.prop('disabled',false).text(SellAI_Admin.i18n.test_btn); });
     });
