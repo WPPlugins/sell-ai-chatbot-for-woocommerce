@@ -174,7 +174,7 @@ class SellAI_Conversations {
                 'Content-Type'  => 'application/json',
             ],
             'body' => wp_json_encode( [
-                'model'      => 'gpt-4o-mini',
+                'model'      => 'gpt-5-mini',
                 'max_tokens' => 120,
                 'messages'   => [
                     [ 'role' => 'user', 'content' => $prompt ],

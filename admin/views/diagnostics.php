@@ -40,7 +40,7 @@ $wc_version      = $diag['wc_version']      ?? '';
 $api_key_set     = ! empty( $diag['api_key_set'] );
 $chatbot_enabled = ! empty( $diag['chatbot_enabled'] );
 $logging_enabled = ! empty( $diag['logging_enabled'] );
-$model_name      = $diag['model_name']      ?? 'gpt-4o';
+$model_name      = $diag['model_name']      ?? 'gpt-5';
 $log_retention   = $diag['log_retention']    ?? '30';
 
 $db_tables       = $diag['db_tables']       ?? [];

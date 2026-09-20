@@ -159,13 +159,13 @@ class SellAI_OpenAI {
     }
 
     private static function build_payload( array $messages, string $system, bool $stream ): array {
-        $model       = SellAI_Options::get( 'openai_model', 'gpt-4o' );
+        $model       = SellAI_Options::get( 'openai_model', 'gpt-5' );
         $max_tokens  = (int) SellAI_Options::get( 'max_tokens', 600 );
         $temperature = (float) SellAI_Options::get( 'temperature', 0.7 );
 
         // ── Context window management ──────────────────────────────────────────
         // System prompt can be 8000+ chars. Dynamically trim history to stay
-        // within a safe token budget (GPT-4o: 128k tokens = ~384k chars).
+        // within a safe token budget (GPT-5: 128k+ context).
         // Reserve 80k chars for system prompt + response, leaving 304k for history.
         $system_chars        = mb_strlen( $system );
         $history_chars_limit = max( 20000, 304000 - $system_chars );
@@ -234,11 +234,11 @@ class SellAI_OpenAI {
      * Uses the explicitly provided model/max_tokens rather than plugin settings.
      *
      * @param  string $prompt     The user prompt.
-     * @param  string $model      Model ID (default: gpt-4o-mini).
+     * @param  string $model      Model ID (default: gpt-5-mini).
      * @param  int    $max_tokens Max response tokens.
      * @return string Response content, or '' on error.
      */
-    public static function chat_simple( string $prompt, string $model = 'gpt-4o-mini', int $max_tokens = 150 ): string {
+    public static function chat_simple( string $prompt, string $model = 'gpt-5-mini', int $max_tokens = 150 ): string {
         $api_key = SellAI_Options::get( 'openai_api_key' );
         if ( empty( $api_key ) ) return '';
 

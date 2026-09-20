@@ -1150,7 +1150,7 @@ class SellAI_Ajax {
             wp_send_json_error( [ 'message' => $test->get_error_message() ] );
         }
 
-        wp_send_json_success( [ 'message' => 'Connection successful! GPT-4o is ready.' ] );
+        wp_send_json_success( [ 'message' => 'Connection successful! The API key works.' ] );
     }
 
     public static function handle_preview_prompt() {

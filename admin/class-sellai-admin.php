@@ -426,7 +426,7 @@ class SellAI_Admin {
             'plugin_version'  => SELLAI_VERSION,
             'api_key_set'     => ! empty( SellAI_Options::get( 'openai_api_key' ) ),
             'chatbot_enabled' => (bool) SellAI_Options::get( 'global_enabled', 1 ),
-            'model'           => SellAI_Options::get( 'openai_model', 'gpt-4o' ),
+            'model'           => SellAI_Options::get( 'openai_model', 'gpt-5' ),
             'tables'          => $table_stats,
             'cron_cleanup'    => wp_next_scheduled( 'sellai_cleanup_old_logs' ),
             'memory_limit'    => WP_MEMORY_LIMIT,
@@ -498,7 +498,7 @@ class SellAI_Admin {
             'api_key_set'    => ! empty( SellAI_Options::get( 'openai_api_key' ) ),
             'chatbot_enabled'=> (bool) SellAI_Options::get( 'global_enabled', 1 ),
             'logging_enabled'=> (bool) SellAI_Options::get( 'enable_logging', 1 ),
-            'model'          => SellAI_Options::get( 'openai_model', 'gpt-4o' ),
+            'model'          => SellAI_Options::get( 'openai_model', 'gpt-5' ),
             'log_retention'  => (int) SellAI_Options::get( 'log_retention_days', 30 ),
             'tables'         => $table_stats,
             'cron_cleanup'   => $cleanup_next ? date_i18n( 'Y-m-d H:i', $cleanup_next ) : null,
@@ -507,7 +507,7 @@ class SellAI_Admin {
             'upload_max'        => size_format( wp_max_upload_size() ),
             // Keys expected by diagnostics.php view
             'nonce'             => wp_create_nonce( 'sellai_admin_nonce' ),
-            'model_name'        => SellAI_Options::get( 'openai_model', 'gpt-4o' ),
+            'model_name'        => SellAI_Options::get( 'openai_model', 'gpt-5' ),
             'db_tables'         => array_map( function( $t ) {
                 return [ 'exists' => $t['exists'], 'rows' => $t['rows'], 'size' => $t['size_mb'] . ' MB' ];
             }, $table_stats ),

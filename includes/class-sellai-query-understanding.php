@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  *
  * PROCESSING:
  *   Layer 1 — Rule-based (always, ~0ms): covers ~70% of real queries
- *   Layer 2 — AI extraction (optional, ~300ms): GPT-4o-mini fallback
+ *   Layer 2 — AI extraction (optional, ~300ms): GPT-5-mini fallback
  *             Only triggers when: query > 4 tokens AND confidence < 0.4
  *             AND store has OpenAI API key configured
  *
@@ -236,7 +236,7 @@ Return ONLY a JSON object with these optional fields (omit fields you are not co
             addslashes( mb_substr( $query, 0, 200 ) )
         );
 
-        $response = SellAI_OpenAI::chat_simple( $prompt, 'gpt-4o-mini', 200 );
+        $response = SellAI_OpenAI::chat_simple( $prompt, 'gpt-5-mini', 200 );
         if ( ! $response ) return null;
 
         // Extract JSON

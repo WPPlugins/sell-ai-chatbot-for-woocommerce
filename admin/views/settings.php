@@ -63,8 +63,8 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
             <td>
                 <select id="sellai_model" name="sellai_settings[openai_model]">
                     <?php foreach ( [
-                        'gpt-4o'      => __( 'GPT-4o (recommended)', 'sell-ai-chatbot-for-woocommerce' ),
-                        'gpt-4o-mini' => __( 'GPT-4o Mini — fast and cheap', 'sell-ai-chatbot-for-woocommerce' ),
+                        'gpt-5'       => __( 'GPT-5 (recommended)', 'sell-ai-chatbot-for-woocommerce' ),
+                        'gpt-5-mini'  => __( 'GPT-5 Mini — fast and cheap', 'sell-ai-chatbot-for-woocommerce' ),
                     ] as $v => $l ) : ?>
                     <option value="<?php echo esc_attr($v); ?>" <?php selected($opts['openai_model'],$v); ?>><?php echo esc_html($l); ?></option>
                     <?php endforeach; ?>

@@ -52,7 +52,7 @@ class SellAI_Options {
     public static function defaults(): array {
         $defaults = [
             'openai_api_key'        => '',
-            'openai_model'          => 'gpt-4o',
+            'openai_model'          => 'gpt-5',
             'max_tokens'            => 600,
             'temperature'           => 0.7,
             'chat_title'            => 'AI Shopping Assistant',
@@ -138,8 +138,8 @@ class SellAI_Options {
 
             case 'general':
                 $out['openai_api_key']  = sanitize_text_field( $in['openai_api_key'] ?? '' );
-                $out['openai_model']    = in_array( $in['openai_model'] ?? '', [ 'gpt-5', 'gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'o3', 'o3-mini', 'o4-mini' ], true )
-                                          ? $in['openai_model'] : 'gpt-4o';
+                $out['openai_model']    = in_array( $in['openai_model'] ?? '', [ 'gpt-5', 'gpt-5-mini', 'gpt-4o', 'gpt-4o-mini' ], true )
+                                          ? $in['openai_model'] : 'gpt-5';
                 $out['max_tokens']      = (int) max( 100, min( 4000, $in['max_tokens']   ?? 600 ) );
                 $out['temperature']     = (float) max( 0,  min( 1,   $in['temperature']  ?? 0.7 ) );
                 break;
@@ -219,8 +219,8 @@ class SellAI_Options {
             /* ── New consolidated tabs ── */
             case 'api':
                 $out['openai_api_key'] = sanitize_text_field( $in['openai_api_key'] ?? '' );
-                $out['openai_model']   = in_array( $in['openai_model'] ?? '', [ 'gpt-5', 'gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'o3', 'o3-mini', 'o4-mini' ], true )
-                                         ? $in['openai_model'] : 'gpt-4o';
+                $out['openai_model']   = in_array( $in['openai_model'] ?? '', [ 'gpt-5', 'gpt-5-mini', 'gpt-4o', 'gpt-4o-mini' ], true )
+                                         ? $in['openai_model'] : 'gpt-5';
                 $out['max_tokens']     = (int) max( 100, min( 4000, $in['max_tokens']  ?? 600 ) );
                 $out['temperature']    = (float) max( 0,  min( 1,   $in['temperature'] ?? 0.7 ) );
                 $out['global_enabled'] = ! empty( $in['global_enabled'] ) ? 1 : 0;

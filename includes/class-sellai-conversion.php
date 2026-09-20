@@ -219,17 +219,20 @@ class SellAI_Conversion {
         ) );
 
         // API cost estimate — per-model pricing (input ~0.35x tokens, output ~0.65x of total logged)
-        // GPT-4o: $2.50/1M input, $10.00/1M output
-        // GPT-4o-mini: $0.15/1M input, $0.60/1M output
+        // GPT-5: $1.25/1M input, $10.00/1M output
+        // GPT-5-mini: $0.25/1M input, $2.00/1M output
         // We log only output tokens; estimate input as ~50% of output for system prompts
-        $model = SellAI_Options::get( 'openai_model', 'gpt-4o' );
+        $model = SellAI_Options::get( 'openai_model', 'gpt-5' );
+        // USD per 1M tokens (input / output).
         $pricing = [
+            'gpt-5'        => [ 'in' => 1.25,  'out' => 10.00 ],
+            'gpt-5-mini'   => [ 'in' => 0.25,  'out' => 2.00  ],
             'gpt-4o'       => [ 'in' => 2.50,  'out' => 10.00 ],
             'gpt-4o-mini'  => [ 'in' => 0.15,  'out' => 0.60  ],
             'gpt-4-turbo'  => [ 'in' => 10.00, 'out' => 30.00 ],
             'gpt-4'        => [ 'in' => 30.00, 'out' => 60.00 ],
         ];
-        $rates       = $pricing[ $model ] ?? $pricing['gpt-4o'];
+        $rates       = $pricing[ $model ] ?? $pricing['gpt-5'];
         $out_tokens  = $total_tokens;
         $in_tokens   = (int) ( $total_tokens * 0.5 ); // estimated
         $est_api_cost = round(

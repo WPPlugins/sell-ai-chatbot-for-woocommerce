@@ -4,7 +4,7 @@ Tags: woocommerce, chatbot, ai, openai, product search
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.3
+Stable tag: 1.4.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,7 @@ AI-powered sales chatbot for WooCommerce. Helps customers find products, capture
 **AI Chat Widget**
 
 * Streaming responses (SSE) — answers appear word by word, just like ChatGPT
-* Works with any OpenAI model you configure: gpt-4o-mini, gpt-4o, and others
+* Works with any OpenAI model you configure: gpt-5, gpt-5-mini, and others
 * Customers use their own natural language — any language, no setup required
 * Conversation history for logged-in users across sessions
 * 3 configurable quick-action buttons (e.g. "Show me your bestsellers")
@@ -182,6 +182,9 @@ No other external services are used by this plugin.
 6. System panel — search index management, synonyms, and diagnostics
 
 == Changelog ==
+
+= 1.4.4 =
+* Updated the AI model options to OpenAI's current GPT-5 family. New default is GPT-5, with GPT-5 Mini as the fast/economical option; the old GPT-4o / GPT-4 Turbo / GPT-3.5 choices were retired from the pickers. Existing configurations keep working. Refreshed the API cost estimates to GPT-5 pricing.
 
 = 1.4.3 =
 * Compatibility: tested with WordPress 7.1.

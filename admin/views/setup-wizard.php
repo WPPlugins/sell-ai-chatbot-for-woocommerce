@@ -218,12 +218,10 @@ $industry_presets = [
                 <label class="sa-wiz-label"><?php esc_html_e( 'Model', 'sell-ai-chatbot-for-woocommerce' ); ?></label>
                 <select id="wizard_model" class="sa-wiz-select">
                     <?php foreach ( [
-                        'gpt-4o-mini'   => __( 'GPT-4o Mini — fast, economical (recommended)', 'sell-ai-chatbot-for-woocommerce' ),
-                        'gpt-4o'        => __( 'GPT-4o — best quality', 'sell-ai-chatbot-for-woocommerce' ),
-                        'gpt-4-turbo'   => 'GPT-4 Turbo',
-                        'gpt-3.5-turbo' => __( 'GPT-3.5 Turbo — cheapest', 'sell-ai-chatbot-for-woocommerce' ),
+                        'gpt-5'         => __( 'GPT-5 — best quality (recommended)', 'sell-ai-chatbot-for-woocommerce' ),
+                        'gpt-5-mini'    => __( 'GPT-5 Mini — fast and economical', 'sell-ai-chatbot-for-woocommerce' ),
                     ] as $val => $name ) : ?>
-                    <option value="<?php echo esc_attr( $val ); ?>" <?php selected( $opts['openai_model'] ?? 'gpt-4o-mini', $val ); ?>>
+                    <option value="<?php echo esc_attr( $val ); ?>" <?php selected( $opts['openai_model'] ?? 'gpt-5', $val ); ?>>
                         <?php echo esc_html( $name ); ?>
                     </option>
                     <?php endforeach; ?>
