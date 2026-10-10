@@ -34,14 +34,6 @@ class SellAI_Search_Log {
     const SCORE_WINDOW_DAYS = 90;
 
     /**
-     * Initialize hooks.
-     */
-    public static function init(): void {
-        add_action( 'wp_ajax_sellai_search_log',           [ __CLASS__, 'handle_log_event' ] );
-        add_action( 'wp_ajax_nopriv_sellai_search_log',    [ __CLASS__, 'handle_log_event' ] );
-    }
-
-    /**
      * Create the search log table.
      */
     public static function create_table(): void {
@@ -199,22 +191,31 @@ class SellAI_Search_Log {
     }
 
     /**
-     * AJAX handler for logging events from the frontend.
+     * Record purchases of products that the chatbot showed in this session.
+     * Called server-side from order tracking; each product is attributed to the
+     * most recent query under which it was shown.
+     *
+     * @param string $session_id  Chat session ID linked to the order.
+     * @param int[]  $product_ids Purchased product IDs.
      */
-    public static function handle_log_event(): void {
-        check_ajax_referer( 'sellai_nonce', 'nonce' );
+    public static function log_purchases( string $session_id, array $product_ids ): void {
+        if ( ! $session_id || empty( $product_ids ) ) return;
 
-        $query      = sanitize_text_field( wp_unslash( $_POST['query'] ?? '' ) );
-        $product_id = intval( $_POST['product_id'] ?? 0 );
-        $action     = sanitize_text_field( wp_unslash( $_POST['event_action'] ?? 'click' ) );
-        $session_id = sanitize_text_field( wp_unslash( $_POST['session_id'] ?? '' ) );
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_SUFFIX;
 
-        if ( ! $query || ! $product_id ) {
-            wp_send_json_error( [ 'message' => 'Missing query or product_id.' ] );
+        foreach ( array_unique( array_map( 'intval', $product_ids ) ) as $pid ) {
+            $query = $wpdb->get_var( $wpdb->prepare(
+                "SELECT query FROM {$table}
+                 WHERE session_id = %s AND product_id = %d AND action = 'view'
+                 ORDER BY id DESC LIMIT 1",
+                $session_id,
+                $pid
+            ) );
+            if ( $query ) {
+                self::log_event( (string) $query, $pid, 'purchase', $session_id );
+            }
         }
-
-        self::log_event( $query, $product_id, $action, $session_id );
-        wp_send_json_success();
     }
 
     /**

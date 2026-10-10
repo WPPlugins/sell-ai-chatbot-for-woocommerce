@@ -96,8 +96,13 @@
     }
 
     // ── Validation ───────────────────────────────────────────────
+    function hasSavedKey() {
+        return String($('#wizard_api_key').data('has-key')) === '1';
+    }
+
     function validateKey() {
         var k = $('#wizard_api_key').val().trim();
+        if ( ! k && hasSavedKey() ) return true;
         if ( ! k ) { apiMsg('err', SellAI_Admin.i18n.enter_api_key); return false; }
         if ( ! k.startsWith('sk-') ) { apiMsg('err', SellAI_Admin.i18n.key_must_start); return false; }
         return true;
@@ -153,7 +158,7 @@
     function bindApiTest() {
         $('#wizard_test_api').on('click', function () {
             var k = $('#wizard_api_key').val().trim();
-            if (!k) { apiMsg('err', SellAI_Admin.i18n.enter_key); return; }
+            if (!k && !hasSavedKey()) { apiMsg('err', SellAI_Admin.i18n.enter_key); return; }
             var $b = $(this).prop('disabled', true).text('…');
             apiMsg('info', SellAI_Admin.i18n.connecting);
             $.post(SellAI_Admin.ajaxurl, { action: 'sellai_test_api', nonce: SellAI_Admin.nonce, api_key: k })
@@ -187,7 +192,7 @@
 
     // ── Summary (step 6) ─────────────────────────────────────────
     function fillSummary() {
-        var k = $('#wizard_api_key').val();
+        var k = $('#wizard_api_key').val() || hasSavedKey();
         var t = $('#wizard_chat_title').val() || '—';
         var c = $('#wizard_primary_color').val() || '#7c3aed';
         $('#wizard_summary_api').html(SellAI_Admin.i18n.api_key_label + ' <strong>' + (k ? SellAI_Admin.i18n.configured : SellAI_Admin.i18n.not_configured) + '</strong>');

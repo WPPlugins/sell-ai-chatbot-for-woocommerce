@@ -3,7 +3,7 @@
  * Plugin Name:       Sell.AI Chatbot for WooCommerce
  * Plugin URI:        https://trysellai.com
  * Description:       AI-powered sales chatbot for WooCommerce. Helps customers find products, answers questions and boosts conversions. Powered by OpenAI GPT-5.
- * Version:           1.4.5
+ * Version:           1.4.6
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            creatywniwsieci.pl
@@ -20,7 +20,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'SELLAI_VERSION',     '1.4.5' );
+define( 'SELLAI_VERSION',     '1.4.6' );
 define( 'SELLAI_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'SELLAI_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'SELLAI_PLUGIN_FILE', __FILE__ );
@@ -45,15 +45,33 @@ add_action( 'before_woocommerce_init', function () {
 } );
 
 /**
+ * Capability required for every plugin admin screen and admin AJAX action.
+ * Granted to WordPress Administrators and WooCommerce Shop Managers.
+ */
+function sellai_capability(): string {
+    return 'manage_woocommerce';
+}
+
+/**
  * Capability check for all plugin admin actions.
- * Returns true for WordPress Administrators and WooCommerce Shop Managers.
  */
 function sellai_can_manage(): bool {
-    if ( ! is_user_logged_in() ) return false;
-    $user = wp_get_current_user();
-    if ( in_array( 'administrator', (array) $user->roles, true ) ) return true;
-    if ( in_array( 'shop_manager',  (array) $user->roles, true ) ) return true;
-    return false;
+    return current_user_can( sellai_capability() );
+}
+
+/**
+ * Neutralise spreadsheet formula injection in a CSV cell.
+ * Cells starting with = + - @ TAB or CR are prefixed with a single quote.
+ *
+ * @param mixed $value Raw cell value.
+ * @return string
+ */
+function sellai_csv_cell( $value ): string {
+    $value = (string) $value;
+    if ( $value !== '' && strpbrk( $value[0], "=+-@\t\r" ) !== false ) {
+        return "'" . $value;
+    }
+    return $value;
 }
 
 /**
@@ -150,6 +168,7 @@ add_action( 'plugins_loaded', function () {
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-shortcode.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-conversion.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-leads.php';
+    require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-privacy.php';
     require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-admin.php';
     require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-product-keywords.php';
     require_once SELLAI_PLUGIN_DIR . 'public/class-sellai-frontend.php';
@@ -227,46 +246,75 @@ add_action( 'plugins_loaded', function () {
     SellAI_Frontend::init();
     SellAI_Conversion::init();
     SellAI_Leads::init();
+    SellAI_Privacy::init();
     SellAI_Conversations::init();
 
     // Register the plugin's public extension points (documentation / future registration).
     SellAI_Hook_Extension_Points::init();
-
-    // Search log — behavior learning system
-    if ( class_exists( 'SellAI_Search_Log' ) ) {
-        SellAI_Search_Log::init();
-    }
 
     // v2.22.0 — new search engine modules
     if ( class_exists( 'SellAI_Search_Indexer' ) ) {
         SellAI_Search_Indexer::init();
     }
 
-    // Cron: delete chat logs older than log_retention_days
-    add_action( 'sellai_cleanup_old_logs', function() {
-        global $wpdb;
-        $days = max( 1, (int) SellAI_Options::get( 'log_retention_days', 30 ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- scheduled cron cleanup, no caching needed for DELETE.
-        $wpdb->query( $wpdb->prepare(
-            "DELETE FROM {$wpdb->prefix}sellai_chat_logs
-             WHERE created_at < DATE_SUB( NOW(), INTERVAL %d DAY )",
-            $days
-        ) );
-        // Also prune conversion events older than 1 year (keep analytics data longer)
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- cron cleanup DELETE.
-        $wpdb->query(
-            $wpdb->prepare(
-                "DELETE FROM {$wpdb->prefix}sellai_conversions
-                 WHERE created_at < DATE_SUB( NOW(), INTERVAL %d DAY )",
-                365
-            )
-        );
-        // Prune search log entries older than 1 year
-        if ( class_exists( 'SellAI_Search_Log' ) ) {
-            SellAI_Search_Log::prune( 365 );
-        }
-    } );
+    // Cron: delete data older than the retention periods (see sellai_cleanup_expired_data()).
+    add_action( 'sellai_cleanup_old_logs', 'sellai_cleanup_expired_data' );
 } );
+
+/**
+ * Cron: delete data older than the configured retention periods.
+ * Chat logs: log_retention_days. Leads / conversation history:
+ * lead_retention_days / history_retention_days, where 0 = keep forever.
+ */
+function sellai_cleanup_expired_data() {
+    global $wpdb;
+    $days = max( 1, (int) SellAI_Options::get( 'log_retention_days', 30 ) );
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- scheduled cron cleanup, no caching needed for DELETE.
+    $wpdb->query( $wpdb->prepare(
+        "DELETE FROM {$wpdb->prefix}sellai_chat_logs
+         WHERE created_at < DATE_SUB( NOW(), INTERVAL %d DAY )",
+        $days
+    ) );
+    // Also prune conversion events older than 1 year (keep analytics data longer)
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- cron cleanup DELETE.
+    $wpdb->query(
+        $wpdb->prepare(
+            "DELETE FROM {$wpdb->prefix}sellai_conversions
+             WHERE created_at < DATE_SUB( NOW(), INTERVAL %d DAY )",
+            365
+        )
+    );
+    // Prune search log entries older than 1 year
+    if ( class_exists( 'SellAI_Search_Log' ) ) {
+        SellAI_Search_Log::prune( 365 );
+    }
+    // Leads (email addresses) — lead_retention_days (0 = keep forever)
+    $lead_days = (int) SellAI_Options::get( 'lead_retention_days', 0 );
+    if ( $lead_days > 0 ) {
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- cron cleanup DELETE.
+        $wpdb->query( $wpdb->prepare(
+            "DELETE FROM {$wpdb->prefix}sellai_leads
+             WHERE created_at < DATE_SUB( NOW(), INTERVAL %d DAY )",
+            $lead_days
+        ) );
+    }
+    // Conversation summaries + product interest — history_retention_days (0 = keep forever)
+    $history_days = (int) SellAI_Options::get( 'history_retention_days', 0 );
+    if ( $history_days > 0 ) {
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- cron cleanup DELETE.
+        $wpdb->query( $wpdb->prepare(
+            "DELETE FROM {$wpdb->prefix}sellai_conversations
+             WHERE last_message_at < DATE_SUB( NOW(), INTERVAL %d DAY )",
+            $history_days
+        ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- cron cleanup DELETE.
+        $wpdb->query( $wpdb->prepare(
+            "DELETE FROM {$wpdb->prefix}sellai_product_interest
+             WHERE created_at < DATE_SUB( NOW(), INTERVAL %d DAY )",
+            $history_days
+        ) );
+    }
+}
 
 /* ── Activation / Deactivation ───────────────────────────────────────── */
 register_activation_hook( __FILE__, 'sellai_activate' );
@@ -284,6 +332,14 @@ function sellai_activate() {
     $dir = plugin_dir_path( __FILE__ );
     if ( ! class_exists( 'SellAI_Options' ) )        require_once $dir . 'includes/class-sellai-options.php';
     if ( ! class_exists( 'SellAI_Conversations' ) )  require_once $dir . 'includes/class-sellai-conversations.php';
+    if ( ! class_exists( 'SellAI_Leads' ) )          require_once $dir . 'includes/class-sellai-leads.php';
+
+    // Detect a new install before anything is stored: only new installs get the
+    // safe defaults (rate limits, daily cap, retention); existing installs keep
+    // their behaviour (see SellAI_Options::maybe_upgrade_146()).
+    if ( SellAI_Options::is_fresh_install() ) {
+        SellAI_Options::mark_fresh_install();
+    }
 
     global $wpdb;
     $c = $wpdb->get_charset_collate();
@@ -315,16 +371,7 @@ function sellai_activate() {
         KEY created_at (created_at)
     ) $c;" );
 
-    dbDelta( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}sellai_leads (
-        id          BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-        email       VARCHAR(200) NOT NULL,
-        name        VARCHAR(200) DEFAULT '',
-        session_id  VARCHAR(64)  NOT NULL,
-        context     TEXT,
-        status      VARCHAR(20)  DEFAULT 'new',
-        created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (id), UNIQUE KEY email (email), KEY status (status)
-    ) $c;" );
+    SellAI_Leads::create_table();
 
     add_option( 'sellai_version', SELLAI_VERSION );
     add_option( 'sellai_do_activation_redirect', true );

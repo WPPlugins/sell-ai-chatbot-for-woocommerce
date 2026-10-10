@@ -52,6 +52,13 @@ $options = [
     'sellai_embedding_failed',
     'sellai_synonyms',
     'sellai_index_lock',
+    'sellai_last_api_error',
+    'sellai_rate_limits_migrated',
+    'sellai_146_settings',
+    'sellai_146_notice',
+    'sellai_daily_limit_hit',
+    'sellai_leads_schema',
+    'sellai_conversations_schema',
     // Legacy monthly message counter (removed — free version is unlimited)
     'sellai_monthly_msg_count',
     'sellai_monthly_msg_period',

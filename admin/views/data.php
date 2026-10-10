@@ -149,7 +149,12 @@ foreach ( $sessions as $session_id => $rows ) :
 <?php /* ═══════════ LEADS ═══════════ */ elseif ( $tab === 'leads' ) : ?>
 
 <div class="sa-card" style="display:flex;align-items:center;justify-content:space-between;">
-    <div style="font-size:13px;"><strong><?php echo number_format($total); ?></strong> <?php esc_html_e( 'leads total', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
+    <div style="font-size:13px;"><strong><?php echo esc_html( number_format( $total ) ); ?></strong> <?php esc_html_e( 'leads total', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
+    <?php if ( $total > 0 ) : ?>
+    <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-ajax.php?action=sellai_export_leads' ), 'sellai_export_leads' ) ); ?>" class="sa-btn sa-btn-secondary">
+        <?php esc_html_e( 'Export CSV', 'sell-ai-chatbot-for-woocommerce' ); ?>
+    </a>
+    <?php endif; ?>
 </div>
 
 <?php if ( empty( $leads ) ) : ?>

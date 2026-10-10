@@ -36,7 +36,8 @@ jQuery(function($){
     // API test
     $('#sellai-test-btn').on('click',function(){
         var key = $('#sellai_api_key').val().trim();
-        if(!key){ $('#sellai-test-result').text(SellAI_Admin.i18n.enter_api_key).css('color','var(--sa-red)'); return; }
+        // Empty field + saved key = test the saved key on the server.
+        if(!key && String($('#sellai_api_key').data('has-key')) !== '1'){ $('#sellai-test-result').text(SellAI_Admin.i18n.enter_api_key).css('color','var(--sa-red)'); return; }
         var $b = $(this).prop('disabled',true).text(SellAI_Admin.i18n.testing);
         $('#sellai-test-result').text(SellAI_Admin.i18n.testing).css('color','var(--sa-text-3)');
         $.post(SellAI_Admin.ajaxurl,{action:'sellai_test_api',nonce:SellAI_Admin.nonce,api_key:key},function(r){
@@ -60,6 +61,12 @@ jQuery(function($){
                 if ( _prevLocale !== undefined && _prevLocale !== newLocale ) {
                     window.location.reload();
                     return;
+                }
+                // API key: clear the field and untick "remove" so a later save cannot remove the key again.
+                if (r.data && typeof r.data.has_key !== 'undefined' && $('#sellai_api_key').length) {
+                    $('#sellai_api_key').val('').attr('placeholder', r.data.key_hint).data('has-key', r.data.has_key ? '1' : '0');
+                    $('#sellai_api_key_remove').prop('checked', false);
+                    $('#sellai-api-key-saved').toggle(!!r.data.has_key);
                 }
                 $st.text('✓ ' + SellAI_Admin.i18n.saved).css('color','var(--sa-green)');
             }

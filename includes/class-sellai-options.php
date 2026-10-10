@@ -6,9 +6,151 @@ class SellAI_Options {
     const OPTION_KEY = 'sellai_settings';
     private static $cache = null;
 
+    /** Set once the 1.4.6 settings upgrade ran: 'fresh' (new install) or 'existing'. */
+    const UPGRADE_146_OPTION = 'sellai_146_settings';
+
+    /** Pending "new settings in 1.4.6" admin notice (existing installs only). */
+    const UPGRADE_146_NOTICE_OPTION = 'sellai_146_notice';
+
+    /** Industry keys saved by the 1.4.5 setup wizard => current template keys. */
+    const LEGACY_INDUSTRY_KEYS = [
+        'home'   => 'home_garden',
+        'beauty' => 'cosmetics',
+        'pets'   => 'petshop',
+        'health' => 'medical',
+    ];
+
     public static function init() {
         // No register_setting needed — we use direct update_option via AJAX per tab.
         // This avoids the "missing checkbox = 0" bug when saving a single tab.
+        self::maybe_upgrade_146();
+    }
+
+    /**
+     * Values that keep the 1.4.5 behaviour on sites installed before 1.4.6:
+     * no rate limits, no daily cap, no automatic deletion of leads / history.
+     * New installs use defaults() instead.
+     */
+    public static function legacy_defaults(): array {
+        return [
+            'msg_limit_session'      => 0,
+            'msg_limit_hour'         => 0,
+            'daily_request_limit'    => 0,
+            'lead_retention_days'    => 0,
+            'history_retention_days' => 0,
+        ];
+    }
+
+    /**
+     * A fresh install has neither saved settings nor a recorded plugin version.
+     */
+    public static function is_fresh_install(): bool {
+        return empty( get_option( self::OPTION_KEY ) ) && false === get_option( 'sellai_version' );
+    }
+
+    /**
+     * Mark this site as a new install (called on activation before anything is saved).
+     */
+    public static function mark_fresh_install(): void {
+        update_option( self::UPGRADE_146_OPTION, 'fresh' );
+    }
+
+    /**
+     * One-time 1.4.6 settings upgrade. Existing installs keep every saved value;
+     * settings that did not exist before 1.4.6 (or were never saved) get the
+     * values that keep the previous behaviour, and the admin is told about the
+     * new protections instead. Fresh installs keep the safe defaults.
+     */
+    private static function maybe_upgrade_146(): void {
+        if ( get_option( self::UPGRADE_146_OPTION ) ) return;
+
+        if ( self::is_fresh_install() ) {
+            self::mark_fresh_install();
+            return;
+        }
+
+        $stored = get_option( self::OPTION_KEY, [] );
+        $stored = is_array( $stored ) ? $stored : [];
+
+        foreach ( self::legacy_defaults() as $key => $value ) {
+            if ( ! array_key_exists( $key, $stored ) ) {
+                $stored[ $key ] = $value;
+            }
+        }
+
+        $industry = (string) ( $stored['industry_template'] ?? '' );
+        if ( isset( self::LEGACY_INDUSTRY_KEYS[ $industry ] ) ) {
+            $stored['industry_template'] = self::LEGACY_INDUSTRY_KEYS[ $industry ];
+        }
+
+        update_option( self::OPTION_KEY, $stored );
+        self::$cache = null;
+
+        if ( self::upgrade_notice_items( $stored ) ) {
+            update_option( self::UPGRADE_146_NOTICE_OPTION, 1, false );
+        }
+        update_option( self::UPGRADE_146_OPTION, 'existing' );
+    }
+
+    /**
+     * Lines of the "new settings in 1.4.6" notice that still apply to the given settings.
+     *
+     * @return string[] Subset of 'rate_limits', 'daily_cap', 'retention'.
+     */
+    public static function upgrade_notice_items( ?array $opts = null ): array {
+        $opts  = $opts ?? self::get();
+        $items = [];
+        if ( empty( $opts['msg_limit_session'] ) || empty( $opts['msg_limit_hour'] ) ) {
+            $items[] = 'rate_limits';
+        }
+        if ( empty( $opts['daily_request_limit'] ) ) {
+            $items[] = 'daily_cap';
+        }
+        if ( empty( $opts['lead_retention_days'] ) || empty( $opts['history_retention_days'] ) ) {
+            $items[] = 'retention';
+        }
+        return $items;
+    }
+
+    /**
+     * Industry prompt templates: key => label.
+     * Single source of truth for the settings screen, the setup wizard and
+     * SellAI_Product_Context::get_industry_template().
+     */
+    public static function industry_templates(): array {
+        return [
+            'fashion'      => __( 'Fashion', 'sell-ai-chatbot-for-woocommerce' ),
+            'electronics'  => __( 'Electronics', 'sell-ai-chatbot-for-woocommerce' ),
+            'home_garden'  => __( 'Home & Garden', 'sell-ai-chatbot-for-woocommerce' ),
+            'sports'       => __( 'Sports', 'sell-ai-chatbot-for-woocommerce' ),
+            'petshop'      => __( 'Pet shop', 'sell-ai-chatbot-for-woocommerce' ),
+            'construction' => __( 'Construction', 'sell-ai-chatbot-for-woocommerce' ),
+            'cosmetics'    => __( 'Cosmetics', 'sell-ai-chatbot-for-woocommerce' ),
+            'food'         => __( 'Food', 'sell-ai-chatbot-for-woocommerce' ),
+            'toys'         => __( 'Toys', 'sell-ai-chatbot-for-woocommerce' ),
+            'automotive'   => __( 'Automotive', 'sell-ai-chatbot-for-woocommerce' ),
+            'electrical'   => __( 'Electrical', 'sell-ai-chatbot-for-woocommerce' ),
+            'medical'      => __( 'Medical', 'sell-ai-chatbot-for-woocommerce' ),
+            'books'        => __( 'Books & Media', 'sell-ai-chatbot-for-woocommerce' ),
+            'jewelry'      => __( 'Jewelry & Accessories', 'sell-ai-chatbot-for-woocommerce' ),
+        ];
+    }
+
+    /**
+     * Resolve the API key submitted from an admin form.
+     * A newly typed key always wins; otherwise the "remove" checkbox clears the
+     * stored key, and an empty field keeps it.
+     */
+    private static function sanitize_api_key( array $in ): string {
+        $submitted = is_string( $in['openai_api_key'] ?? null ) ? trim( sanitize_text_field( $in['openai_api_key'] ) ) : '';
+        if ( $submitted !== '' ) {
+            return $submitted;
+        }
+        if ( ! empty( $in['openai_api_key_remove'] ) ) {
+            return '';
+        }
+        $stored = (array) get_option( self::OPTION_KEY, [] );
+        return (string) ( $stored['openai_api_key'] ?? '' );
     }
 
     public static function get( $key = null, $default = '' ) {
@@ -92,9 +234,11 @@ class SellAI_Options {
             'store_language'        => 'auto',
             'store_faq'             => '',
             'promotions'            => '',
-            'msg_limit_session'     => 0,
-            'msg_limit_hour'        => 0,
+            // New installs only — existing installs keep legacy_defaults() (see maybe_upgrade_146()).
+            'msg_limit_session'     => 50,
+            'msg_limit_hour'        => 120,
             'msg_limit_day'         => 0,
+            'daily_request_limit'   => 1000,
             'sales_mode'            => 'active',
             'ai_persona'            => 'helpful',
             'response_tone'         => 'friendly',
@@ -103,6 +247,8 @@ class SellAI_Options {
             'forbidden_topics'      => '',
             'enable_logging'        => 1,
             'log_retention_days'    => 30,
+            'lead_retention_days'   => 365,
+            'history_retention_days'=> 180,
             'admin_locale'          => '',
             'widget_locale'         => 'auto',
             'alert_email'           => '',
@@ -137,7 +283,7 @@ class SellAI_Options {
         switch ( $tab ) {
 
             case 'general':
-                $out['openai_api_key']  = sanitize_text_field( $in['openai_api_key'] ?? '' );
+                $out['openai_api_key']  = self::sanitize_api_key( $in );
                 $out['openai_model']    = in_array( $in['openai_model'] ?? '', [ 'gpt-5', 'gpt-5-mini', 'gpt-4o', 'gpt-4o-mini' ], true )
                                           ? $in['openai_model'] : 'gpt-5';
                 $out['max_tokens']      = (int) max( 100, min( 4000, $in['max_tokens']   ?? 600 ) );
@@ -182,7 +328,7 @@ class SellAI_Options {
                 break;
 
             case 'prompt':
-                $valid_templates = [ '', 'fashion', 'electronics', 'home_garden', 'sports', 'petshop', 'construction', 'cosmetics', 'food', 'toys', 'automotive', 'electrical', 'medical' ];
+                $valid_templates = array_keys( self::industry_templates() );
                 $out['industry_template'] = in_array( $in['industry_template'] ?? '', $valid_templates, true )
                                             ? $in['industry_template'] : '';
                 $out['store_language']    = sanitize_text_field( $in['store_language'] ?? 'auto' );
@@ -218,7 +364,7 @@ class SellAI_Options {
 
             /* ── New consolidated tabs ── */
             case 'api':
-                $out['openai_api_key'] = sanitize_text_field( $in['openai_api_key'] ?? '' );
+                $out['openai_api_key'] = self::sanitize_api_key( $in );
                 $out['openai_model']   = in_array( $in['openai_model'] ?? '', [ 'gpt-5', 'gpt-5-mini', 'gpt-4o', 'gpt-4o-mini' ], true )
                                          ? $in['openai_model'] : 'gpt-5';
                 $out['max_tokens']     = (int) max( 100, min( 4000, $in['max_tokens']  ?? 600 ) );
@@ -258,7 +404,7 @@ class SellAI_Options {
 
             case 'advanced_all':
                 // Everything not in api/design: prompt + behaviour extras + logging + embeddings + export
-                $valid_templates = [ '', 'fashion', 'electronics', 'home_garden', 'sports', 'petshop', 'construction', 'cosmetics', 'food', 'toys', 'automotive', 'electrical', 'medical' ];
+                $valid_templates = array_keys( self::industry_templates() );
                 $out['industry_template'] = in_array( $in['industry_template'] ?? '', $valid_templates, true ) ? $in['industry_template'] : '';
                 $out['store_language']    = sanitize_text_field( $in['store_language'] ?? 'auto' );
                 $out['system_prompt']     = sanitize_textarea_field( $in['system_prompt']    ?? '' );
@@ -274,6 +420,7 @@ class SellAI_Options {
                 $out['msg_limit_session'] = max( 0, (int) ( $in['msg_limit_session'] ?? 0 ) );
                 $out['msg_limit_hour']    = max( 0, (int) ( $in['msg_limit_hour']    ?? 0 ) );
                 $out['msg_limit_day']     = max( 0, (int) ( $in['msg_limit_day']     ?? 0 ) );
+                $out['daily_request_limit'] = max( 0, min( 1000000, (int) ( $in['daily_request_limit'] ?? $d['daily_request_limit'] ) ) );
                 $out['enable_upsell']     = ! empty( $in['enable_upsell'] ) ? 1 : 0;
                 $out['enable_crosssell']  = ! empty( $in['enable_crosssell'] ) ? 1 : 0;
                 $out['hide_on_pages']     = sanitize_textarea_field( $in['hide_on_pages'] ?? '' );
@@ -281,6 +428,9 @@ class SellAI_Options {
                 $out['max_product_cards'] = (int) max( 1, min( 20, $in['max_product_cards'] ?? 6 ) );
                 $out['enable_logging']     = ! empty( $in['enable_logging'] ) ? 1 : 0;
                 $out['log_retention_days'] = (int) max( 1, min( 365, $in['log_retention_days'] ?? 30 ) );
+                // 0 = keep forever (no automatic deletion).
+                $out['lead_retention_days']    = max( 0, min( 3650, (int) ( $in['lead_retention_days'] ?? $d['lead_retention_days'] ) ) );
+                $out['history_retention_days'] = max( 0, min( 3650, (int) ( $in['history_retention_days'] ?? $d['history_retention_days'] ) ) );
                 $valid_admin_locales = [ '', 'en', 'pl_PL', 'de_DE', 'fr_FR', 'es_ES', 'it_IT' ];
                 $out['admin_locale']       = in_array( $in['admin_locale'] ?? '', $valid_admin_locales, true )
                     ? $in['admin_locale'] : '';

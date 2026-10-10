@@ -5,11 +5,19 @@ class SellAI_OpenAI {
 
     const API_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
 
+    /** Max characters of conversation history sent with each request. */
+    const HISTORY_CHAR_BUDGET = 40000;
+
+    /** Option holding the last API error, shown to admins on the plugin screens. */
+    const LAST_ERROR_OPTION = 'sellai_last_api_error';
+
     /**
      * Standard (non-streaming) chat. Returns full reply at once.
+     *
+     * @param string $api_key Optional key to use instead of the saved one (connection test).
      */
-    public static function chat( array $messages, string $system = '' ): array {
-        $api_key = SellAI_Options::get( 'openai_api_key' );
+    public static function chat( array $messages, string $system = '', string $api_key = '' ): array {
+        $api_key = $api_key !== '' ? $api_key : SellAI_Options::get( 'openai_api_key' );
         if ( empty( $api_key ) ) {
             return [ 'content' => '', 'tokens' => 0, 'error' => 'OpenAI API key is not configured.' ];
         }
@@ -51,7 +59,8 @@ class SellAI_OpenAI {
     public static function chat_stream( array $messages, string $system = '' ): array {
         $api_key = SellAI_Options::get( 'openai_api_key' );
         if ( empty( $api_key ) ) {
-            self::sse_error( 'OpenAI API key is not configured.' );
+            self::log_api_error( 'OpenAI API key is not configured.' );
+            self::sse_error( SellAI_I18n::get( 'error_generic' ) );
             return [ 'content' => '', 'tokens' => 0, 'error' => 'No API key.' ];
         }
 
@@ -64,12 +73,21 @@ class SellAI_OpenAI {
         $accumulated  = '';
         $line_buf     = '';
         $usage_tokens = 0;
-        $curl_error   = '';
+        $error_body   = '';
 
         // SSE streaming requires CURLOPT_WRITEFUNCTION which WP HTTP API does not expose
         // directly. We route through wp_remote_post() and customise the underlying cURL
         // handle via the 'http_api_curl' filter so we stay within the WordPress HTTP layer.
-        $write_cb = function( $curl, $chunk ) use ( &$accumulated, &$line_buf, &$usage_tokens ) {
+        $write_cb = function( $curl, $chunk ) use ( &$accumulated, &$line_buf, &$usage_tokens, &$error_body ) {
+            // Non-200 responses carry a JSON error body, not SSE — keep it for logging
+            // and never forward it to the visitor.
+            if ( (int) curl_getinfo( $curl, CURLINFO_RESPONSE_CODE ) !== 200 ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_getinfo
+                if ( strlen( $error_body ) < 8192 ) {
+                    $error_body .= $chunk;
+                }
+                return strlen( $chunk );
+            }
+
             $line_buf .= $chunk;
             $lines     = explode( "\n", $line_buf );
             $line_buf  = array_pop( $lines );
@@ -116,7 +134,17 @@ class SellAI_OpenAI {
 
         if ( is_wp_error( $response ) ) {
             $err = $response->get_error_message();
-            self::sse_error( $err );
+            self::log_api_error( $err );
+            self::sse_error( SellAI_I18n::get( 'error_generic' ) );
+            return [ 'content' => '', 'tokens' => 0, 'error' => $err ];
+        }
+
+        $status = (int) wp_remote_retrieve_response_code( $response );
+        if ( $status !== 200 ) {
+            $data = json_decode( $error_body, true );
+            $err  = $data['error']['message'] ?? 'Unknown API error (HTTP ' . $status . ')';
+            self::log_api_error( $err, $status );
+            self::sse_error( SellAI_I18n::get( 'error_generic' ) );
             return [ 'content' => '', 'tokens' => 0, 'error' => $err ];
         }
 
@@ -130,6 +158,18 @@ class SellAI_OpenAI {
         echo 'data: ' . wp_json_encode( [ 'error' => $msg ] ) . "\n\n";
         if ( ob_get_level() ) ob_flush();
         flush();
+    }
+
+    /**
+     * Record an API failure for the shop admin (shown on the plugin's admin screens).
+     * Visitors only ever receive a generic message.
+     */
+    public static function log_api_error( string $message, int $status = 0 ): void {
+        update_option( self::LAST_ERROR_OPTION, [
+            'message' => mb_substr( sanitize_text_field( $message ), 0, 500 ),
+            'status'  => $status,
+            'time'    => time(),
+        ], false );
     }
 
     /**
@@ -174,11 +214,9 @@ class SellAI_OpenAI {
         $temperature = (float) SellAI_Options::get( 'temperature', 0.7 );
 
         // ── Context window management ──────────────────────────────────────────
-        // System prompt can be 8000+ chars. Dynamically trim history to stay
-        // within a safe token budget (GPT-5: 128k+ context).
-        // Reserve 80k chars for system prompt + response, leaving 304k for history.
-        $system_chars        = mb_strlen( $system );
-        $history_chars_limit = max( 20000, 304000 - $system_chars );
+        // Keep only the most recent messages that fit in HISTORY_CHAR_BUDGET so a
+        // long conversation (or an oversized message) cannot inflate request cost.
+        $history_chars_limit = self::HISTORY_CHAR_BUDGET;
         $history_chars_used  = 0;
         $trimmed_messages    = [];
 
@@ -193,9 +231,13 @@ class SellAI_OpenAI {
             $history_chars_used += $len;
             array_unshift( $trimmed_messages, $m );
         }
-        // Always keep at least the last user message
+        // Always keep at least the last message — truncated to the budget if needed
         if ( empty( $trimmed_messages ) && ! empty( $messages ) ) {
-            $trimmed_messages = [ end( $messages ) ];
+            $last = end( $messages );
+            if ( is_string( $last['content'] ) ) {
+                $last['content'] = mb_substr( $last['content'], 0, $history_chars_limit );
+            }
+            $trimmed_messages = [ $last ];
         }
 
         $payload_messages = [];
@@ -291,10 +333,14 @@ class SellAI_OpenAI {
         return $data['choices'][0]['message']['content'] ?? '';
     }
 
-    public static function test_connection(): bool|WP_Error {
+    /**
+     * @param string $api_key Key to test; empty = the saved key.
+     */
+    public static function test_connection( string $api_key = '' ): bool|WP_Error {
         $result = self::chat(
             [ [ 'role' => 'user', 'content' => 'Reply with the single word: OK' ] ],
-            'You are a test assistant.'
+            'You are a test assistant.',
+            $api_key
         );
         if ( $result['error'] ) {
             return new WP_Error( 'openai_error', $result['error'] );

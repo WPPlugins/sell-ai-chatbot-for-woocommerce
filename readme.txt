@@ -4,7 +4,7 @@ Tags: woocommerce, chatbot, ai, openai, product search
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.5
+Stable tag: 1.4.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,9 +56,9 @@ AI-powered sales chatbot for WooCommerce. Helps customers find products, capture
 
 **Customization**
 
-* Brand colors, chat icon (10+ options), widget position (4 corners), size
+* Brand colors, chat icon (6 built-in icons or your own image), widget position (bottom left or bottom right), size
 * Custom welcome message and placeholder text
-* Hide chatbot on specific page IDs
+* Hide chatbot on specific pages (page IDs or URLs)
 * Store FAQ textarea — AI uses this to answer shipping/returns questions
 * Custom system prompt instructions
 * Forbidden topics list
@@ -75,24 +75,19 @@ AI-powered sales chatbot for WooCommerce. Helps customers find products, capture
 **Privacy & Data**
 
 * All conversation logs and leads are stored in **your own WordPress database**
-* Configurable log retention period (automatic cleanup via WP-Cron)
+* Configurable retention for chat logs, leads and conversation history (automatic cleanup via WP-Cron)
+* Lead form with a consent checkbox linked to your privacy policy
+* WordPress personal data export and erase tools (Tools → Export / Erase Personal Data) and suggested privacy policy text
 * Full data deletion on uninstall (optional)
-* GDPR-friendly: you control what's stored and for how long
 
 = Pro version =
 
 Sell.AI Pro adds features for stores that want more from their chatbot:
 
 * **Semantic Search (RAG)** — understands intent beyond keyword matching; "something warm for winter" returns jackets, fleeces, sweaters
-* **Guided Selling** — AI asks clarifying questions when a query is too broad
-* **AI Product Enrichment** — auto-generate SEO keywords and descriptions for your catalog
-* **Analytics Dashboard** — conversion rates, revenue attribution, top products, API cost charts
-* **Smart Triggers** — exit intent, scroll depth, return visitor, time on page
-* **AI Persona** — Sales Agent, Expert Advisor, Stylist (not just Helpful Assistant)
-* **Industry Templates** — pre-configured AI behaviour for 12 industries
-* **Daily Digest Email** — automated daily summary sent to your inbox
-* **A/B Testing** — test different welcome messages and AI personalities
-* **Settings Export / Import** — backup and restore across sites
+* **AI Product Enrichment** — auto-generate search keywords for your catalog
+* **AI Synonym Generator** — suggests alternate names for your categories and tags and adds them to the synonym list
+* **Smart Triggers** — open the chat with a message on exit intent, scroll depth, return visit or time on page
 
 [View Pro plans → trysellai.com](https://trysellai.com/#pricing)
 
@@ -131,11 +126,11 @@ Yes. There are no time limits, message limits, or product count limits. The free
 
 = What does the Pro version add? =
 
-Pro adds semantic (vector) search, guided selling, analytics charts, smart behavioral triggers, AI product enrichment, and more. See the description above for the full list. [View plans →](https://trysellai.com/#pricing)
+Pro adds semantic (vector) search, AI product enrichment, an AI synonym generator and smart behavioral triggers. See the description above for details. [View plans →](https://trysellai.com/#pricing)
 
 = What languages does it support? =
 
-The AI automatically responds in whatever language your customer writes in — no configuration needed. The admin panel UI is available in English, Polish, German, French, Spanish, Italian, Dutch, Czech, Portuguese, and Swedish. The chat widget labels follow the same language options.
+The AI automatically responds in whatever language your customer writes in — no configuration needed. The admin panel is available in English, Polish, German, French, Spanish and Italian. The chat widget labels are available in those languages plus Dutch, Czech, Portuguese and Swedish.
 
 = Does it slow down my store? =
 
@@ -165,7 +160,7 @@ Yes. The chatbot loads asynchronously via JavaScript and is not affected by full
 
 = OpenAI API =
 
-Customer messages and relevant product data are sent to the [OpenAI API](https://openai.com) to generate AI-powered responses. This requires your own OpenAI API key. Data is transmitted only when a customer sends a message in the chat widget.
+Customer messages, relevant product data, the current cart contents and, for logged-in customers, short summaries of their earlier conversations are sent to the [OpenAI API](https://openai.com) to generate AI-powered responses. This requires your own OpenAI API key. Data is transmitted only when a customer sends a message in the chat widget.
 
 * [OpenAI Terms of Use](https://openai.com/policies/terms-of-use)
 * [OpenAI Privacy Policy](https://openai.com/policies/privacy-policy)
@@ -182,6 +177,20 @@ No other external services are used by this plugin.
 6. System panel — search index management, synonyms, and diagnostics
 
 == Changelog ==
+
+= 1.4.6 =
+* Fixed: a script error stopped part of the chat widget from running — the conversation history for logged-in customers, Pro Smart Triggers, the full-page quick buttons and variation sync now work.
+* Fixed: conversation summaries failed with GPT-5 models; failed summaries are no longer retried every hour.
+* Fixed: "Hide on pages" accepts page IDs as well as URLs; the settings show the real shortcode `[sellai_chatbot]`; all 12 industry templates from the setup wizard now apply; FAQ auto-replies no longer show an empty bubble; "Test API" checks the key you typed; "proactive" lead capture now offers the form after the first answer.
+* Security: new installs get rate limits (50 messages per session, 120 per IP per hour) and a site-wide daily request limit (1000) that protects your OpenAI budget. Existing installs keep their current settings — nothing changes by itself; a notice on the plugin screens recommends the new limits. Messages are capped at 1000 characters, history sent to OpenAI is capped, and the global on/off switch now stops all chat requests. When the daily limit pauses the chat, the admin sees a notice.
+* Sites behind Cloudflare, a load balancer or another proxy can pass the real visitor IP to the per-IP limit with the `sellai_client_ip` filter.
+* Security: draft, private, hidden and password-protected products can no longer be shown or added to the cart through the chat.
+* Security: hardened link formatting in chat replies, lead submissions (throttled, never overwrite existing leads, consent required), session cookies, CSV exports and API error handling — visitors never see raw API errors; the admin sees them as a notice.
+* The API key is no longer printed into the settings page; admin pages and actions consistently require the manage_woocommerce capability.
+* Privacy: retention periods for leads and conversation history (new installs: 365 / 180 days; existing installs: 0 = keep forever until you set a period, so no data is deleted by the update), personal data export/erase tools, privacy policy text, no customer queries in debug.log.
+* Purchases attributed to the chat are now recorded server-side only (HPOS compatible).
+* The Pro feature list in this readme now lists only features available today.
+
 
 = 1.4.5 =
 * Fixed: the chatbot and the "Test API connection" check failed with GPT-5 models (which are now the default), showing errors such as "✗ Error: [object Object]" when saving the API key. GPT-5 / o-series models use the Chat Completions API differently — they require `max_completion_tokens` instead of `max_tokens` and do not accept a custom temperature — so every request was rejected with an HTTP 400. Requests are now built correctly for these models (with minimal reasoning effort for fast, low-cost replies), while GPT-4-era models keep working as before.

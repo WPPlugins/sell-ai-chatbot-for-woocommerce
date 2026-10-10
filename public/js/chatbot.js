@@ -327,6 +327,7 @@
                                 var obj = JSON.parse(line.slice(6));
 
                                 if (obj.error) {
+                                    if (!accumulated) $msgWrap.remove();
                                     appendErrMsg($chat, obj.error);
                                     setLoading($chat, false);
                                     return;
@@ -746,17 +747,25 @@
             // Revert to "Choose options" if a selection is cleared
             var $cartBtn = $actions.find('.sellai-btn-cart[data-attrs]');
             if ($cartBtn.length) {
-                var $card_data = $chat.find('.sellai-pcard[data-product-id="' + pid + '"]');
-                $cartBtn.replaceWith(
-                    $('<a>', {
-                        'class':   'sellai-btn-cart sellai-btn-choose-variant',
-                        'href':    $card_data.find('.sellai-pcard-name a').attr('href') || '#',
-                        'target':  '_blank',
-                        text: i18n('btn_choose_variant')
-                    })
-                );
+                $cartBtn.replaceWith(chooseVariantLink($card, i18n('btn_choose_variant')));
             }
         }
+    }
+
+    /**
+     * "Choose options" link back to the product page of a card. Uses the card's
+     * product URL; without one, the link does not navigate (never a new tab of
+     * the current page).
+     */
+    function chooseVariantLink($card, label) {
+        var url = $card.find('a.sellai-pcard-name').attr('href') || $card.find('a.sellai-pcard-img-wrap').attr('href') || '';
+        var attrs = { 'class': 'sellai-btn-cart sellai-btn-choose-variant', text: label };
+        if (url) {
+            attrs.href   = url;
+            attrs.target = '_blank';
+            attrs.rel    = 'noopener';
+        }
+        return $('<a>', attrs);
     }
 
     /* ══════════════════════════════════════ ADD TO CART ══ */
@@ -981,10 +990,16 @@
             context = $lastUser.length ? $lastUser.text().substring(0, 200) : document.title;
         }
 
+        var privacyLink = SellAI.privacy_url
+            ? ' <a href="' + esc(SellAI.privacy_url) + '" target="_blank" rel="noopener">' + esc(i18n('lead_privacy_link')) + '</a>'
+            : '';
+
         $last.append(
             '<div class="sellai-lead-form" data-context="' + esc(context) + '">' +
             '<input type="text"  class="sellai-lead-name"  placeholder="' + esc(i18n('lead_name_ph'))  + '"/>' +
             '<input type="email" class="sellai-lead-email" placeholder="' + esc(i18n('lead_email_ph')) + '"/>' +
+            '<label class="sellai-lead-consent"><input type="checkbox" class="sellai-lead-consent-cb"/>' +
+            '<span>' + esc(i18n('lead_consent')) + privacyLink + '</span></label>' +
             '<button class="sellai-lead-submit" type="button">' + esc(i18n('lead_submit')) + '</button>' +
             '<span class="sellai-lead-result"></span></div>'
         );
@@ -993,21 +1008,32 @@
     $(document).on('click', '.sellai-lead-submit', function () {
         var $btn   = $(this);
         var $form  = $btn.closest('.sellai-lead-form');
+        var $result = $form.find('.sellai-lead-result');
         var email  = $.trim($form.find('.sellai-lead-email').val());
         var name   = $.trim($form.find('.sellai-lead-name').val());
         var context = $form.attr('data-context') || document.title;
         if (!email || email.indexOf('@') < 1) {
-            $form.find('.sellai-lead-result').css('color','#dc2626').text(i18n('lead_invalid_email'));
+            $result.css('color','#dc2626').text(i18n('lead_invalid_email'));
+            return;
+        }
+        if (!$form.find('.sellai-lead-consent-cb').is(':checked')) {
+            $result.css('color','#dc2626').text(i18n('lead_consent_required'));
             return;
         }
         $btn.prop('disabled', true).text(i18n('lead_saving'));
         $.post(SellAI.ajaxurl,
-            { action: 'sellai_save_lead', nonce: SellAI.nonce, email: email, name: name, context: context },
+            { action: 'sellai_save_lead', nonce: SellAI.nonce, email: email, name: name, context: context, consent: 1 },
             function (res) {
                 if (res.success) $form.html('<p class="sellai-lead-success">&#10003; ' + esc(i18n('lead_success')) + '</p>');
-                else { $btn.prop('disabled', false).text(i18n('lead_submit')); }
+                else {
+                    $btn.prop('disabled', false).text(i18n('lead_submit'));
+                    $result.css('color','#dc2626').text((res.data && res.data.message) || i18n('error_generic'));
+                }
             }
-        );
+        ).fail(function () {
+            $btn.prop('disabled', false).text(i18n('lead_submit'));
+            $result.css('color','#dc2626').text(i18n('error_connection'));
+        });
     });
 
     /* ════════════════════════════════ CONVERSION TRACKING ══ */
@@ -1042,10 +1068,45 @@
     function escName(s) {
         return esc(decodeHtml(s));
     }
+    /**
+     * Markdown → HTML. Links are taken from the raw text in a single pass and
+     * replaced by placeholders, the rest is escaped and formatted, then the
+     * placeholders are swapped for the link markup — generated HTML is never
+     * rescanned. Only http(s) and same-site relative ("/path") URLs become links.
+     */
+    /* Consecutive "- item" / "1. item" lines → <ul>/<ol> (a new list starts when the type changes). */
+    function listHtml(block) {
+        var html = '';
+        var type = '';
+        block.replace(/\n$/, '').split('\n').forEach(function (line) {
+            var t = /^\d+\. /.test(line) ? 'ol' : 'ul';
+            if (t !== type) {
+                html += (type ? '</' + type + '>' : '') + '<' + t + ' class="sellai-' + t + '">';
+                type = t;
+            }
+            html += '<li>' + line.replace(/^(?:[-*]|\d+\.) /, '') + '</li>';
+        });
+        return html + '</' + type + '>';
+    }
+    var LINK_RE = /\[([^\]\n]+)\]\(((?:https?:\/\/|\/(?![\/\\]))[^\s()<>"]*)\)|(https?:\/\/[^\s()<>"]+)/gi;
     function fmt(text) {
         if (!text) return '';
-        // Convert raw HTML <a> tags to markdown before escaping so links work
-        var s = text.replace(/<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, '[$2]($1)');
+        var links = [];
+        // Convert raw HTML <a> tags to markdown so they follow the same link rules
+        var s = String(text).replace(/\u0000/g, '')
+            .replace(/<a\s[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, '[$2]($1)');
+        s = s.replace(LINK_RE, function (m, label, href, bare) {
+            var url   = href || bare;
+            var trail = '';
+            if (bare) {
+                trail = (bare.match(/[.,;:!?]+$/) || [''])[0];
+                url   = bare.slice(0, bare.length - trail.length);
+            }
+            var external = /^https?:/i.test(url);
+            links.push('<a href="' + esc(url) + '"' + (external ? ' target="_blank" rel="noopener"' : '') +
+                ' class="sellai-link">' + esc(label || url) + '</a>');
+            return '\u0000' + (links.length - 1) + '\u0000' + trail;
+        });
         s = esc(s);
         s = s.replace(/^### (.+)$/gm, '<h4 class="sellai-h">$1</h4>');
         s = s.replace(/^## (.+)$/gm,  '<h3 class="sellai-h">$1</h3>');
@@ -1055,12 +1116,7 @@
         s = s.replace(/__(.+?)__/g,          '<strong>$1</strong>');
         s = s.replace(/_(.+?)_/g,            '<em>$1</em>');
         s = s.replace(/`([^`]+)`/g, '<code class="sellai-code">$1</code>');
-        s = s.replace(/^[-*] (.+)$/gm, '<li>$1</li>');
-        s = s.replace(/(<li>.*<\/li>\n?)+/g, '<ul class="sellai-ul">$&</ul>');
-        s = s.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
-        s = s.replace(/(<li>.*<\/li>\n?)+/g, function(m) {
-            return m.indexOf('<ul') > -1 ? m : '<ol class="sellai-ol">' + m + '</ol>';
-        });
+        s = s.replace(/(?:^(?:[-*]|\d+\.) .+(?:\n|$))+/gm, listHtml);
         s = s.replace(/((?:^\|.+\|\n?)+)/gm, function(block) {
             var rows = block.trim().split('\n').filter(function(r) {
                 return r.trim() && !r.match(/^\|[-:| ]+\|$/);
@@ -1073,218 +1129,200 @@
             });
             return html + '</tbody></table>';
         });
-        s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank" rel="noopener" class="sellai-link">$1</a>');
-        s = s.replace(/\[([^\]]+)\]\(\/([^\)]*)\)/g, '<a href="/$2" class="sellai-link">$1</a>');
-        s = s.replace(/(^|[^"(])((https?:\/\/)[^\s<\)]+)/g, '$1<a href="$2" target="_blank" rel="noopener" class="sellai-link">$2</a>');
         s = s.replace(/^---$/gm, '<hr class="sellai-hr">');
         s = s.replace(/\n/g, '<br>');
-        return s;
+        return s.replace(/\u0000(\d+)\u0000/g, function (m, i) { return links[+i]; });
     }
     function i18n(key) { return (SellAI.i18n && SellAI.i18n[key]) ? SellAI.i18n[key] : key; }
 
-    /* ══════════════════════════════════════════════ BOOT ══ */
-    $(document).ready(init);
-
-}(jQuery));
-
-/* ═══════════════════════ CONVERSATION HISTORY ══ */
-function loadConversationHistory($chat) {
-    if (!SellAI.user_logged_in) return;
-    $.post(SellAI.ajaxurl,
-        { action: 'sellai_get_history', nonce: SellAI.nonce },
-        function(res) {
-            if (!res.success || !res.data.history || !res.data.history.length) return;
-            renderHistoryPanel($chat, res.data.history);
-        }
-    );
-}
-
-function renderHistoryPanel($chat, history) {
-    if (!history.length) return;
-    var $msgs = $chat.find('.sellai-messages');
-
-    var html = '<div class="sellai-history-panel">'
-             + '<div class="sellai-history-title">' + esc(i18n('history_title')) + '</div>'
-             + '<div class="sellai-history-list">';
-
-    history.forEach(function(conv) {
-        var intent_icon = {
-            'ordered'   : '&#9989;',
-            'wishlist'  : '&#10084;',
-            'interested': '&#128204;',
-            'comparing' : '&#9878;',
-            'browsing'  : '&#128269;'
-        }[conv.intent] || '&#128172;';
-
-        var thumbs = '';
-        if (conv.products && conv.products.length) {
-            thumbs = '<div class="sellai-hist-thumbs">';
-            conv.products.slice(0,3).forEach(function(p) {
-                thumbs += '<img src="' + esc(p.image) + '" alt="' + escName(p.name) + '" title="' + escName(p.name) + '" loading="lazy"/>';
-            });
-            thumbs += '</div>';
-        }
-
-        html += '<div class="sellai-history-item" data-session="' + esc(conv.session_id) + '">'
-              + '<div class="sellai-hist-header">'
-              + '<span class="sellai-hist-icon">' + intent_icon + '</span>'
-              + '<span class="sellai-hist-ago">' + esc(conv.ago) + '</span>'
-              + '<span class="sellai-hist-msgs">' + conv.message_count + ' msg</span>'
-              + '</div>'
-              + '<div class="sellai-hist-summary">' + esc(conv.summary || i18n('history_no_summary')) + '</div>'
-              + thumbs
-              + '<button class="sellai-hist-load" data-session="' + esc(conv.session_id) + '">' + esc(i18n('history_load_btn')) + '</button>'
-              + '</div>';
-    });
-
-    html += '</div></div>';
-
-    var $panel = $(html);
-    $msgs.prepend($panel);
-}
-
-// Bind history load button
-$(document).on('click', '.sellai-hist-load', function() {
-    var $btn     = $(this);
-    var sid      = $btn.data('session');
-    var $chat    = $btn.closest('.sellai-chat');
-    if (!sid || !$chat.length) return;
-
-    $btn.prop('disabled', true).text(i18n('history_loading'));
-
-    $.post(SellAI.ajaxurl,
-        { action: 'sellai_load_conversation', nonce: SellAI.nonce, session_id: sid },
-        function(res) {
-            if (!res.success) { $btn.prop('disabled', false).text(i18n('history_load_btn')); return; }
-            var $msgs = $chat.find('.sellai-messages');
-            $chat.find('.sellai-history-panel').remove();
-
-            // Re-render messages from log
-            (res.data.messages || []).forEach(function(msg) {
-                if (msg.role === 'user') {
-                    appendUserMsgRaw($chat, msg.message);
-                } else {
-                    appendBotMsgRaw($chat, msg.message);
-                }
-            });
-            scrollBottom($chat);
-        }
-    );
-});
-
-function appendUserMsgRaw($chat, text) {
-    $chat.find('.sellai-messages').append(
-        '<div class="sellai-msg sellai-msg-user">'
-        + '<div class="sellai-bubble">' + esc(text) + '</div></div>'
-    );
-}
-function appendBotMsgRaw($chat, text) {
-    $chat.find('.sellai-messages').append(
-        '<div class="sellai-msg sellai-msg-bot">'
-        + '<div class="sellai-bubble">' + fmt(stripDirectives(text)) + '</div></div>'
-    );
-}
-
-/* ═══════════════════════ COMPARISON BADGE ══ */
-// Mark product cards as "being compared" when is_comparison flag received
-function markCompareCards($chat, cards) {
-    if (!cards || !cards.length) return;
-    cards.forEach(function(card) {
-        if (card.compare) {
-            $chat.find('.sellai-pcard[data-product-id="' + card.id + '"] .sellai-pcard-name')
-                 .prepend('<span class="sellai-compare-badge">VS</span> ');
-        }
-    });
-}
-
-/* ═══════════════════ BOOT: load history on init ══ */
-$(document).ready(function() {
-    if (SellAI.user_logged_in) {
-        setTimeout(function() {
-            $('.sellai-chat').each(function() {
-                loadConversationHistory($(this));
-            });
-        }, 600);
+    /* ═══════════════════════ CONVERSATION HISTORY ══ */
+    function loadConversationHistory($chat) {
+        if (!SellAI.user_logged_in) return;
+        $.post(SellAI.ajaxurl,
+            { action: 'sellai_get_history', nonce: SellAI.nonce },
+            function(res) {
+                if (!res.success || !res.data.history || !res.data.history.length) return;
+                renderHistoryPanel($chat, res.data.history);
+            }
+        );
     }
-});
 
-/* ═══════════════════════ PROACTIVE TRIGGERS ══ */
-(function($){
-    if (!SellAI.triggers || !SellAI.triggers.enabled) return;
+    function renderHistoryPanel($chat, history) {
+        if (!history.length) return;
+        var $msgs = $chat.find('.sellai-messages');
 
-    var T = SellAI.triggers;
-    var SUPPRESS_KEY = T.suppress_key || 'sellai_trigger_fired';
-    var VISIT_KEY    = 'sellai_visit_ts';
+        var html = '<div class="sellai-history-panel">'
+                 + '<div class="sellai-history-title">' + esc(i18n('history_title')) + '</div>'
+                 + '<div class="sellai-history-list">';
 
-    function triggerFired() {
-        return sessionStorage.getItem(SUPPRESS_KEY) === '1';
+        history.forEach(function(conv) {
+            var intent_icon = {
+                'ordered'   : '&#9989;',
+                'wishlist'  : '&#10084;',
+                'interested': '&#128204;',
+                'comparing' : '&#9878;',
+                'browsing'  : '&#128269;'
+            }[conv.intent] || '&#128172;';
+
+            var thumbs = '';
+            if (conv.products && conv.products.length) {
+                thumbs = '<div class="sellai-hist-thumbs">';
+                conv.products.slice(0,3).forEach(function(p) {
+                    thumbs += '<img src="' + esc(p.image) + '" alt="' + escName(p.name) + '" title="' + escName(p.name) + '" loading="lazy"/>';
+                });
+                thumbs += '</div>';
+            }
+
+            html += '<div class="sellai-history-item" data-session="' + esc(conv.session_id) + '">'
+                  + '<div class="sellai-hist-header">'
+                  + '<span class="sellai-hist-icon">' + intent_icon + '</span>'
+                  + '<span class="sellai-hist-ago">' + esc(conv.ago) + '</span>'
+                  + '<span class="sellai-hist-msgs">' + conv.message_count + ' msg</span>'
+                  + '</div>'
+                  + '<div class="sellai-hist-summary">' + esc(conv.summary || i18n('history_no_summary')) + '</div>'
+                  + thumbs
+                  + '<button class="sellai-hist-load" data-session="' + esc(conv.session_id) + '">' + esc(i18n('history_load_btn')) + '</button>'
+                  + '</div>';
+        });
+
+        html += '</div></div>';
+
+        var $panel = $(html);
+        $msgs.prepend($panel);
     }
-    function suppressTrigger() {
-        sessionStorage.setItem(SUPPRESS_KEY, '1');
-    }
-    function openAndMessage(msg) {
-        if (triggerFired()) return;
-        suppressTrigger();
-        // Open the chat widget
-        var $btn = $('[data-sellai-target]').first();
-        if ($btn.length && !$btn.hasClass('is-open')) {
-            $btn.trigger('click');
-        }
-        // Wait for chat to open, then send message as bot
-        setTimeout(function(){
-            var $chat = $('.sellai-chat:visible').first();
-            if (!$chat.length) $chat = $('.sellai-chat').first();
-            if ($chat.length) {
-                appendBotMsg($chat, msg);
+
+    // Bind history load button
+    $(document).on('click', '.sellai-hist-load', function() {
+        var $btn     = $(this);
+        var sid      = $btn.data('session');
+        var $chat    = $btn.closest('.sellai-chat');
+        if (!sid || !$chat.length) return;
+
+        $btn.prop('disabled', true).text(i18n('history_loading'));
+
+        $.post(SellAI.ajaxurl,
+            { action: 'sellai_load_conversation', nonce: SellAI.nonce, session_id: sid },
+            function(res) {
+                if (!res.success) { $btn.prop('disabled', false).text(i18n('history_load_btn')); return; }
+                var $msgs = $chat.find('.sellai-messages');
+                $chat.find('.sellai-history-panel').remove();
+
+                // Re-render messages from log
+                (res.data.messages || []).forEach(function(msg) {
+                    if (msg.role === 'user') {
+                        appendUserMsgRaw($chat, msg.message);
+                    } else {
+                        appendBotMsgRaw($chat, msg.message);
+                    }
+                });
                 scrollBottom($chat);
             }
-        }, 500);
+        );
+    });
+
+    function appendUserMsgRaw($chat, text) {
+        $chat.find('.sellai-messages').append(
+            '<div class="sellai-msg sellai-msg-user">'
+            + '<div class="sellai-bubble">' + esc(text) + '</div></div>'
+        );
+    }
+    function appendBotMsgRaw($chat, text) {
+        $chat.find('.sellai-messages').append(
+            '<div class="sellai-msg sellai-msg-bot">'
+            + '<div class="sellai-bubble">' + fmt(stripDirectives(text)) + '</div></div>'
+        );
     }
 
-    // ── Return visit detection ───────────────────────────────────
-    if (T.return && T.return.active) {
-        var lastVisit = localStorage.getItem(VISIT_KEY);
-        var now = Date.now();
-        var windowMs = (T.return.window || 30) * 24 * 60 * 60 * 1000;
-        if (lastVisit && (now - parseInt(lastVisit)) < windowMs) {
-            // It's a return visit
-            setTimeout(function(){ openAndMessage(T.return.message); }, 1500);
-        }
-        localStorage.setItem(VISIT_KEY, now);
-    }
-
-    // ── Scroll depth trigger ─────────────────────────────────────
-    if (T.scroll && T.scroll.active) {
-        var scrollDepth  = T.scroll.depth || 60;
-        var scrollFired  = false;
-        $(window).on('scroll.sellai_trigger', function(){
-            if (triggerFired() || scrollFired) { $(window).off('scroll.sellai_trigger'); return; }
-            var scrollPct = ($(window).scrollTop() + $(window).height()) / $(document).height() * 100;
-            if (scrollPct >= scrollDepth) {
-                scrollFired = true;
-                $(window).off('scroll.sellai_trigger');
-                openAndMessage(T.scroll.message);
+    /* ═══════════════════════ COMPARISON BADGE ══ */
+    // Mark product cards as "being compared" when is_comparison flag received
+    function markCompareCards($chat, cards) {
+        if (!cards || !cards.length) return;
+        cards.forEach(function(card) {
+            if (card.compare) {
+                $chat.find('.sellai-pcard[data-product-id="' + card.id + '"] .sellai-pcard-name')
+                     .prepend('<span class="sellai-compare-badge">VS</span> ');
             }
         });
     }
 
-    // ── Exit intent trigger (desktop only) ────────────────────────
-    if (T.exit && T.exit.active && !/Mobi|Android/i.test(navigator.userAgent)) {
-        var exitFired = false;
-        $(document).on('mouseleave.sellai_exit', function(e){
-            if (e.clientY > 5) return; // only top-of-screen exits
-            if (triggerFired() || exitFired) { $(document).off('mouseleave.sellai_exit'); return; }
-            exitFired = true;
-            $(document).off('mouseleave.sellai_exit');
-            openAndMessage(T.exit.message);
-        });
-    }
+    /* ═══════════════════════ PROACTIVE TRIGGERS (Pro config) ══ */
+    function initTriggers() {
+        if (!SellAI.triggers || !SellAI.triggers.enabled) return;
 
-    // ── Time on page trigger ─────────────────────────────────────
-    if (T.time && T.time.active && T.time.seconds > 0) {
-        setTimeout(function(){
-            if (!triggerFired()) openAndMessage(T.time.message);
-        }, T.time.seconds * 1000);
+        var T = SellAI.triggers;
+        var SUPPRESS_KEY = T.suppress_key || 'sellai_trigger_fired';
+        var VISIT_KEY    = 'sellai_visit_ts';
+
+        function triggerFired() {
+            return sessionStorage.getItem(SUPPRESS_KEY) === '1';
+        }
+        function suppressTrigger() {
+            sessionStorage.setItem(SUPPRESS_KEY, '1');
+        }
+        function openAndMessage(msg) {
+            if (triggerFired()) return;
+            suppressTrigger();
+            // Open the chat widget
+            var $btn = $('[data-sellai-target]').first();
+            if ($btn.length && !$btn.hasClass('is-open')) {
+                $btn.trigger('click');
+            }
+            // Wait for chat to open, then send message as bot
+            setTimeout(function(){
+                var $chat = $('.sellai-chat:visible').first();
+                if (!$chat.length) $chat = $('.sellai-chat').first();
+                if ($chat.length) {
+                    appendBotMsg($chat, msg);
+                    scrollBottom($chat);
+                }
+            }, 500);
+        }
+
+        // ── Return visit detection ───────────────────────────────────
+        if (T.return && T.return.active) {
+            var lastVisit = localStorage.getItem(VISIT_KEY);
+            var now = Date.now();
+            var windowMs = (T.return.window || 30) * 24 * 60 * 60 * 1000;
+            if (lastVisit && (now - parseInt(lastVisit)) < windowMs) {
+                // It's a return visit
+                setTimeout(function(){ openAndMessage(T.return.message); }, 1500);
+            }
+            localStorage.setItem(VISIT_KEY, now);
+        }
+
+        // ── Scroll depth trigger ─────────────────────────────────────
+        if (T.scroll && T.scroll.active) {
+            var scrollDepth  = T.scroll.depth || 60;
+            var scrollFired  = false;
+            $(window).on('scroll.sellai_trigger', function(){
+                if (triggerFired() || scrollFired) { $(window).off('scroll.sellai_trigger'); return; }
+                var scrollPct = ($(window).scrollTop() + $(window).height()) / $(document).height() * 100;
+                if (scrollPct >= scrollDepth) {
+                    scrollFired = true;
+                    $(window).off('scroll.sellai_trigger');
+                    openAndMessage(T.scroll.message);
+                }
+            });
+        }
+
+        // ── Exit intent trigger (desktop only) ────────────────────────
+        if (T.exit && T.exit.active && !/Mobi|Android/i.test(navigator.userAgent)) {
+            var exitFired = false;
+            $(document).on('mouseleave.sellai_exit', function(e){
+                if (e.clientY > 5) return; // only top-of-screen exits
+                if (triggerFired() || exitFired) { $(document).off('mouseleave.sellai_exit'); return; }
+                exitFired = true;
+                $(document).off('mouseleave.sellai_exit');
+                openAndMessage(T.exit.message);
+            });
+        }
+
+        // ── Time on page trigger ─────────────────────────────────────
+        if (T.time && T.time.active && T.time.seconds > 0) {
+            setTimeout(function(){
+                if (!triggerFired()) openAndMessage(T.time.message);
+            }, T.time.seconds * 1000);
+        }
     }
 
     // ── Fullpage sidebar quick buttons ───────────────────────────
@@ -1330,15 +1368,21 @@ $(document).ready(function() {
         var label = (SellAI && SellAI.i18n && SellAI.i18n.btn_choose_variant) ? SellAI.i18n.btn_choose_variant : 'Choose options';
         $('.sellai-btn-cart[data-product-id="' + pid + '"][data-variation-id]').each(function() {
             var $btn = $(this);
-            $btn.replaceWith(
-                $('<a>', {
-                    'class':  'sellai-btn-cart sellai-btn-choose-variant',
-                    'href':   '',
-                    'target': '_blank',
-                    text: label
-                })
-            );
+            $btn.replaceWith(chooseVariantLink($btn.closest('.sellai-pcard'), label));
         });
     });
 
-})(jQuery);
+    /* ══════════════════════════════════════════════ BOOT ══ */
+    $(document).ready(function () {
+        init();
+        initTriggers();
+        if (SellAI.user_logged_in) {
+            setTimeout(function () {
+                $('.sellai-chat').each(function () {
+                    loadConversationHistory($(this));
+                });
+            }, 600);
+        }
+    });
+
+}(jQuery));

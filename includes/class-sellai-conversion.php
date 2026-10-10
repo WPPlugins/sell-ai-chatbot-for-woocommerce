@@ -29,9 +29,7 @@ class SellAI_Conversion {
         $order      = wc_get_order( $order_id );
         if ( ! $order ) return;
 
-        $session_id = isset( $_COOKIE['sellai_session'] )
-            ? sanitize_text_field( wp_unslash( $_COOKIE['sellai_session'] ) )
-            : '';
+        $session_id = SellAI_Session::get_cookie_session_id();
 
         if ( ! $session_id ) return;
 
@@ -45,9 +43,10 @@ class SellAI_Conversion {
         ) );
         if ( ! $has_chat ) return;
 
-        // Avoid double-tracking
-        if ( get_post_meta( $order_id, '_sellai_tracked', true ) ) return;
-        update_post_meta( $order_id, '_sellai_tracked', 1 );
+        // Avoid double-tracking (order meta API — HPOS compatible)
+        if ( $order->get_meta( '_sellai_tracked' ) ) return;
+        $order->update_meta_data( '_sellai_tracked', 1 );
+        $order->save();
         $wpdb->insert(
             $wpdb->prefix . 'sellai_conversions',
             [
@@ -59,6 +58,17 @@ class SellAI_Conversion {
             ],
             [ '%s', '%s', '%d', '%f', '%s' ]
         );
+
+        // Behavioural ranking: purchases are recorded only here, server-side.
+        if ( class_exists( 'SellAI_Search_Log' ) ) {
+            $product_ids = [];
+            foreach ( $order->get_items() as $item ) {
+                if ( $item instanceof WC_Order_Item_Product ) {
+                    $product_ids[] = (int) $item->get_product_id();
+                }
+            }
+            SellAI_Search_Log::log_purchases( $session_id, $product_ids );
+        }
     }
 
     // ---- AJAX tracking (add_to_cart, chat_started, product_viewed) -----------
@@ -283,10 +293,10 @@ class SellAI_Conversion {
         $out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
         fputcsv( $out, [ 'ID', 'Session ID', 'Event', 'Product ID', 'Order ID', 'Order Value', 'Date' ] );
         foreach ( $rows as $row ) {
-            fputcsv( $out, [
+            fputcsv( $out, array_map( 'sellai_csv_cell', [
                 $row['id'], $row['session_id'], $row['event_type'],
                 $row['product_id'], $row['order_id'], $row['order_value'], $row['created_at'],
-            ] );
+            ] ) );
         }
         fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
         exit;

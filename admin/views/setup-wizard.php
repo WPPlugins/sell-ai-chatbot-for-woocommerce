@@ -3,6 +3,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 $opts = array_merge( SellAI_Options::defaults(), (array) SellAI_Options::get() );
 
+// Preset keys are industry template keys (SellAI_Options::industry_templates()).
 $industry_presets = [
     'fashion'     => [
         'icon'      => '👗',
@@ -18,7 +19,7 @@ $industry_presets = [
         'questions' => [ __( "What's the best laptop for under $800?", 'sell-ai-chatbot-for-woocommerce' ), __( "Do you have wireless earbuds?", 'sell-ai-chatbot-for-woocommerce' ), __( "What's your warranty policy?", 'sell-ai-chatbot-for-woocommerce' ) ],
         'faq'       => __( "1-year warranty on all electronics.\nFree shipping on orders over $50.\n30-day returns for unopened items.", 'sell-ai-chatbot-for-woocommerce' ),
     ],
-    'home'        => [
+    'home_garden' => [
         'icon'      => '🛋️',
         'name'      => __( 'Home & Furniture', 'sell-ai-chatbot-for-woocommerce' ),
         'welcome'   => __( "Welcome! I can help you find the perfect furniture and home décor. Tell me about your space and style.", 'sell-ai-chatbot-for-woocommerce' ),
@@ -32,7 +33,7 @@ $industry_presets = [
         'questions' => [ __( "What running shoes do you recommend?", 'sell-ai-chatbot-for-woocommerce' ), __( "Do you have camping gear?", 'sell-ai-chatbot-for-woocommerce' ), __( "Show me gym equipment", 'sell-ai-chatbot-for-woocommerce' ) ],
         'faq'       => __( "Free shipping on orders over $75.\n60-day returns on unused items.\nExpert advice available via chat.", 'sell-ai-chatbot-for-woocommerce' ),
     ],
-    'beauty'      => [
+    'cosmetics'   => [
         'icon'      => '💄',
         'name'      => __( 'Beauty & Personal Care', 'sell-ai-chatbot-for-woocommerce' ),
         'welcome'   => __( "Hi! I'm your beauty consultant. Share your skin type, concerns, or what you're looking for and I'll recommend the perfect products.", 'sell-ai-chatbot-for-woocommerce' ),
@@ -46,7 +47,7 @@ $industry_presets = [
         'questions' => [ __( "What are your bestselling products?", 'sell-ai-chatbot-for-woocommerce' ), __( "Do you have organic options?", 'sell-ai-chatbot-for-woocommerce' ), __( "How long does delivery take?", 'sell-ai-chatbot-for-woocommerce' ) ],
         'faq'       => __( "All perishables ship with ice packs for freshness.\nNext-day delivery available in most areas.", 'sell-ai-chatbot-for-woocommerce' ),
     ],
-    'pets'        => [
+    'petshop'     => [
         'icon'      => '🐾',
         'name'      => __( 'Pet Supplies', 'sell-ai-chatbot-for-woocommerce' ),
         'welcome'   => __( "Hello, pet parent! Tell me about your furry friend — species, breed, age — and I'll help you find everything they need.", 'sell-ai-chatbot-for-woocommerce' ),
@@ -67,7 +68,7 @@ $industry_presets = [
         'questions' => [ __( "Recommend a thriller novel", 'sell-ai-chatbot-for-woocommerce' ), __( "Do you have audiobooks?", 'sell-ai-chatbot-for-woocommerce' ), __( "What are your bestselling books this month?", 'sell-ai-chatbot-for-woocommerce' ) ],
         'faq'       => __( "Standard shipping: 2–4 business days.\nE-books available for instant download.\nReturns accepted on undamaged physical books.", 'sell-ai-chatbot-for-woocommerce' ),
     ],
-    'health'      => [
+    'medical'     => [
         'icon'      => '💊',
         'name'      => __( 'Health & Wellness', 'sell-ai-chatbot-for-woocommerce' ),
         'welcome'   => __( "Hello! I'm here to help you find the right health and wellness products. What are your health goals?", 'sell-ai-chatbot-for-woocommerce' ),
@@ -89,6 +90,8 @@ $industry_presets = [
         'faq'       => __( "Free gift box with every order.\nResizing available for rings.\n30-day returns on unworn items.", 'sell-ai-chatbot-for-woocommerce' ),
     ],
 ];
+$industry_presets = array_intersect_key( $industry_presets, SellAI_Options::industry_templates() );
+$has_api_key      = (string) $opts['openai_api_key'] !== '';
 ?>
 <div class="sa-wizard-bg">
 <div class="sa-wizard">
@@ -206,12 +209,14 @@ $industry_presets = [
                 <label class="sa-wiz-label"><?php esc_html_e( 'API Key', 'sell-ai-chatbot-for-woocommerce' ); ?> <span class="req">*</span></label>
                 <div class="sa-wiz-input-row">
                     <input type="password" id="wizard_api_key" class="sa-wiz-input"
-                           value="<?php echo esc_attr( $opts['openai_api_key'] ); ?>"
-                           placeholder="sk-proj-…" autocomplete="off" />
+                           value=""
+                           placeholder="<?php echo esc_attr( $has_api_key ? '••••••••' . substr( (string) $opts['openai_api_key'], -4 ) : 'sk-proj-…' ); ?>"
+                           data-has-key="<?php echo $has_api_key ? '1' : '0'; ?>"
+                           autocomplete="new-password" />
                     <button type="button" id="wizard_test_api" class="sa-btn sa-btn-secondary"><?php esc_html_e( 'Test', 'sell-ai-chatbot-for-woocommerce' ); ?></button>
                 </div>
                 <div id="wizard_api_test_result" class="sa-wiz-api-msg" style="display:none;"></div>
-                <div class="sa-wiz-hint"><?php esc_html_e( 'Key starts with', 'sell-ai-chatbot-for-woocommerce' ); ?> <code>sk-</code> <?php esc_html_e( 'and is encrypted in the WP database.', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
+                <div class="sa-wiz-hint"><?php esc_html_e( 'Key starts with', 'sell-ai-chatbot-for-woocommerce' ); ?> <code>sk-</code> <?php esc_html_e( 'and is stored in your WordPress database; it is never displayed again after saving.', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
             </div>
 
             <div class="sa-wiz-field">

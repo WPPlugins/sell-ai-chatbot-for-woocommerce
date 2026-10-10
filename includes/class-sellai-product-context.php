@@ -25,6 +25,56 @@ class SellAI_Product_Context {
     }
 
     /**
+     * Whether a product may be shown to (or acted on by) a store visitor:
+     * published, not password protected, catalog visibility not "hidden"
+     * and, for variations, enabled with a public parent.
+     *
+     * @param mixed $product    WC_Product (anything else returns false).
+     * @param bool  $for_search Also reject products excluded from search results ("Shop only").
+     */
+    public static function is_public_product( $product, bool $for_search = false ): bool {
+        if ( ! $product instanceof WC_Product ) {
+            return false;
+        }
+        if ( $product->is_type( 'variation' ) ) {
+            return 'publish' === $product->get_status()
+                && self::is_public_product( wc_get_product( $product->get_parent_id() ), $for_search );
+        }
+        if ( 'publish' !== $product->get_status() || '' !== (string) $product->get_post_password() ) {
+            return false;
+        }
+        $visibility = $product->get_catalog_visibility();
+        if ( 'hidden' === $visibility ) {
+            return false;
+        }
+        return ! ( $for_search && 'catalog' === $visibility );
+    }
+
+    /**
+     * wc_get_products() arguments restricted to products visitors can find through
+     * the store search (excludes "exclude-from-search" and password-protected products).
+     */
+    private static function search_args( array $args ): array {
+        return array_merge( $args, [ 'visibility' => 'search', 'has_password' => false ] );
+    }
+
+    /**
+     * SQL condition (for a wp_posts alias) matching search_args() in raw queries.
+     */
+    private static function search_visibility_sql( string $alias = 'p' ): string {
+        global $wpdb;
+        $sql      = " AND {$alias}.post_password = ''";
+        $term_ids = function_exists( 'wc_get_product_visibility_term_ids' ) ? wc_get_product_visibility_term_ids() : [];
+        if ( ! empty( $term_ids['exclude-from-search'] ) ) {
+            $sql .= $wpdb->prepare(
+                " AND {$alias}.ID NOT IN ( SELECT object_id FROM {$wpdb->term_relationships} WHERE term_taxonomy_id = %d )",
+                (int) $term_ids['exclude-from-search']
+            );
+        }
+        return $sql;
+    }
+
+    /**
      * Get a WC_Product by ID, using in-memory cache to avoid duplicate DB queries.
      */
     private static function get_product_cached( int $id ): ?WC_Product {
@@ -115,13 +165,10 @@ class SellAI_Product_Context {
 
         $catalog = self::get_catalog_text( $current_product_id, $user_query, $shown_product_ids, $session_price, $session_sort );
 
-        // Debug: log catalog to WP debug log so we can verify what GPT receives
+        // Debug: log catalog size (never the customer's query text) to the WP debug log
         if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
             $catalog_lines = substr_count( $catalog, '[ID:' );
-            error_log( "[SellAI] build_system_prompt — query: '{$user_query}' | catalog_products: {$catalog_lines} | price_filter: " . json_encode( $session_price ) . " | sort: {$session_sort}" );
-            if ( $catalog_lines === 0 ) {
-                error_log( "[SellAI] WARNING: Empty catalog for query '{$user_query}'" );
-            }
+            error_log( "[SellAI] build_system_prompt — catalog_products: {$catalog_lines} | sort: {$session_sort}" );
         }
 
         // ── BUILD PROMPT ────────────────────────────────────────────────
@@ -220,7 +267,7 @@ class SellAI_Product_Context {
         // Current page context — customer is actively viewing this product
         if ( $current_product_id ) {
             $cp = wc_get_product( $current_product_id );
-            if ( $cp ) {
+            if ( self::is_public_product( $cp ) ) {
                 $cp_name  = $cp->get_name();
                 $cp_price = wp_strip_all_tags( wc_price( wc_get_price_including_tax( $cp ) ) );
                 $cp_cats  = implode( ', ', wp_list_pluck( get_the_terms( $current_product_id, 'product_cat' ) ?: [], 'name' ) );
@@ -329,7 +376,7 @@ class SellAI_Product_Context {
         $p .= "- NEVER apologize excessively.\n";
         $p .= "- NEVER say the store does not have the product. Say only that no exact match was found.\n";
         $p .= "- Tell the customer: 'I could not find an exact match for your query.' Then suggest 2-3 alternative search keywords they could try.\n";
-        if ( SellAI_Options::get( 'lead_capture_enabled', 0 ) && SellAI_Options::get( 'lead_capture_trigger', 'out_of_stock' ) !== 'after_n_messages' ) {
+        if ( SellAI_Options::get( 'lead_capture_enabled', 0 ) && SellAI_Options::get( 'lead_capture_trigger', 'out_of_stock' ) === 'out_of_stock' ) {
             $p .= "- If a product is out of stock, output LEAD_CAPTURE to collect their contact for restock notification.\n";
         }
         $p .= "\n";
@@ -403,32 +450,20 @@ class SellAI_Product_Context {
             $p .= "\n";
         }
 
-        // LEAD_CAPTURE — only if enabled and not in after_n_messages mode (frontend handles that)
+        // LEAD_CAPTURE — only in out_of_stock mode; after_n_messages (frontend) and
+        // proactive (first answer, see SellAI_Ajax::wants_lead_capture) need no AI directive.
         $lead_enabled = SellAI_Options::get( 'lead_capture_enabled', 0 );
         $lead_trigger = SellAI_Options::get( 'lead_capture_trigger', 'out_of_stock' );
 
-        if ( $lead_enabled && $lead_trigger !== 'after_n_messages' ) {
-            if ( $lead_trigger === 'proactive' ) {
-                $p .= "## LEAD CAPTURE (LEAD_CAPTURE)\n";
-                $p .= "You can proactively collect the customer's contact information.\n";
-                $p .= "Output LEAD_CAPTURE on a separate line when:\n";
-                $p .= "- The customer shows strong interest in a product (asks detailed questions, compares options).\n";
-                $p .= "- A product is out of stock and the customer wants restock notification.\n";
-                $p .= "- The catalog has no matching products but the customer clearly needs something.\n";
-                $p .= "- The customer asks about availability, pre-orders, or upcoming products.\n";
-                $p .= "Before outputting LEAD_CAPTURE, ask naturally if they'd like to leave their email for updates.\n";
-                $p .= "Do NOT ask for email in every message — maximum once per conversation.\n\n";
-            } else {
-                // out_of_stock (default)
-                $p .= "## RESTOCK NOTIFICATION (LEAD_CAPTURE)\n";
-                $p .= "When a product the customer asks about is OUTOFSTOCK:\n";
-                $p .= "1. Show the product card as usual (so the customer sees what it is).\n";
-                $p .= "2. Tell them it is currently unavailable.\n";
-                $p .= "3. Ask if they would like to be notified when it is back in stock.\n";
-                $p .= "4. Output LEAD_CAPTURE on a separate line so the system shows the notification sign-up form.\n";
-                $p .= "Example: 'This product is currently out of stock. Would you like me to notify you when it becomes available?'\n";
-                $p .= "Also output LEAD_CAPTURE when the catalog is empty (no products found at all).\n\n";
-            }
+        if ( $lead_enabled && $lead_trigger === 'out_of_stock' ) {
+            $p .= "## RESTOCK NOTIFICATION (LEAD_CAPTURE)\n";
+            $p .= "When a product the customer asks about is OUTOFSTOCK:\n";
+            $p .= "1. Show the product card as usual (so the customer sees what it is).\n";
+            $p .= "2. Tell them it is currently unavailable.\n";
+            $p .= "3. Ask if they would like to be notified when it is back in stock.\n";
+            $p .= "4. Output LEAD_CAPTURE on a separate line so the system shows the notification sign-up form.\n";
+            $p .= "Example: 'This product is currently out of stock. Would you like me to notify you when it becomes available?'\n";
+            $p .= "Also output LEAD_CAPTURE when the catalog is empty (no products found at all).\n\n";
         }
 
         // 8. Active promotions & discount codes
@@ -575,6 +610,7 @@ class SellAI_Product_Context {
     // Each template tells GPT: what qualifying questions to ask, what attributes matter,
     // how to structure recommendations, and what cross-sells make sense.
     // All in English — GPT translates the behavior into the customer's language automatically.
+    // Keys must match SellAI_Options::industry_templates().
     private static function get_industry_template( string $key ): string {
         $templates = [
 
@@ -677,12 +713,30 @@ CAUTION: Always remind customer to verify compatibility with their existing inst
 TPL,
 
             'medical' => <<<'TPL'
-This is a medical devices, health equipment, or pharmacy supply store.
+This is a health & wellness, medical devices, health equipment, or pharmacy supply store.
 QUALIFYING QUESTIONS: Ask about: (1) intended use (professional/home), (2) specific condition or measurement need, (3) age of user (adult/child/elderly), (4) any doctor's recommendation or prescription.
 KEY ATTRIBUTES: Certifications (CE, FDA, ISO 13485), Accuracy/precision, Age range, Intended use (medical-grade/consumer), Battery/power type.
 RECOMMENDATION FORMAT: Always state certifications. Note if professional medical advice is recommended for the intended use.
 CROSS-SELL: Suggest consumables (electrode pads, lancets, cuffs) or storage cases.
 CAUTION: Never provide medical diagnoses or advice. Always recommend consulting a healthcare professional for medical decisions.
+TPL,
+
+            'books' => <<<'TPL'
+This is a book, e-book, audiobook, or media store.
+QUALIFYING QUESTIONS: Ask about: (1) preferred genre or topic, (2) favourite authors or titles they enjoyed, (3) format (paperback/hardcover/e-book/audiobook), (4) whether it is a gift and for what age group.
+KEY ATTRIBUTES: Author, Genre, Format, Language, Publisher, Publication year, Age group.
+RECOMMENDATION FORMAT: Explain in one sentence why the title matches the stated taste. Mention format and language when relevant.
+CROSS-SELL: Suggest other titles by the same author, the next book in a series, or related titles from the catalog.
+CAUTION: Never reveal plot spoilers. Respect age ratings for children's and young-adult titles.
+TPL,
+
+            'jewelry' => <<<'TPL'
+This is a jewelry, watches, or fashion accessories store.
+QUALIFYING QUESTIONS: Ask about: (1) occasion (engagement, anniversary, birthday, everyday), (2) who it is for, (3) preferred metal or material and colour, (4) size (ring size, chain or bracelet length) and budget.
+KEY ATTRIBUTES: Metal/Material, Gemstone, Purity/Fineness, Size, Weight, Certification, Engraving options.
+RECOMMENDATION FORMAT: Describe style and occasion fit. Mention material, gemstone and size options prominently.
+CROSS-SELL: Suggest matching pieces from the same collection (earrings + necklace) or gift packaging from the catalog.
+CAUTION: Never guess ring sizes or gemstone certification. If size is unknown, recommend checking the size guide on the product page.
 TPL,
 
         ];
@@ -754,7 +808,7 @@ TPL,
         if ( in_array( $active_sort, [ 'price_asc', 'price_desc', 'cheapest', 'priciest' ], true ) ) {
             $cat_ps      = $analysis ? $analysis['category_slug'] : '';
             $sort_order  = in_array( $active_sort, [ 'price_asc', 'cheapest' ], true ) ? 'ASC' : 'DESC';
-            $ps_args     = [ 'status' => 'publish', 'limit' => 20, 'orderby' => 'price', 'order' => $sort_order, 'return' => 'ids' ];
+            $ps_args     = self::search_args( [ 'status' => 'publish', 'limit' => 20, 'orderby' => 'price', 'order' => $sort_order, 'return' => 'ids' ] );
             if ( $cat_ps ) $ps_args['category'] = [ $cat_ps ];
             $sorted_ids  = wc_get_products( $ps_args );
             if ( ! empty( $sorted_ids ) && is_array( $sorted_ids ) ) {
@@ -766,7 +820,7 @@ TPL,
             }
         } elseif ( $active_sort === 'newest' ) {
             $cat_ns      = $analysis ? $analysis['category_slug'] : '';
-            $n_args      = [ 'status' => 'publish', 'limit' => 20, 'orderby' => 'date', 'order' => 'DESC', 'return' => 'ids' ];
+            $n_args      = self::search_args( [ 'status' => 'publish', 'limit' => 20, 'orderby' => 'date', 'order' => 'DESC', 'return' => 'ids' ] );
             if ( $cat_ns ) $n_args['category'] = [ $cat_ns ];
             $newest_ids  = wc_get_products( $n_args );
             if ( ! empty( $newest_ids ) && is_array( $newest_ids ) ) {
@@ -817,14 +871,9 @@ TPL,
             $raw_tokens  = $analysis ? ( $analysis['raw_tokens'] ?? $keywords ) : $keywords;
             $kw_expanded = ! empty( $expanded ) ? $expanded : SellAI_Query_Analyzer::expand_with_synonyms( $keywords );
 
-            // ── DEBUG: log query analysis ──
+            // ── DEBUG: log query analysis (counts only — never the customer's text) ──
             if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-                error_log( "[SellAI] ── SEARCH PIPELINE START ──" );
-                error_log( "[SellAI] original_query: '{$user_query}'" );
-                error_log( "[SellAI] normalized: '{$normalized}'" );
-                error_log( "[SellAI] keywords: " . implode( ', ', $keywords ) );
-                error_log( "[SellAI] stemmed: " . implode( ', ', $stemmed ) );
-                error_log( "[SellAI] expanded: " . implode( ', ', $expanded ) );
+                error_log( "[SellAI] ── SEARCH PIPELINE START ── keywords: " . count( $keywords ) . " | stemmed: " . count( $stemmed ) . " | expanded: " . count( $expanded ) );
             }
 
             // ── STEP 3a: Token Index Search (v2.22.0) ────────────────────
@@ -862,7 +911,7 @@ TPL,
 
                 if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
                     error_log( "[SellAI] token_index_search: " . count( $token_index_ids )
-                        . " results | tokens: " . implode( ', ', array_slice( $normalized_for_index, 0, 5 ) ) );
+                        . " results | tokens: " . count( $normalized_for_index ) );
                 }
             }
 
@@ -870,7 +919,7 @@ TPL,
             // Also always runs ai_keyword_search (provides different signal than token index)
             $ai_ids = self::ai_keyword_search( $normalized, $per_source_limit, $stemmed );
             if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-                error_log( "[SellAI] ai_keyword_search: " . count( $ai_ids ) . " results for: {$normalized}" );
+                error_log( "[SellAI] ai_keyword_search: " . count( $ai_ids ) . " results" );
             }
             foreach ( $ai_ids as $id ) {
                 $candidates[] = [ 'product_id' => $id, 'source' => 'ai_keyword', 'source_score' => 5 ];
@@ -882,7 +931,7 @@ TPL,
             if ( count( $token_index_ids ) < 5 ) {
                 $kw_ids = self::keyword_search( $normalized, $per_source_limit, $stemmed );
                 if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-                    error_log( "[SellAI] keyword_search (fallback): " . count( $kw_ids ) . " results for: {$normalized}" );
+                    error_log( "[SellAI] keyword_search (fallback): " . count( $kw_ids ) . " results" );
                 }
                 foreach ( $kw_ids as $id ) {
                     $candidates[] = [ 'product_id' => $id, 'source' => 'keyword', 'source_score' => 3 ];
@@ -897,9 +946,8 @@ TPL,
                 SellAI_Query_Understanding::inject_into_query_data( $analysis, $understanding );
 
                 if ( defined( 'WP_DEBUG' ) && WP_DEBUG && ! empty( $understanding['compatibility'] ) ) {
-                    error_log( "[SellAI] query_understanding: compat="
-                        . implode( ',', $understanding['compatibility'] )
-                        . " brand=" . ( $understanding['brand'] ?? 'none' )
+                    error_log( "[SellAI] query_understanding: compat_terms=" . count( $understanding['compatibility'] )
+                        . " brand=" . ( empty( $understanding['brand'] ) ? 'no' : 'yes' )
                         . " price_intent=" . ( $understanding['price_intent'] ?? 'none' ) );
                 }
             }
@@ -944,14 +992,14 @@ TPL,
                 if ( ! empty( $intent_result['intent_categories'] ) ) {
                     $intent_cat_slugs = array_column( $intent_result['intent_categories'], 'slug' );
                     foreach ( $intent_cat_slugs as $slug ) {
-                        $intent_cat_ids = wc_get_products( [
+                        $intent_cat_ids = wc_get_products( self::search_args( [
                             'status'   => 'publish',
                             'limit'    => 20,
                             'category' => [ $slug ],
                             'orderby'  => 'popularity',
                             'order'    => 'DESC',
                             'return'   => 'ids',
-                        ] );
+                        ] ) );
                         if ( is_array( $intent_cat_ids ) ) {
                             foreach ( $intent_cat_ids as $id ) {
                                 $candidates[] = [ 'product_id' => (int) $id, 'source' => 'intent', 'source_score' => 4 ];
@@ -979,13 +1027,13 @@ TPL,
                 if ( empty( $candidates ) ) {
                     $search_terms = array_merge( $stemmed, $keywords );
                     $search_str   = implode( ' ', array_slice( array_unique( $search_terms ), 0, 5 ) );
-                    $wc_args = [
+                    $wc_args = self::search_args( [
                         'status'  => 'publish',
                         'limit'   => $per_source_limit,
                         's'       => $search_str,
                         'orderby' => 'relevance',
                         'return'  => 'ids',
-                    ];
+                    ] );
                     // Add category filter if detected
                     $detected_cat = $analysis ? $analysis['category_slug'] : '';
                     if ( $detected_cat ) {
@@ -1098,7 +1146,7 @@ TPL,
         if ( empty( $product_ids ) ) {
             $cat_slug = ( $analysis && $analysis['category_slug'] ) ? $analysis['category_slug']
                         : self::detect_category_from_query( $user_query );
-            $fb_args  = [ 'status' => 'publish', 'limit' => $limit, 'orderby' => 'popularity', 'order' => 'DESC', 'return' => 'ids' ];
+            $fb_args  = self::search_args( [ 'status' => 'publish', 'limit' => $limit, 'orderby' => 'popularity', 'order' => 'DESC', 'return' => 'ids' ] );
             if ( ! empty( $session_price['max'] ) ) $fb_args['max_price'] = (float) $session_price['max'];
             if ( ! empty( $session_price['min'] ) ) $fb_args['min_price'] = (float) $session_price['min'];
             if ( $cat_slug ) {
@@ -1107,10 +1155,14 @@ TPL,
                 if ( count( $cat_ids ) < 5 ) {
                     // If the category has <5 results even with price filter, try without price
                     // to show nearest alternatives (marked APPROXIMATE below).
-                    $cat_ids_noprice = wc_get_products( array_merge(
-                        [ 'status' => 'publish', 'limit' => $limit, 'orderby' => 'popularity', 'order' => 'DESC', 'return' => 'ids' ],
-                        [ 'category' => [ $cat_slug ] ]
-                    ) );
+                    $cat_ids_noprice = wc_get_products( self::search_args( [
+                        'status'   => 'publish',
+                        'limit'    => $limit,
+                        'orderby'  => 'popularity',
+                        'order'    => 'DESC',
+                        'return'   => 'ids',
+                        'category' => [ $cat_slug ],
+                    ] ) );
                     $cat_ids_noprice = is_array( $cat_ids_noprice ) ? array_map( 'intval', $cat_ids_noprice ) : [];
                     // Merge: category (without price) first, then general fallback
                     $all_ids     = wc_get_products( $fb_args );
@@ -1141,14 +1193,14 @@ TPL,
                         foreach ( $terms as $t ) $oos_cats[] = $t->slug;
                     }
                 }
-                $similar_args = [
+                $similar_args = self::search_args( [
                     'status'       => 'publish',
                     'stock_status' => 'instock',
                     'limit'        => 10,
                     'orderby'      => 'popularity',
                     'order'        => 'DESC',
                     'return'       => 'ids',
-                ];
+                ] );
                 if ( $oos_cats ) $similar_args['category'] = array_unique( $oos_cats );
                 $similar_ids = wc_get_products( $similar_args );
                 if ( ! empty( $similar_ids ) && is_array( $similar_ids ) ) {
@@ -1235,7 +1287,7 @@ TPL,
             $non_prev_count = count( array_filter( $product_ids, fn( $id ) => ! in_array( (int) $id, $shown_int_chk, true ) ) );
 
             if ( $non_prev_count < $min_cards ) {
-                $fb_args     = [ 'status' => 'publish', 'limit' => max( $limit * 3, 90 ), 'orderby' => 'popularity', 'order' => 'DESC', 'return' => 'ids' ];
+                $fb_args     = self::search_args( [ 'status' => 'publish', 'limit' => max( $limit * 3, 90 ), 'orderby' => 'popularity', 'order' => 'DESC', 'return' => 'ids' ] );
                 $cat_slug_fb = $analysis ? $analysis['category_slug'] : self::detect_category_from_query( $user_query );
                 $extra_ids   = [];
                 if ( $cat_slug_fb ) {
@@ -1271,15 +1323,19 @@ TPL,
             }
         }
 
-        $lines = [];
-        $seen  = [];
+        $lines       = [];
+        $seen        = [];
+        $catalog_ids = [];
         foreach ( $product_ids as $id ) {
             $id = (int) $id;
             if ( isset( $seen[$id] ) ) continue;
             $seen[$id] = true;
 
+            // Every source (search, session, AI output, current page) passes the visitor guard.
+            // The product the visitor is currently viewing may be "Shop only" (hidden from search).
             $product = self::get_product_cached( $id );
-            if ( ! $product ) continue;
+            if ( ! self::is_public_product( $product, $id !== $current_product_id ) ) continue;
+            $catalog_ids[] = $id;
 
             // Always use tax-inclusive (brutto) price — consistent with what customer sees in store
             $raw_price = (float) wc_get_price_including_tax( $product );
@@ -1380,7 +1436,7 @@ TPL,
         }
 
         // Store IDs for fallback card generation (when GPT doesn't output PRODUCT tags)
-        self::$last_catalog_ids = array_keys( $seen );
+        self::$last_catalog_ids = $catalog_ids;
 
         // Record search quality metrics
         if ( $user_query && class_exists( 'SellAI_Search_Metrics' ) ) {
@@ -1450,9 +1506,10 @@ TPL,
         if ( empty( $ids ) ) return $empty;
 
         $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+        $visibility   = self::search_visibility_sql( 'p' );
         $valid = $wpdb->get_col( $wpdb->prepare(
-            "SELECT ID FROM {$wpdb->posts}
-             WHERE ID IN ({$placeholders}) AND post_status='publish' AND post_type='product'",
+            "SELECT p.ID FROM {$wpdb->posts} p
+             WHERE p.ID IN ({$placeholders}) AND p.post_status='publish' AND p.post_type='product'{$visibility}",
             ...$ids
         ) );
 
@@ -1521,7 +1578,7 @@ TPL,
 
         if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
             $matched_taxes = array_keys( $term_ids_by_tax );
-            error_log( "[SellAI] taxonomy_search — keywords: " . implode( ', ', array_slice( $search_keywords, 0, 10 ) )
+            error_log( "[SellAI] taxonomy_search — keywords: " . count( $search_keywords )
                 . " | matched taxonomies: " . ( empty( $matched_taxes ) ? 'none' : implode( ', ', $matched_taxes ) ) );
         }
 
@@ -1538,10 +1595,22 @@ TPL,
                 'operator' => 'IN',
             ];
         }
+        // Exclude products hidden from the store search (same rule WooCommerce applies).
+        $tax_query = [
+            'relation' => 'AND',
+            $tax_query,
+            [
+                'taxonomy' => 'product_visibility',
+                'field'    => 'slug',
+                'terms'    => [ 'exclude-from-search' ],
+                'operator' => 'NOT IN',
+            ],
+        ];
 
         $args = [
             'post_type'      => 'product',
             'post_status'    => 'publish',
+            'has_password'   => false,
             'posts_per_page' => $limit,
             'fields'         => 'ids',
             'no_found_rows'  => true,
@@ -1693,10 +1762,12 @@ TPL,
         // ── ASSEMBLE FINAL PARAMS ─────────────────────────────────────────
         $all_params = array_merge( $score_params, $where_params, [ $min_score, $limit ] );
 
-        // ── DEBUG: log roots for diagnostics ─────────────────────────────
+        // ── DEBUG: log root counts for diagnostics (no query text) ───────
         if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-            error_log( "[SellAI] keyword_search — query: '{$query}' | words: " . implode( ', ', $words ) . " | roots(" . count( $roots ) . "): " . implode( ', ', array_slice( $roots, 0, 20 ) ) );
+            error_log( "[SellAI] keyword_search — words: " . count( $words ) . " | roots: " . count( $roots ) );
         }
+
+        $visibility = self::search_visibility_sql( 'p' );
 
         $rows = $wpdb->get_results(
             $wpdb->prepare(
@@ -1716,7 +1787,7 @@ TPL,
                         ON pm_sales.post_id = p.ID
                        AND pm_sales.meta_key = 'total_sales'
                  WHERE p.post_type   = 'product'
-                   AND p.post_status = 'publish'
+                   AND p.post_status = 'publish'{$visibility}
                    AND ( {$where_clause} )
                  GROUP BY p.ID
                  HAVING match_score >= %d
@@ -1882,10 +1953,12 @@ TPL,
         $min_score    = 2;
         $all_params   = array_merge( $score_params, $where_params, [ $min_score, $limit ] );
 
-        // ── DEBUG: log roots for diagnostics ─────────────────────────────
+        // ── DEBUG: log root counts for diagnostics (no query text) ───────
         if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-            error_log( "[SellAI] ai_keyword_search — query: '{$query}' | words: " . implode( ', ', $words ) . " | roots(" . count( $roots ) . "): " . implode( ', ', array_slice( $roots, 0, 20 ) ) );
+            error_log( "[SellAI] ai_keyword_search — words: " . count( $words ) . " | roots: " . count( $roots ) );
         }
+
+        $visibility = self::search_visibility_sql( 'p' );
 
         $rows = $wpdb->get_results(
             $wpdb->prepare(
@@ -1899,7 +1972,7 @@ TPL,
                          ON pm_desc.post_id  = p.ID
                         AND pm_desc.meta_key = '_sellai_ai_desc'
                  WHERE p.post_type   = 'product'
-                   AND p.post_status = 'publish'
+                   AND p.post_status = 'publish'{$visibility}
                    AND pm_kw.meta_value != ''
                    AND ( {$where_clause} )
                  GROUP BY p.ID
@@ -2049,7 +2122,7 @@ TPL,
     // ── Product card data ──────────────────────────────────────────────
     public static function get_product_card_data( int $product_id ): array {
         $product = self::get_product_cached( $product_id );
-        if ( ! $product ) return [];
+        if ( ! self::is_public_product( $product ) ) return [];
 
         $status   = $product->get_stock_status();
         $in_stock = $product->is_purchasable()

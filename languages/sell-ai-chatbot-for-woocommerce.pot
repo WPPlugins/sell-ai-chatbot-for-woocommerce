@@ -1,0 +1,2354 @@
+# Copyright (C) 2026 creatywniwsieci.pl
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Sell.AI Chatbot for WooCommerce 1.4.6\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/sell-ai-chatbot-for-woocommerce\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-10-10T17:12:17+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: sell-ai-chatbot-for-woocommerce\n"
+
+#. Plugin Name of the plugin
+#: sell-ai.php
+#: includes/class-sellai-privacy.php:226
+msgid "Sell.AI Chatbot for WooCommerce"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: sell-ai.php
+msgid "https://trysellai.com"
+msgstr ""
+
+#. Description of the plugin
+#: sell-ai.php
+msgid "AI-powered sales chatbot for WooCommerce. Helps customers find products, answers questions and boosts conversions. Powered by OpenAI GPT-5."
+msgstr ""
+
+#. Author of the plugin
+#: sell-ai.php
+msgid "creatywniwsieci.pl"
+msgstr ""
+
+#. Author URI of the plugin
+#: sell-ai.php
+msgid "https://creatywniwsieci.pl"
+msgstr ""
+
+#: admin/class-sellai-admin.php:158
+#: admin/views/settings.php:15
+msgid "Dashboard"
+msgstr ""
+
+#: admin/class-sellai-admin.php:159
+#: admin/class-sellai-admin.php:534
+#: admin/views/dashboard.php:32
+#: admin/views/dashboard.php:121
+#: admin/views/settings.php:11
+msgid "Settings"
+msgstr ""
+
+#: admin/class-sellai-admin.php:162
+#: admin/class-sellai-admin.php:163
+#: admin/views/dashboard.php:124
+#: admin/views/data.php:9
+msgid "Analytics"
+msgstr ""
+
+#: admin/class-sellai-admin.php:164
+#: admin/views/dashboard.php:136
+#: admin/views/search-ai.php:9
+msgid "Search & AI"
+msgstr ""
+
+#: admin/class-sellai-admin.php:165
+#: admin/views/dashboard.php:86
+#: admin/views/system.php:9
+msgid "System"
+msgstr ""
+
+#: admin/class-sellai-admin.php:411
+#: admin/views/dashboard.php:139
+#: admin/views/diagnostics.php:10
+msgid "Diagnostics"
+msgstr ""
+
+#: admin/class-sellai-admin.php:458
+msgid "Search Index"
+msgstr ""
+
+#: admin/class-sellai-admin.php:459
+#: admin/views/search-ai.php:122
+msgid "Synonyms"
+msgstr ""
+
+#: admin/class-sellai-admin.php:535
+#: sell-ai.php:89
+msgid "Upgrade to Pro →"
+msgstr ""
+
+#: admin/class-sellai-admin.php:551
+msgid "Sell.AI: the last request to OpenAI failed."
+msgstr ""
+
+#. translators: 1: date and time of the error, 2: HTTP status code (0 = connection error)
+#: admin/class-sellai-admin.php:553
+#, php-format
+msgid "Time: %1$s, HTTP status: %2$d. Visitors saw a generic error message. Use \"Test\" on the API settings tab to verify the key."
+msgstr ""
+
+#: admin/class-sellai-product-keywords.php:29
+msgid "Sell.AI Search Keywords"
+msgstr ""
+
+#: admin/class-sellai-product-keywords.php:42
+msgid "Comma-separated search keywords and synonyms for this product (e.g. colloquial names, common misspellings). Used by the chatbot search to match customer queries that don't use the exact product title."
+msgstr ""
+
+#: admin/class-sellai-product-keywords.php:44
+msgid "e.g. pendrive, flash drive, usb stick"
+msgstr ""
+
+#: admin/class-sellai-product-keywords.php:47
+msgid "This field can also be filled automatically for all products via Sell.AI → Search & AI → AI Enrichment."
+msgstr ""
+
+#: admin/views/dashboard.php:13
+msgid "Chatbot status updated."
+msgstr ""
+
+#: admin/views/dashboard.php:29
+msgid "Disable chatbot"
+msgstr ""
+
+#: admin/views/dashboard.php:29
+msgid "Enable chatbot"
+msgstr ""
+
+#: admin/views/dashboard.php:42
+msgid "OpenAI API key missing"
+msgstr ""
+
+#: admin/views/dashboard.php:43
+msgid "The chatbot will not work."
+msgstr ""
+
+#: admin/views/dashboard.php:43
+msgid "Add API key →"
+msgstr ""
+
+#: admin/views/dashboard.php:47
+msgid "Run setup wizard"
+msgstr ""
+
+#: admin/views/dashboard.php:56
+msgid "Conversations today"
+msgstr ""
+
+#: admin/views/dashboard.php:60
+#: includes/class-sellai-privacy.php:136
+msgid "Messages"
+msgstr ""
+
+#: admin/views/dashboard.php:64
+msgid "New leads"
+msgstr ""
+
+#: admin/views/dashboard.php:68
+msgid "Revenue"
+msgstr ""
+
+#: admin/views/dashboard.php:74
+#: admin/views/data.php:30
+msgid "Pro Analytics"
+msgstr ""
+
+#: admin/views/dashboard.php:75
+msgid "See conversion rates, top products, revenue attribution, and API cost over time — as charts, updated daily."
+msgstr ""
+
+#: admin/views/dashboard.php:77
+#: admin/views/data.php:33
+msgid "Unlock analytics →"
+msgstr ""
+
+#: admin/views/dashboard.php:89
+#: admin/views/settings.php:49
+#: admin/views/setup-wizard.php:209
+msgid "API Key"
+msgstr ""
+
+#: admin/views/dashboard.php:91
+msgid "● Configured"
+msgstr ""
+
+#: admin/views/dashboard.php:93
+msgid "● Missing"
+msgstr ""
+
+#: admin/views/dashboard.php:98
+#: admin/views/diagnostics.php:103
+msgid "Chatbot"
+msgstr ""
+
+#: admin/views/dashboard.php:100
+msgid "● Active"
+msgstr ""
+
+#: admin/views/dashboard.php:102
+msgid "● Disabled"
+msgstr ""
+
+#: admin/views/dashboard.php:107
+msgid "Last activity"
+msgstr ""
+
+#: admin/views/dashboard.php:111
+msgid "No data"
+msgstr ""
+
+#: admin/views/dashboard.php:118
+msgid "Navigation"
+msgstr ""
+
+#: admin/views/dashboard.php:127
+msgid "Logs"
+msgstr ""
+
+#: admin/views/dashboard.php:130
+#: admin/views/data.php:18
+#: admin/views/diagnostics.php:134
+#: admin/views/leads.php:5
+#: admin/views/system.php:129
+msgid "Leads"
+msgstr ""
+
+#: admin/views/dashboard.php:142
+msgid "Setup Wizard"
+msgstr ""
+
+#: admin/views/dashboard.php:155
+msgid "Recent conversations"
+msgstr ""
+
+#: admin/views/dashboard.php:156
+#: admin/views/dashboard.php:180
+msgid "View all →"
+msgstr ""
+
+#: admin/views/dashboard.php:171
+#: admin/views/data.php:73
+msgid "No conversations yet."
+msgstr ""
+
+#: admin/views/dashboard.php:179
+msgid "Recent leads"
+msgstr ""
+
+#: admin/views/dashboard.php:198
+#: admin/views/data.php:161
+msgid "No leads yet."
+msgstr ""
+
+#: admin/views/data.php:17
+msgid "Conversations"
+msgstr ""
+
+#: admin/views/data.php:31
+msgid "See conversion rates, top products by click-through, revenue attributed to the chatbot, and API cost over time — as charts."
+msgstr ""
+
+#: admin/views/data.php:44
+#: includes/class-sellai-privacy.php:109
+msgid "Role"
+msgstr ""
+
+#: admin/views/data.php:46
+msgid "all"
+msgstr ""
+
+#: admin/views/data.php:47
+#: admin/views/data.php:130
+#: admin/views/logs.php:82
+msgid "Customer"
+msgstr ""
+
+#: admin/views/data.php:52
+msgid "From"
+msgstr ""
+
+#: admin/views/data.php:56
+msgid "To"
+msgstr ""
+
+#: admin/views/data.php:60
+msgid "Search"
+msgstr ""
+
+#: admin/views/data.php:62
+msgid "Search in messages…"
+msgstr ""
+
+#: admin/views/data.php:66
+#: admin/views/logs.php:36
+msgid "Filter"
+msgstr ""
+
+#: admin/views/data.php:67
+#: admin/views/logs.php:37
+msgid "Clear"
+msgstr ""
+
+#: admin/views/data.php:77
+msgid "Total:"
+msgstr ""
+
+#: admin/views/data.php:77
+msgid "entries"
+msgstr ""
+
+#. translators: 1: current page number, 2: total pages
+#: admin/views/data.php:78
+#, php-format
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#: admin/views/data.php:106
+msgid "msg"
+msgstr ""
+
+#: admin/views/data.php:152
+msgid "leads total"
+msgstr ""
+
+#: admin/views/data.php:155
+#: admin/views/leads.php:9
+msgid "Export CSV"
+msgstr ""
+
+#: admin/views/data.php:167
+#: admin/views/leads.php:18
+#: includes/class-sellai-privacy.php:82
+msgid "Email"
+msgstr ""
+
+#: admin/views/data.php:168
+#: admin/views/leads.php:19
+#: admin/views/setup-wizard.php:245
+#: includes/class-sellai-privacy.php:83
+msgid "Name"
+msgstr ""
+
+#: admin/views/data.php:169
+#: includes/class-sellai-privacy.php:84
+msgid "Context"
+msgstr ""
+
+#: admin/views/data.php:170
+#: admin/views/leads.php:21
+#: admin/views/system.php:121
+#: includes/class-sellai-privacy.php:85
+msgid "Status"
+msgstr ""
+
+#: admin/views/data.php:171
+#: admin/views/leads.php:22
+#: includes/class-sellai-privacy.php:87
+#: includes/class-sellai-privacy.php:111
+#: includes/class-sellai-privacy.php:161
+msgid "Date"
+msgstr ""
+
+#: admin/views/diagnostics.php:58
+msgid "System status"
+msgstr ""
+
+#: admin/views/diagnostics.php:61
+msgid "PHP version"
+msgstr ""
+
+#: admin/views/diagnostics.php:64
+#: admin/views/system.php:46
+#: admin/views/system.php:153
+msgid "OK"
+msgstr ""
+
+#: admin/views/diagnostics.php:64
+msgid "Required >= 8.0"
+msgstr ""
+
+#: admin/views/diagnostics.php:68
+msgid "WordPress version"
+msgstr ""
+
+#: admin/views/diagnostics.php:72
+msgid "WooCommerce version"
+msgstr ""
+
+#: admin/views/diagnostics.php:77
+msgid "Not detected"
+msgstr ""
+
+#: admin/views/diagnostics.php:82
+#: admin/views/system.php:79
+msgid "OpenAI API key"
+msgstr ""
+
+#: admin/views/diagnostics.php:83
+#: admin/views/system.php:80
+msgid "Configured"
+msgstr ""
+
+#: admin/views/diagnostics.php:83
+msgid "Not configured"
+msgstr ""
+
+#: admin/views/diagnostics.php:86
+msgid "API connection test"
+msgstr ""
+
+#: admin/views/diagnostics.php:90
+msgid "Test connection"
+msgstr ""
+
+#: admin/views/diagnostics.php:100
+#: admin/views/system.php:76
+msgid "Plugin status"
+msgstr ""
+
+#: admin/views/diagnostics.php:104
+#: admin/views/diagnostics.php:108
+#: admin/views/system.php:92
+msgid "Enabled"
+msgstr ""
+
+#: admin/views/diagnostics.php:104
+#: admin/views/diagnostics.php:108
+#: admin/views/system.php:92
+msgid "Disabled"
+msgstr ""
+
+#: admin/views/diagnostics.php:107
+#: admin/views/settings.php:580
+msgid "Logging"
+msgstr ""
+
+#: admin/views/diagnostics.php:111
+msgid "Active OpenAI model"
+msgstr ""
+
+#: admin/views/diagnostics.php:115
+#: admin/views/settings.php:585
+msgid "Log retention"
+msgstr ""
+
+#: admin/views/diagnostics.php:116
+#: admin/views/settings.php:588
+msgid "days"
+msgstr ""
+
+#: admin/views/diagnostics.php:123
+#: admin/views/system.php:114
+msgid "Database tables"
+msgstr ""
+
+#: admin/views/diagnostics.php:126
+#: admin/views/system.php:118
+msgid "Table"
+msgstr ""
+
+#: admin/views/diagnostics.php:127
+#: admin/views/system.php:119
+msgid "Rows"
+msgstr ""
+
+#: admin/views/diagnostics.php:128
+msgid "Size (est.)"
+msgstr ""
+
+#: admin/views/diagnostics.php:132
+#: admin/views/system.php:127
+msgid "Chat logs"
+msgstr ""
+
+#: admin/views/diagnostics.php:133
+#: admin/views/system.php:128
+msgid "Conversions"
+msgstr ""
+
+#: admin/views/diagnostics.php:154
+#: admin/views/system.php:153
+msgid "Table missing"
+msgstr ""
+
+#: admin/views/diagnostics.php:166
+msgid "Cron jobs"
+msgstr ""
+
+#: admin/views/diagnostics.php:170
+msgid "Old logs cleanup"
+msgstr ""
+
+#: admin/views/diagnostics.php:184
+#: admin/views/diagnostics.php:187
+#: admin/views/system.php:102
+msgid "Scheduled"
+msgstr ""
+
+#: admin/views/diagnostics.php:185
+msgid "Next run:"
+msgstr ""
+
+#: admin/views/diagnostics.php:189
+#: admin/views/system.php:105
+msgid "Not scheduled"
+msgstr ""
+
+#: admin/views/diagnostics.php:201
+msgid "Debug information"
+msgstr ""
+
+#: admin/views/diagnostics.php:206
+msgid "Plugin version"
+msgstr ""
+
+#: admin/views/diagnostics.php:210
+msgid "WordPress memory limit"
+msgstr ""
+
+#: admin/views/diagnostics.php:218
+msgid "WordPress max upload size"
+msgstr ""
+
+#: admin/views/diagnostics.php:227
+#: admin/views/system.php:164
+msgid "Search debug reports"
+msgstr ""
+
+#. translators: %s: URL to settings page
+#: admin/views/diagnostics.php:235
+#, php-format
+msgid "Debug mode is <strong>disabled</strong>. Enable it in <a href=\"%s\">Settings → Advanced</a> to log detailed reports for every search."
+msgstr ""
+
+#: admin/views/diagnostics.php:241
+msgid "Debug mode is <strong style=\"color:#16a34a\">active</strong>. Every search saves a full report: tokens, candidate sources, detailed product scoring."
+msgstr ""
+
+#: admin/views/diagnostics.php:244
+#: admin/views/system.php:173
+msgid "Refresh"
+msgstr ""
+
+#: admin/views/diagnostics.php:247
+msgid "Click \"Refresh\" to load the latest reports."
+msgstr ""
+
+#: admin/views/leads.php:8
+msgid "total leads captured via chatbot"
+msgstr ""
+
+#: admin/views/leads.php:13
+msgid "No leads yet. Leads are captured when customers ask about out-of-stock products or when the chatbot collects their email."
+msgstr ""
+
+#: admin/views/leads.php:20
+msgid "Interested in"
+msgstr ""
+
+#: admin/views/leads.php:23
+#: admin/views/search-ai.php:124
+msgid "Actions"
+msgstr ""
+
+#: admin/views/logs.php:5
+msgid "Chat Logs"
+msgstr ""
+
+#: admin/views/logs.php:12
+msgid "Role:"
+msgstr ""
+
+#: admin/views/logs.php:14
+msgid "— all —"
+msgstr ""
+
+#: admin/views/logs.php:21
+msgid "From:"
+msgstr ""
+
+#: admin/views/logs.php:26
+msgid "To:"
+msgstr ""
+
+#: admin/views/logs.php:31
+msgid "Search:"
+msgstr ""
+
+#: admin/views/logs.php:32
+msgid "Search messages..."
+msgstr ""
+
+#: admin/views/logs.php:43
+msgid "No chat logs yet. Logs will appear here when customers start using the chatbot."
+msgstr ""
+
+#: admin/views/logs.php:47
+msgid "Total conversations:"
+msgstr ""
+
+#: admin/views/logs.php:82
+msgid "AI"
+msgstr ""
+
+#: admin/views/logs.php:93
+msgid "tokens"
+msgstr ""
+
+#: admin/views/search-ai.php:34
+#: admin/views/system.php:130
+msgid "Search index"
+msgstr ""
+
+#: admin/views/search-ai.php:36
+msgid "Fast B-tree index. Rebuild after bulk enrichment or product import."
+msgstr ""
+
+#: admin/views/search-ai.php:41
+msgid "Products in index"
+msgstr ""
+
+#: admin/views/search-ai.php:43
+msgid "Tokens"
+msgstr ""
+
+#: admin/views/search-ai.php:45
+msgid "To synchronize"
+msgstr ""
+
+#: admin/views/search-ai.php:49
+msgid "Check status"
+msgstr ""
+
+#: admin/views/search-ai.php:55
+msgid "Rebuild index"
+msgstr ""
+
+#: admin/views/search-ai.php:58
+msgid "Synchronize"
+msgstr ""
+
+#: admin/views/search-ai.php:61
+msgid "Clear lock"
+msgstr ""
+
+#: admin/views/search-ai.php:70
+msgid "Semantic Search (RAG)"
+msgstr ""
+
+#: admin/views/search-ai.php:71
+msgid "Keyword search only returns exact matches. Semantic Search understands intent: \"something warm for winter\" finds jackets, sweaters, fleeces — even if those words never appear in the query. Works on every conversation, no extra setup required."
+msgstr ""
+
+#: admin/views/search-ai.php:72
+msgid "Currently active: keyword search only."
+msgstr ""
+
+#: admin/views/search-ai.php:73
+msgid "Upgrade for semantic search →"
+msgstr ""
+
+#: admin/views/search-ai.php:85
+msgid "Search synonyms"
+msgstr ""
+
+#: admin/views/search-ai.php:87
+msgid "Synonym pairs expanding queries. E.g. \"pendrive\" → \"flash drive, usb drive\"."
+msgstr ""
+
+#: admin/views/search-ai.php:91
+msgid "AI Synonym Auto-generate"
+msgstr ""
+
+#: admin/views/search-ai.php:92
+msgid "Pro scans your catalog and suggests hundreds of synonym pairs automatically — regional names, slang, abbreviations — so customers always find what they're looking for."
+msgstr ""
+
+#: admin/views/search-ai.php:98
+msgid "Main term (e.g. pendrive)"
+msgstr ""
+
+#: admin/views/search-ai.php:100
+msgid "Synonyms (comma-separated)"
+msgstr ""
+
+#: admin/views/search-ai.php:103
+msgid "All"
+msgstr ""
+
+#: admin/views/search-ai.php:109
+msgid "+ Add"
+msgstr ""
+
+#: admin/views/search-ai.php:110
+msgid "Cancel"
+msgstr ""
+
+#: admin/views/search-ai.php:115
+msgid "Load synonym list"
+msgstr ""
+
+#: admin/views/search-ai.php:121
+msgid "Term"
+msgstr ""
+
+#: admin/views/search-ai.php:123
+#: admin/views/search-maintenance.php:162
+msgid "Language"
+msgstr ""
+
+#: admin/views/search-ai.php:129
+msgid "No synonyms."
+msgstr ""
+
+#: admin/views/search-ai.php:134
+msgid "AI Product Enrichment"
+msgstr ""
+
+#: admin/views/search-ai.php:135
+msgid "Pro auto-generates SEO keywords, long-tail search terms, and rich descriptions for your entire catalog — in minutes, no manual work."
+msgstr ""
+
+#: admin/views/search-ai.php:137
+msgid "Enrich my catalog →"
+msgstr ""
+
+#: admin/views/search-maintenance.php:19
+msgid "AI Search Maintenance"
+msgstr ""
+
+#: admin/views/search-maintenance.php:21
+msgid "Tools for safely managing search indexes, cache and debug mode."
+msgstr ""
+
+#: admin/views/search-maintenance.php:33
+msgid "Tokens in index"
+msgstr ""
+
+#: admin/views/search-maintenance.php:34
+msgid "Embeddings coverage"
+msgstr ""
+
+#: admin/views/search-maintenance.php:35
+msgid "Transients in cache"
+msgstr ""
+
+#: admin/views/search-maintenance.php:36
+#: admin/views/search-maintenance.php:138
+msgid "Search debug mode"
+msgstr ""
+
+#: admin/views/search-maintenance.php:58
+msgid "Rebuild search index"
+msgstr ""
+
+#: admin/views/search-maintenance.php:60
+msgid "Clears and rebuilds the"
+msgstr ""
+
+#: admin/views/search-maintenance.php:60
+msgid "Required after importing new products or changing category names."
+msgstr ""
+
+#: admin/views/search-maintenance.php:65
+msgid "Rebuild token index"
+msgstr ""
+
+#: admin/views/search-maintenance.php:71
+msgid "Rebuild AI keywords"
+msgstr ""
+
+#: admin/views/search-maintenance.php:73
+msgid "Re-generates"
+msgstr ""
+
+#: admin/views/search-maintenance.php:73
+msgid "meta for all products. Useful when product descriptions have been changed."
+msgstr ""
+
+#: admin/views/search-maintenance.php:78
+msgid "Run AI enrichment"
+msgstr ""
+
+#: admin/views/search-maintenance.php:84
+msgid "Clear search cache"
+msgstr ""
+
+#: admin/views/search-maintenance.php:86
+msgid "Removes all"
+msgstr ""
+
+#: admin/views/search-maintenance.php:86
+msgid "transients and resets runtime caches (synonyms, ranker, query analyzer). Safe operation."
+msgstr ""
+
+#: admin/views/search-maintenance.php:91
+msgid "Clear cache"
+msgstr ""
+
+#: admin/views/search-maintenance.php:97
+#: admin/views/search-maintenance.php:104
+msgid "Reset embeddings cache"
+msgstr ""
+
+#: admin/views/search-maintenance.php:99
+msgid "Clears category and product embedding transients. New searches will rebuild the cache automatically. Does not delete database data."
+msgstr ""
+
+#: admin/views/search-maintenance.php:110
+msgid "Recalculate field lengths (BM25)"
+msgstr ""
+
+#: admin/views/search-maintenance.php:112
+msgid "Rebuilds the index, recalibrating BM25 field-length normalization. Recommended after bulk changes to product descriptions."
+msgstr ""
+
+#: admin/views/search-maintenance.php:117
+msgid "Recalculate and rebuild"
+msgstr ""
+
+#: admin/views/search-maintenance.php:123
+#: admin/views/search-maintenance.php:130
+msgid "Flush runtime cache"
+msgstr ""
+
+#: admin/views/search-maintenance.php:125
+msgid "Resets static PHP class caches (ranker, synonyms, analyzer). No database impact. Useful after deploying a new version."
+msgstr ""
+
+#: admin/views/search-maintenance.php:140
+msgid "When enabled, every query logs a full scoring breakdown for all candidates."
+msgstr ""
+
+#. translators: %s: maximum number of queries stored
+#: admin/views/search-maintenance.php:141
+#, php-format
+msgid "Results available in the history below (last %s queries)."
+msgstr ""
+
+#. translators: %s: maximum number of queries stored
+#: admin/views/search-maintenance.php:142
+msgid "Do not leave enabled permanently in production"
+msgstr ""
+
+#. translators: %s: maximum number of queries stored
+#: admin/views/search-maintenance.php:142
+msgid "increases CPU and storage usage."
+msgstr ""
+
+#: admin/views/search-maintenance.php:149
+msgid "Disable debug"
+msgstr ""
+
+#: admin/views/search-maintenance.php:149
+msgid "Enable debug"
+msgstr ""
+
+#: admin/views/search-maintenance.php:152
+msgid "Debug is active — queries are being logged."
+msgstr ""
+
+#: admin/views/search-maintenance.php:152
+msgid "Debug disabled."
+msgstr ""
+
+#. translators: %d: number of queries in history
+#: admin/views/search-maintenance.php:157
+#, php-format
+msgid "Query history (last %d)"
+msgstr ""
+
+#: admin/views/search-maintenance.php:161
+msgid "Query"
+msgstr ""
+
+#: admin/views/search-maintenance.php:163
+msgid "Time"
+msgstr ""
+
+#: admin/views/search-maintenance.php:164
+msgid "Results"
+msgstr ""
+
+#: admin/views/search-maintenance.php:165
+msgid "Timestamp"
+msgstr ""
+
+#: admin/views/search-maintenance.php:183
+msgid "No history yet. Send a chat message to log the first query."
+msgstr ""
+
+#: admin/views/search-maintenance.php:185
+msgid "Enable debug mode to start logging queries."
+msgstr ""
+
+#: admin/views/settings.php:20
+msgid "Settings saved."
+msgstr ""
+
+#: admin/views/settings.php:46
+msgid "OpenAI Connection"
+msgstr ""
+
+#: admin/views/settings.php:58
+#: admin/views/setup-wizard.php:216
+#: admin/views/system.php:86
+msgid "Test"
+msgstr ""
+
+#: admin/views/settings.php:62
+msgid "A key is saved. Leave the field empty to keep it, or paste a new key to replace it."
+msgstr ""
+
+#: admin/views/settings.php:64
+msgid "Remove the saved API key"
+msgstr ""
+
+#. translators: %s: URL link to platform.openai.com
+#: admin/views/settings.php:66
+#, php-format
+msgid "Get your key at %s."
+msgstr ""
+
+#: admin/views/settings.php:70
+#: admin/views/setup-wizard.php:223
+msgid "Model"
+msgstr ""
+
+#: admin/views/settings.php:74
+msgid "GPT-5 (recommended)"
+msgstr ""
+
+#: admin/views/settings.php:75
+msgid "GPT-5 Mini — fast and cheap"
+msgstr ""
+
+#: admin/views/settings.php:83
+msgid "Max tokens"
+msgstr ""
+
+#: admin/views/settings.php:87
+msgid "Max response length (100–4000). Default: 600."
+msgstr ""
+
+#: admin/views/settings.php:91
+msgid "Temperature"
+msgstr ""
+
+#: admin/views/settings.php:95
+msgid "Response creativity (0–1). Lower = more predictable."
+msgstr ""
+
+#: admin/views/settings.php:102
+msgid "Chatbot status"
+msgstr ""
+
+#: admin/views/settings.php:109
+msgid "Chatbot active"
+msgstr ""
+
+#: admin/views/settings.php:109
+msgid "Chatbot disabled"
+msgstr ""
+
+#: admin/views/settings.php:110
+msgid "Quick enable/disable without changing settings."
+msgstr ""
+
+#: admin/views/settings.php:115
+#: admin/views/settings.php:380
+msgid "Online"
+msgstr ""
+
+#: admin/views/settings.php:115
+msgid "Offline"
+msgstr ""
+
+#: admin/views/settings.php:118
+msgid "Disable"
+msgstr ""
+
+#: admin/views/settings.php:118
+#: admin/views/settings.php:348
+msgid "Enable"
+msgstr ""
+
+#: admin/views/settings.php:125
+msgid "Shortcodes"
+msgstr ""
+
+#: admin/views/settings.php:129
+msgid "Embedded chat"
+msgstr ""
+
+#: admin/views/settings.php:131
+msgid "Embeds the chat widget in page content."
+msgstr ""
+
+#: admin/views/settings.php:134
+msgid "Full screen"
+msgstr ""
+
+#: admin/views/settings.php:136
+msgid "Full page dedicated to chat."
+msgstr ""
+
+#: admin/views/settings.php:148
+msgid "Appearance"
+msgstr ""
+
+#: admin/views/settings.php:151
+msgid "Chatbot name"
+msgstr ""
+
+#: admin/views/settings.php:156
+#: admin/views/setup-wizard.php:260
+msgid "Welcome message"
+msgstr ""
+
+#: admin/views/settings.php:161
+msgid "Message input placeholder"
+msgstr ""
+
+#: admin/views/settings.php:166
+#: admin/views/setup-wizard.php:250
+msgid "Accent color"
+msgstr ""
+
+#: admin/views/settings.php:173
+msgid "Button icon"
+msgstr ""
+
+#: admin/views/settings.php:178
+msgid "Chat bubble"
+msgstr ""
+
+#: admin/views/settings.php:179
+msgid "Robot"
+msgstr ""
+
+#: admin/views/settings.php:180
+msgid "Star"
+msgstr ""
+
+#: admin/views/settings.php:181
+msgid "Lightning"
+msgstr ""
+
+#: admin/views/settings.php:182
+msgid "Heart"
+msgstr ""
+
+#: admin/views/settings.php:183
+msgid "Sparkles"
+msgstr ""
+
+#: admin/views/settings.php:184
+msgid "Custom image"
+msgstr ""
+
+#: admin/views/settings.php:216
+msgid "https://…/icon.png"
+msgstr ""
+
+#: admin/views/settings.php:217
+msgid "URL of a custom icon image (PNG, SVG, WebP). Recommended size: 40×40 px."
+msgstr ""
+
+#: admin/views/settings.php:222
+#: admin/views/setup-wizard.php:265
+msgid "Button position"
+msgstr ""
+
+#: admin/views/settings.php:234
+msgid "Advanced positioning"
+msgstr ""
+
+#: admin/views/settings.php:238
+msgid "Button offset"
+msgstr ""
+
+#: admin/views/settings.php:242
+msgid "Side"
+msgstr ""
+
+#: admin/views/settings.php:248
+msgid "Bottom"
+msgstr ""
+
+#: admin/views/settings.php:254
+msgid "Distance of the button from the screen edge (in pixels)."
+msgstr ""
+
+#: admin/views/settings.php:258
+msgid "Window size"
+msgstr ""
+
+#: admin/views/settings.php:261
+msgid "W."
+msgstr ""
+
+#: admin/views/settings.php:268
+msgid "H."
+msgstr ""
+
+#: admin/views/settings.php:281
+#: admin/views/setup-wizard.php:119
+#: admin/views/setup-wizard.php:281
+msgid "Behaviour"
+msgstr ""
+
+#: admin/views/settings.php:284
+msgid "Visibility"
+msgstr ""
+
+#: admin/views/settings.php:287
+msgid "Show on mobile devices"
+msgstr ""
+
+#: admin/views/settings.php:291
+#: admin/views/setup-wizard.php:304
+msgid "Auto-open"
+msgstr ""
+
+#: admin/views/settings.php:294
+msgid "Open automatically after"
+msgstr ""
+
+#: admin/views/settings.php:297
+msgid "seconds"
+msgstr ""
+
+#: admin/views/settings.php:301
+msgid "Product cards"
+msgstr ""
+
+#: admin/views/settings.php:304
+msgid "Display products as cards"
+msgstr ""
+
+#: admin/views/settings.php:306
+msgid "\"Add to cart\" button in cards"
+msgstr ""
+
+#: admin/views/settings.php:313
+msgid "Products in context"
+msgstr ""
+
+#: admin/views/settings.php:317
+msgid "How many products AI considers per response (5–100)."
+msgstr ""
+
+#: admin/views/settings.php:321
+msgid "Product cards shown"
+msgstr ""
+
+#: admin/views/settings.php:325
+msgid "Min"
+msgstr ""
+
+#: admin/views/settings.php:331
+msgid "Max"
+msgstr ""
+
+#: admin/views/settings.php:337
+msgid "Min — minimum cards shown per response (0 = no minimum). Max — hard cap on cards per response (1–20)."
+msgstr ""
+
+#: admin/views/settings.php:344
+msgid "Quick actions"
+msgstr ""
+
+#: admin/views/settings.php:350
+msgid "Show quick action buttons below message input"
+msgstr ""
+
+#. translators: %d: action number
+#: admin/views/settings.php:354
+#, php-format
+msgid "Action %d"
+msgstr ""
+
+#: admin/views/settings.php:358
+msgid "Label"
+msgstr ""
+
+#: admin/views/settings.php:361
+msgid "Message to send"
+msgstr ""
+
+#: admin/views/settings.php:373
+msgid "Live preview"
+msgstr ""
+
+#: admin/views/settings.php:387
+msgid "Write a message…"
+msgstr ""
+
+#: admin/views/settings.php:457
+msgid "— No template —"
+msgstr ""
+
+#: admin/views/settings.php:484
+msgid "AI Persona"
+msgstr ""
+
+#: admin/views/settings.php:492
+msgid "Affects backend logic: product count limits, CTA enforcement, and response tone."
+msgstr ""
+
+#: admin/views/settings.php:496
+msgid "Store FAQ"
+msgstr ""
+
+#: admin/views/settings.php:499
+msgid "Info about shipping, returns, etc. — AI will use this."
+msgstr ""
+
+#: admin/views/settings.php:502
+msgid "Custom instructions"
+msgstr ""
+
+#: admin/views/settings.php:505
+msgid "Additional instructions appended to every system prompt."
+msgstr ""
+
+#: admin/views/settings.php:508
+msgid "Forbidden topics"
+msgstr ""
+
+#: admin/views/settings.php:513
+msgid "Options"
+msgstr ""
+
+#: admin/views/settings.php:515
+msgid "Use emoji in responses"
+msgstr ""
+
+#: admin/views/settings.php:516
+msgid "Conversation memory:"
+msgstr ""
+
+#: admin/views/settings.php:518
+msgid "turns"
+msgstr ""
+
+#: admin/views/settings.php:525
+msgid "Rate limiting (anti-bot)"
+msgstr ""
+
+#: admin/views/settings.php:529
+msgid "Per session"
+msgstr ""
+
+#: admin/views/settings.php:534
+#: admin/views/settings.php:544
+#: admin/views/settings.php:558
+msgid "messages (0 = unlimited)"
+msgstr ""
+
+#: admin/views/settings.php:535
+msgid "Max messages per single chat session. Resets when the customer clears the chat."
+msgstr ""
+
+#: admin/views/settings.php:539
+msgid "Per IP / hour"
+msgstr ""
+
+#: admin/views/settings.php:545
+msgid "Max messages from the same IP address within one hour. Effective against simple bots."
+msgstr ""
+
+#. translators: %s: filter name
+#: admin/views/settings.php:548
+#, php-format
+msgid "Behind Cloudflare, a load balancer or another proxy all visitors may share one IP address — provide the real visitor IP with the %s filter."
+msgstr ""
+
+#: admin/views/settings.php:553
+msgid "Per IP / day"
+msgstr ""
+
+#: admin/views/settings.php:559
+msgid "Max messages from the same IP address within 24 hours. Catches slow bots that stay under the hourly limit."
+msgstr ""
+
+#: admin/views/settings.php:563
+msgid "Site-wide daily limit"
+msgstr ""
+
+#: admin/views/settings.php:568
+msgid "AI requests per day (0 = unlimited)"
+msgstr ""
+
+#: admin/views/settings.php:569
+msgid "Cost safety net for the whole store. When reached, the chat shows a \"temporarily unavailable\" message until the next day (UTC) and no OpenAI requests are made."
+msgstr ""
+
+#: admin/views/settings.php:577
+msgid "Logs & Data"
+msgstr ""
+
+#: admin/views/settings.php:582
+msgid "Save all conversations to the database"
+msgstr ""
+
+#: admin/views/settings.php:591
+msgid "Lead retention"
+msgstr ""
+
+#: admin/views/settings.php:594
+#: admin/views/settings.php:601
+msgid "days (0 = keep forever)"
+msgstr ""
+
+#: admin/views/settings.php:595
+msgid "Captured email leads older than this are deleted automatically."
+msgstr ""
+
+#: admin/views/settings.php:598
+msgid "Conversation history retention"
+msgstr ""
+
+#: admin/views/settings.php:602
+msgid "Conversation summaries and viewed-product history older than this are deleted automatically."
+msgstr ""
+
+#: admin/views/settings.php:605
+msgid "Daily Digest Email"
+msgstr ""
+
+#: admin/views/settings.php:606
+msgid "Pro sends you a daily email with yesterday's conversations, new leads, and revenue — so you stay informed without logging in to WordPress every day."
+msgstr ""
+
+#: admin/views/settings.php:612
+msgid "Product filtering"
+msgstr ""
+
+#: admin/views/settings.php:616
+msgid "Blacklist (exclude)"
+msgstr ""
+
+#: admin/views/settings.php:618
+msgid "Product IDs separated by commas"
+msgstr ""
+
+#: admin/views/settings.php:621
+msgid "Whitelist (only these)"
+msgstr ""
+
+#: admin/views/settings.php:623
+msgid "Empty = all products"
+msgstr ""
+
+#: admin/views/settings.php:626
+msgid "Hide on pages"
+msgstr ""
+
+#: admin/views/settings.php:628
+msgid "e.g. 42, checkout, my-account/orders"
+msgstr ""
+
+#: admin/views/settings.php:629
+msgid "Page/post IDs, slugs or URL paths, separated by commas or new lines. A path also hides the chat on its sub-pages."
+msgstr ""
+
+#: admin/views/settings.php:636
+msgid "Content sources (FAQ, Privacy Policy, Terms)"
+msgstr ""
+
+#: admin/views/settings.php:638
+msgid "FAQ page"
+msgstr ""
+
+#: admin/views/settings.php:641
+msgid "FAQ page URL"
+msgstr ""
+
+#: admin/views/settings.php:649
+msgid "Fetch content"
+msgstr ""
+
+#: admin/views/settings.php:653
+msgid "AI will read this page and use it to answer customer questions about shipping, returns, etc. Click \"Fetch content\" after saving the URL to download and index the page."
+msgstr ""
+
+#. translators: %d: character count
+#: admin/views/settings.php:660
+#, php-format
+msgid "Page indexed (%d characters)"
+msgstr ""
+
+#: admin/views/settings.php:662
+msgid "Delete the indexed FAQ content?"
+msgstr ""
+
+#: admin/views/settings.php:663
+msgid "Delete content"
+msgstr ""
+
+#: admin/views/settings.php:671
+msgid "Privacy Policy &amp; Terms"
+msgstr ""
+
+#: admin/views/settings.php:674
+msgid "Privacy policy URL"
+msgstr ""
+
+#: admin/views/settings.php:679
+msgid "If provided, AI will direct customers to this page for GDPR/privacy questions."
+msgstr ""
+
+#: admin/views/settings.php:684
+#: admin/views/settings.php:715
+msgid "PDF/DOCX document uploaded"
+msgstr ""
+
+#: admin/views/settings.php:686
+msgid "Delete the uploaded privacy policy document?"
+msgstr ""
+
+#: admin/views/settings.php:687
+#: admin/views/settings.php:718
+msgid "Delete document"
+msgstr ""
+
+#: admin/views/settings.php:693
+msgid "Or upload a PDF/DOCX/TXT file (content will be read by AI):"
+msgstr ""
+
+#: admin/views/settings.php:697
+#: admin/views/settings.php:728
+msgid "Upload"
+msgstr ""
+
+#: admin/views/settings.php:705
+msgid "Terms of service URL"
+msgstr ""
+
+#: admin/views/settings.php:710
+msgid "If provided, AI will direct customers to this page for returns/purchase conditions questions."
+msgstr ""
+
+#: admin/views/settings.php:717
+msgid "Delete the uploaded terms document?"
+msgstr ""
+
+#: admin/views/settings.php:724
+msgid "Or upload a PDF/DOCX/TXT file:"
+msgstr ""
+
+#: admin/views/settings.php:737
+msgid "FAQ auto-replies"
+msgstr ""
+
+#: admin/views/settings.php:740
+msgid "Question|Answer pairs"
+msgstr ""
+
+#: admin/views/settings.php:742
+msgid ""
+"What is the delivery time?|Shipping takes 1-3 days.\n"
+"How to return a product?|You have 14 days to return."
+msgstr ""
+
+#. translators: %s: format example code
+#: admin/views/settings.php:743
+#, php-format
+msgid "Format: %s — one pair per line. Answered without calling the OpenAI API."
+msgstr ""
+
+#: admin/views/settings.php:750
+msgid "Lead Capture"
+msgstr ""
+
+#: admin/views/settings.php:753
+msgid "Enable lead capture"
+msgstr ""
+
+#: admin/views/settings.php:757
+msgid "Collect customer emails via the chatbot"
+msgstr ""
+
+#: admin/views/settings.php:758
+msgid "When enabled, the chatbot can show a lead capture form to collect customer contact information."
+msgstr ""
+
+#: admin/views/settings.php:762
+msgid "Trigger mode"
+msgstr ""
+
+#: admin/views/settings.php:772
+msgid "Messages before form"
+msgstr ""
+
+#: admin/views/settings.php:777
+msgid "Number of user messages before the lead form appears automatically."
+msgstr ""
+
+#: admin/views/settings.php:781
+msgid "Email notification"
+msgstr ""
+
+#: admin/views/settings.php:785
+msgid "Notify admin by email when a new lead is captured"
+msgstr ""
+
+#: admin/views/settings.php:792
+msgid "A/B Testing"
+msgstr ""
+
+#: admin/views/settings.php:793
+msgid "Test two different welcome messages or AI personalities against each other. Pro tracks which version gets more conversations, clicks, and conversions — and shows you the winner."
+msgstr ""
+
+#: admin/views/settings.php:797
+msgid "Settings Export / Import"
+msgstr ""
+
+#: admin/views/settings.php:798
+msgid "Save your full configuration as a JSON file and restore it on any site in one click — perfect for staging-to-production workflows or managing multiple stores."
+msgstr ""
+
+#: admin/views/settings.php:802
+msgid "Data removal (uninstall behaviour)"
+msgstr ""
+
+#: admin/views/settings.php:806
+msgid "On uninstall"
+msgstr ""
+
+#: admin/views/settings.php:810
+msgid "Delete all data when plugin is removed"
+msgstr ""
+
+#: admin/views/settings.php:812
+msgid "Permanently deletes all tables, settings and logs. Cannot be undone."
+msgstr ""
+
+#: admin/views/settings.php:835
+msgid "Save settings"
+msgstr ""
+
+#: admin/views/setup-wizard.php:10
+msgid "Fashion & Apparel"
+msgstr ""
+
+#: admin/views/setup-wizard.php:11
+msgid "Hi! I'm your personal style advisor. Tell me what you're looking for — occasion, style, size — and I'll find the perfect match."
+msgstr ""
+
+#: admin/views/setup-wizard.php:12
+msgid "What are your newest arrivals?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:12
+msgid "Show me dresses under $100"
+msgstr ""
+
+#: admin/views/setup-wizard.php:12
+msgid "Do you have free returns?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:13
+msgid ""
+"Free returns within 30 days.\n"
+"Standard shipping: 3–5 business days.\n"
+"Express shipping available at checkout."
+msgstr ""
+
+#: admin/views/setup-wizard.php:17
+msgid "Electronics & Tech"
+msgstr ""
+
+#: admin/views/setup-wizard.php:18
+msgid "Hello! I'm your tech advisor. Describe what you need — budget, use case, features — and I'll help you find the right product."
+msgstr ""
+
+#: admin/views/setup-wizard.php:19
+msgid "What's the best laptop for under $800?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:19
+msgid "Do you have wireless earbuds?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:19
+msgid "What's your warranty policy?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:20
+msgid ""
+"1-year warranty on all electronics.\n"
+"Free shipping on orders over $50.\n"
+"30-day returns for unopened items."
+msgstr ""
+
+#: admin/views/setup-wizard.php:24
+msgid "Home & Furniture"
+msgstr ""
+
+#: admin/views/setup-wizard.php:25
+msgid "Welcome! I can help you find the perfect furniture and home décor. Tell me about your space and style."
+msgstr ""
+
+#: admin/views/setup-wizard.php:26
+msgid "Show me sofas for a small apartment"
+msgstr ""
+
+#: admin/views/setup-wizard.php:26
+msgid "What dining tables do you have?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:26
+msgid "Do you offer assembly services?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:27
+msgid ""
+"Free delivery on orders over $100.\n"
+"Assembly service available for $49.\n"
+"30-day hassle-free returns."
+msgstr ""
+
+#: admin/views/setup-wizard.php:31
+msgid "Sports & Outdoors"
+msgstr ""
+
+#: admin/views/setup-wizard.php:32
+msgid "Hey! Ready to gear up? Tell me your sport, activity level, or what you need and I'll find the right equipment."
+msgstr ""
+
+#: admin/views/setup-wizard.php:33
+msgid "What running shoes do you recommend?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:33
+msgid "Do you have camping gear?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:33
+msgid "Show me gym equipment"
+msgstr ""
+
+#: admin/views/setup-wizard.php:34
+msgid ""
+"Free shipping on orders over $75.\n"
+"60-day returns on unused items.\n"
+"Expert advice available via chat."
+msgstr ""
+
+#: admin/views/setup-wizard.php:38
+msgid "Beauty & Personal Care"
+msgstr ""
+
+#: admin/views/setup-wizard.php:39
+msgid "Hi! I'm your beauty consultant. Share your skin type, concerns, or what you're looking for and I'll recommend the perfect products."
+msgstr ""
+
+#: admin/views/setup-wizard.php:40
+msgid "What moisturizers do you have for dry skin?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:40
+msgid "Do you carry cruelty-free brands?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:40
+msgid "What are your bestselling serums?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:41
+msgid ""
+"Free samples with orders over $40.\n"
+"Standard shipping: 3–5 business days.\n"
+"Returns accepted within 30 days."
+msgstr ""
+
+#: admin/views/setup-wizard.php:45
+msgid "Food & Drink"
+msgstr ""
+
+#: admin/views/setup-wizard.php:46
+msgid "Welcome! Let me help you discover amazing products. Tell me what you're craving or looking for."
+msgstr ""
+
+#: admin/views/setup-wizard.php:47
+msgid "What are your bestselling products?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:47
+msgid "Do you have organic options?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:47
+msgid "How long does delivery take?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:48
+msgid ""
+"All perishables ship with ice packs for freshness.\n"
+"Next-day delivery available in most areas."
+msgstr ""
+
+#: admin/views/setup-wizard.php:52
+msgid "Pet Supplies"
+msgstr ""
+
+#: admin/views/setup-wizard.php:53
+msgid "Hello, pet parent! Tell me about your furry friend — species, breed, age — and I'll help you find everything they need."
+msgstr ""
+
+#: admin/views/setup-wizard.php:54
+msgid "What food do you recommend for senior dogs?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:54
+msgid "Do you have cat toys?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:54
+msgid "Show me dog beds"
+msgstr ""
+
+#: admin/views/setup-wizard.php:55
+msgid ""
+"Free shipping on auto-ship orders.\n"
+"30-day returns.\n"
+"All food products are vet-formulated."
+msgstr ""
+
+#: admin/views/setup-wizard.php:59
+msgid "Toys & Kids"
+msgstr ""
+
+#: admin/views/setup-wizard.php:60
+msgid "Hi there! I can help you find the perfect toy. Tell me the child's age and interests and I'll suggest something they'll love."
+msgstr ""
+
+#: admin/views/setup-wizard.php:61
+msgid "What toys are suitable for a 3-year-old?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:61
+msgid "Do you have educational toys?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:61
+msgid "What are your bestselling gifts?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:62
+msgid ""
+"All toys meet safety standards.\n"
+"Gift wrapping available at checkout.\n"
+"Free shipping on orders over $35."
+msgstr ""
+
+#: admin/views/setup-wizard.php:66
+#: includes/class-sellai-options.php:134
+msgid "Books & Media"
+msgstr ""
+
+#: admin/views/setup-wizard.php:67
+msgid "Welcome to the store! Tell me what genre, author, or topic interests you and I'll help you find your next great read."
+msgstr ""
+
+#: admin/views/setup-wizard.php:68
+msgid "Recommend a thriller novel"
+msgstr ""
+
+#: admin/views/setup-wizard.php:68
+msgid "Do you have audiobooks?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:68
+msgid "What are your bestselling books this month?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:69
+msgid ""
+"Standard shipping: 2–4 business days.\n"
+"E-books available for instant download.\n"
+"Returns accepted on undamaged physical books."
+msgstr ""
+
+#: admin/views/setup-wizard.php:73
+msgid "Health & Wellness"
+msgstr ""
+
+#: admin/views/setup-wizard.php:74
+msgid "Hello! I'm here to help you find the right health and wellness products. What are your health goals?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:75
+msgid "What vitamins do you recommend for energy?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:75
+msgid "Do you have protein supplements?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:75
+msgid "Show me sleep aids"
+msgstr ""
+
+#: admin/views/setup-wizard.php:76
+msgid ""
+"All supplements are third-party tested.\n"
+"Free shipping on orders over $50.\n"
+"Consult your doctor before use."
+msgstr ""
+
+#: admin/views/setup-wizard.php:80
+msgid "Automotive Parts"
+msgstr ""
+
+#: admin/views/setup-wizard.php:81
+msgid "Hi! To find the right part, tell me your vehicle's make, model, and year, and what you're looking for."
+msgstr ""
+
+#: admin/views/setup-wizard.php:82
+msgid "I need brake pads for a 2019 Toyota Camry"
+msgstr ""
+
+#: admin/views/setup-wizard.php:82
+msgid "Do you have engine oil filters?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:82
+msgid "What's your return policy on electrical parts?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:83
+msgid ""
+"Parts are compatible with listed vehicles.\n"
+"90-day returns on unused parts.\n"
+"Free shipping on orders over $100."
+msgstr ""
+
+#: admin/views/setup-wizard.php:87
+#: includes/class-sellai-options.php:135
+msgid "Jewelry & Accessories"
+msgstr ""
+
+#: admin/views/setup-wizard.php:88
+msgid "Welcome! Let me help you find something special. Tell me the occasion, who it's for, and your budget."
+msgstr ""
+
+#: admin/views/setup-wizard.php:89
+msgid "Show me engagement rings under $1000"
+msgstr ""
+
+#: admin/views/setup-wizard.php:89
+msgid "Do you offer engraving?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:89
+msgid "What are your most popular necklaces?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:90
+msgid ""
+"Free gift box with every order.\n"
+"Resizing available for rings.\n"
+"30-day returns on unworn items."
+msgstr ""
+
+#: admin/views/setup-wizard.php:106
+msgid "Skip setup? You can run it again from the dashboard."
+msgstr ""
+
+#: admin/views/setup-wizard.php:107
+msgid "Skip"
+msgstr ""
+
+#: admin/views/setup-wizard.php:115
+msgid "Start"
+msgstr ""
+
+#: admin/views/setup-wizard.php:116
+msgid "Industry"
+msgstr ""
+
+#: admin/views/setup-wizard.php:117
+msgid "API"
+msgstr ""
+
+#: admin/views/setup-wizard.php:118
+msgid "Look"
+msgstr ""
+
+#: admin/views/setup-wizard.php:120
+msgid "Done"
+msgstr ""
+
+#: admin/views/setup-wizard.php:138
+msgid "Welcome to Sell.AI"
+msgstr ""
+
+#: admin/views/setup-wizard.php:139
+msgid "We'll set up your AI sales chatbot in 5 steps."
+msgstr ""
+
+#: admin/views/setup-wizard.php:144
+msgid "24/7 sales assistant"
+msgstr ""
+
+#: admin/views/setup-wizard.php:145
+msgid "Answers questions and helps customers find products"
+msgstr ""
+
+#: admin/views/setup-wizard.php:151
+msgid "AI semantic search"
+msgstr ""
+
+#: admin/views/setup-wizard.php:152
+msgid "OpenAI embeddings understand intent, not just keywords"
+msgstr ""
+
+#: admin/views/setup-wizard.php:158
+msgid "Analytics and leads"
+msgstr ""
+
+#: admin/views/setup-wizard.php:159
+msgid "Track conversions and collect customer contacts"
+msgstr ""
+
+#: admin/views/setup-wizard.php:167
+msgid "What kind of store do you run?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:168
+msgid "We'll pre-configure the chatbot for your industry. You can change everything later."
+msgstr ""
+
+#: admin/views/setup-wizard.php:184
+msgid "Skip — I'll configure manually"
+msgstr ""
+
+#: admin/views/setup-wizard.php:190
+msgid "Connect with OpenAI"
+msgstr ""
+
+#: admin/views/setup-wizard.php:191
+msgid "Sell.AI uses your OpenAI API key to generate responses."
+msgstr ""
+
+#. translators: %s: link to platform.openai.com/api-keys
+#: admin/views/setup-wizard.php:196
+#, php-format
+msgid "Go to %s"
+msgstr ""
+
+#: admin/views/setup-wizard.php:200
+msgid "Click \"Create new secret key\" and copy it"
+msgstr ""
+
+#: admin/views/setup-wizard.php:204
+msgid "Paste it below and click Test"
+msgstr ""
+
+#: admin/views/setup-wizard.php:219
+msgid "Key starts with"
+msgstr ""
+
+#: admin/views/setup-wizard.php:219
+msgid "and is stored in your WordPress database; it is never displayed again after saving."
+msgstr ""
+
+#: admin/views/setup-wizard.php:226
+msgid "GPT-5 — best quality (recommended)"
+msgstr ""
+
+#: admin/views/setup-wizard.php:227
+msgid "GPT-5 Mini — fast and economical"
+msgstr ""
+
+#: admin/views/setup-wizard.php:234
+msgid "Typical cost: $5–15/month. You pay OpenAI directly — Sell.AI never charges for API usage."
+msgstr ""
+
+#: admin/views/setup-wizard.php:240
+msgid "Chatbot appearance"
+msgstr ""
+
+#: admin/views/setup-wizard.php:241
+msgid "Customize to match your store."
+msgstr ""
+
+#: admin/views/setup-wizard.php:247
+msgid "Store assistant"
+msgstr ""
+
+#: admin/views/setup-wizard.php:261
+msgid "Hi! How can I help you?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:269
+msgid "Bottom right"
+msgstr ""
+
+#: admin/views/setup-wizard.php:273
+msgid "Bottom left"
+msgstr ""
+
+#: admin/views/setup-wizard.php:282
+msgid "Decide how the chatbot will behave."
+msgstr ""
+
+#: admin/views/setup-wizard.php:288
+msgid "What are your bestsellers?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:289
+msgid "How much does shipping cost?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:290
+msgid "What's your return policy?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:295
+msgid "Suggested questions"
+msgstr ""
+
+#: admin/views/setup-wizard.php:297
+msgid ""
+"What are your bestsellers?\n"
+"How much does shipping cost?"
+msgstr ""
+
+#: admin/views/setup-wizard.php:298
+msgid "One question per line. Will appear as buttons when chat opens."
+msgstr ""
+
+#: admin/views/setup-wizard.php:305
+msgid "Chat opens a few seconds after visiting the page"
+msgstr ""
+
+#: admin/views/setup-wizard.php:314
+msgid "Product carousel"
+msgstr ""
+
+#: admin/views/setup-wizard.php:315
+msgid "Shows products as cards with a \"Buy now\" button"
+msgstr ""
+
+#: admin/views/setup-wizard.php:324
+msgid "Lead capture"
+msgstr ""
+
+#: admin/views/setup-wizard.php:325
+msgid "Asks for email after the conversation ends"
+msgstr ""
+
+#: admin/views/setup-wizard.php:338
+msgid "Done!"
+msgstr ""
+
+#: admin/views/setup-wizard.php:339
+msgid "The AI chatbot is active in your store."
+msgstr ""
+
+#: admin/views/setup-wizard.php:342
+msgid "API Key:"
+msgstr ""
+
+#: admin/views/setup-wizard.php:343
+msgid "Name:"
+msgstr ""
+
+#: admin/views/setup-wizard.php:344
+msgid "Color:"
+msgstr ""
+
+#: admin/views/setup-wizard.php:351
+msgid "See chatbot on your store →"
+msgstr ""
+
+#: admin/views/setup-wizard.php:355
+msgid "Open dashboard"
+msgstr ""
+
+#: admin/views/setup-wizard.php:360
+msgid "Advanced settings"
+msgstr ""
+
+#: admin/views/setup-wizard.php:369
+msgid "Back"
+msgstr ""
+
+#: admin/views/setup-wizard.php:372
+msgid "Saving…"
+msgstr ""
+
+#: admin/views/setup-wizard.php:374
+msgid "Next →"
+msgstr ""
+
+#: admin/views/system.php:42
+msgid "Environment"
+msgstr ""
+
+#: admin/views/system.php:46
+msgid "Required ≥ 8.0"
+msgstr ""
+
+#: admin/views/system.php:54
+msgid "— (not detected)"
+msgstr ""
+
+#: admin/views/system.php:57
+msgid "Plugin"
+msgstr ""
+
+#: admin/views/system.php:61
+msgid "Memory limit"
+msgstr ""
+
+#: admin/views/system.php:65
+msgid "Max. execution time"
+msgstr ""
+
+#: admin/views/system.php:69
+msgid "Max. upload"
+msgstr ""
+
+#: admin/views/system.php:80
+msgid "Missing"
+msgstr ""
+
+#: admin/views/system.php:83
+msgid "Connection test"
+msgstr ""
+
+#: admin/views/system.php:95
+msgid "AI model"
+msgstr ""
+
+#: admin/views/system.php:99
+msgid "Cron: logs"
+msgstr ""
+
+#: admin/views/system.php:120
+msgid "Size"
+msgstr ""
+
+#: admin/views/system.php:131
+msgid "Knowledge base"
+msgstr ""
+
+#. translators: %s: URL to settings page
+#: admin/views/system.php:167
+#, php-format
+msgid "Enable it in <a href=\"%s\">Settings → Advanced</a> to record search reports."
+msgstr ""
+
+#: admin/views/system.php:171
+msgid "Debug mode"
+msgstr ""
+
+#: admin/views/system.php:171
+msgid "active"
+msgstr ""
+
+#: admin/views/system.php:171
+msgid "each search saves a full report."
+msgstr ""
+
+#: admin/views/system.php:176
+msgid "Click \"Refresh\" to load recent reports."
+msgstr ""
+
+#. translators: %s: product rating e.g. "4.5"
+#: includes/class-sellai-ajax.php:1527
+#, php-format
+msgid "Customers rate this product %s/5."
+msgstr ""
+
+#: includes/class-sellai-i18n.php:2426
+msgid "WordPress default"
+msgstr ""
+
+#: includes/class-sellai-leads.php:90
+msgid "Lead capture is disabled."
+msgstr ""
+
+#: includes/class-sellai-options.php:122
+msgid "Fashion"
+msgstr ""
+
+#: includes/class-sellai-options.php:123
+msgid "Electronics"
+msgstr ""
+
+#: includes/class-sellai-options.php:124
+msgid "Home & Garden"
+msgstr ""
+
+#: includes/class-sellai-options.php:125
+msgid "Sports"
+msgstr ""
+
+#: includes/class-sellai-options.php:126
+msgid "Pet shop"
+msgstr ""
+
+#: includes/class-sellai-options.php:127
+msgid "Construction"
+msgstr ""
+
+#: includes/class-sellai-options.php:128
+msgid "Cosmetics"
+msgstr ""
+
+#: includes/class-sellai-options.php:129
+msgid "Food"
+msgstr ""
+
+#: includes/class-sellai-options.php:130
+msgid "Toys"
+msgstr ""
+
+#: includes/class-sellai-options.php:131
+msgid "Automotive"
+msgstr ""
+
+#: includes/class-sellai-options.php:132
+msgid "Electrical"
+msgstr ""
+
+#: includes/class-sellai-options.php:133
+msgid "Medical"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:28
+#: includes/class-sellai-privacy.php:52
+msgid "Sell.AI chatbot leads"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:32
+#: includes/class-sellai-privacy.php:56
+msgid "Sell.AI chat messages"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:36
+#: includes/class-sellai-privacy.php:64
+msgid "Sell.AI conversation summaries"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:40
+#: includes/class-sellai-privacy.php:60
+msgid "Sell.AI viewed products"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:81
+msgid "Chatbot leads"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:86
+msgid "Consent"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:107
+msgid "Chatbot messages"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:108
+#: includes/class-sellai-privacy.php:132
+#: includes/class-sellai-privacy.php:158
+msgid "Session"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:110
+msgid "Message"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:131
+msgid "Chatbot conversation summaries"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:133
+msgid "Summary"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:134
+msgid "Intent"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:135
+msgid "Products shown"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:137
+msgid "Last message"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:157
+msgid "Chatbot viewed products"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:159
+msgid "Product ID"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:160
+msgid "Interaction"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:219
+msgid "Suggested text for stores that use the Sell.AI chatbot. Adjust it to your configuration (logging, lead capture, retention periods)."
+msgstr ""
+
+#: includes/class-sellai-privacy.php:220
+msgid "Suggested text:"
+msgstr ""
+
+#: includes/class-sellai-privacy.php:221
+msgid "Our store uses an AI shopping assistant (chatbot). When you use it, the messages you type are processed to answer your questions and to recommend products."
+msgstr ""
+
+#: includes/class-sellai-privacy.php:222
+msgid "To generate answers we send the following data to OpenAI (OpenAI, L.L.C., USA) acting as our processor: your chat messages, information about our products, the contents of your shopping cart and, if you are logged in, short summaries of your previous chat sessions. We do not send your name or email address to OpenAI."
+msgstr ""
+
+#: includes/class-sellai-privacy.php:223
+msgid "We store on our server: a random chat session identifier in a cookie (sellai_session, 7 days), chat messages (if conversation logging is enabled), the products shown to you, and — for logged-in customers — conversation summaries linked to your account. If you leave your email address in the chat form (with your consent), we store it together with your name, the product context and the time of consent to contact you about your request."
+msgstr ""
+
+#: includes/class-sellai-privacy.php:224
+msgid "Chat logs, conversation summaries and email leads are deleted automatically after the retention periods configured by the store. You can request an export or erasure of this data using the contact details in this policy."
+msgstr ""
+
+#: public/views/chatbot-widget.php:77
+msgid "Products"
+msgstr ""
+
+#: sell-ai.php:156
+msgid "WooCommerce AI Sales Assistant"
+msgstr ""
+
+#: sell-ai.php:156
+msgid "requires WooCommerce to be active."
+msgstr ""
+
+#: sell-ai.php:327
+msgid "Sell.AI requires PHP 8.0 or higher. Your server is running PHP "
+msgstr ""

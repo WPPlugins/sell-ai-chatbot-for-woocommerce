@@ -3,6 +3,12 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 class SellAI_Ajax {
 
+    /** Max characters per visitor message (matches the widget textarea maxlength). */
+    const MAX_MESSAGE_LENGTH = 1000;
+
+    /** Last day the site-wide daily request limit stopped the chat: [ date, count, time ]. */
+    const DAILY_LIMIT_HIT_OPTION = 'sellai_daily_limit_hit';
+
     public static function init() {
         add_action( 'wp_ajax_sellai_chat',           [ __CLASS__, 'handle_chat' ] );
         add_action( 'wp_ajax_nopriv_sellai_chat',    [ __CLASS__, 'handle_chat' ] );
@@ -38,14 +44,9 @@ class SellAI_Ajax {
         $user_message       = sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) );
         $current_product_id = intval( $_POST['product_id'] ?? 0 );
 
-        if ( empty( $user_message ) ) {
-            wp_send_json_error( [ 'message' => 'Empty message.' ] );
-        }
-
-        // Rate limit check
-        $rate_error = self::check_rate_limit();
-        if ( $rate_error ) {
-            wp_send_json_error( [ 'message' => $rate_error, 'rate_limited' => true ] );
+        $request_error = self::check_chat_request( $user_message );
+        if ( $request_error ) {
+            wp_send_json_error( $request_error );
         }
 
         // FAQ auto-reply check
@@ -61,7 +62,11 @@ class SellAI_Ajax {
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
                 $wpdb->insert( $table, [ 'session_id' => $session_id, 'user_id' => 0, 'role' => 'assistant', 'message' => $faq_answer, 'tokens_used' => 0, 'created_at' => current_time( 'mysql' ) ] );
             }
-            wp_send_json_success( [ 'reply' => $faq_answer, 'tokens' => 0, 'faq_match' => true ] );
+            wp_send_json_success( [ 'reply' => $faq_answer, 'message' => $faq_answer, 'tokens' => 0, 'faq_match' => true ] );
+        }
+
+        if ( self::daily_limit_reached() ) {
+            wp_send_json_error( [ 'message' => SellAI_I18n::get( 'service_unavailable' ) ] );
         }
 
         $session_id = SellAI_Session::get_session_id();
@@ -78,6 +83,7 @@ class SellAI_Ajax {
         $history    = SellAI_Session::get_history( $session_id );
 
         $history[] = [ 'role' => 'user', 'content' => $user_message ];
+        $is_first_answer = count( $history ) === 1;
 
         $has_image = false;
 
@@ -209,10 +215,11 @@ class SellAI_Ajax {
             SellAI_Search_Debugger::start( $debug_session_id, $rag_query ?: $user_message );
         }
 
-        if ( $compare_ids ) {
-            $system = SellAI_Conversations::build_compare_prompt( $compare_ids, $user_message );
-        } else {
-            $system = SellAI_Product_Context::build_system_prompt( $current_product_id, $rag_query, $shown_product_ids, $session_price, $session_sort, $has_image );
+        $system = $compare_ids ? SellAI_Conversations::build_compare_prompt( $compare_ids, $user_message ) : '';
+        if ( $system === '' ) {
+            // Not a comparison, or fewer than two comparable (public) products.
+            $compare_ids = [];
+            $system      = SellAI_Product_Context::build_system_prompt( $current_product_id, $rag_query, $shown_product_ids, $session_price, $session_sort, $has_image );
         }
         // Inject cart context + history context
         $system = SellAI_Conversations::get_cart_context_text()
@@ -247,7 +254,8 @@ class SellAI_Ajax {
         $result = SellAI_OpenAI::chat( $history, $system );
 
         if ( $result['error'] ) {
-            wp_send_json_error( [ 'message' => 'AI error: ' . $result['error'] ] );
+            SellAI_OpenAI::log_api_error( $result['error'] );
+            wp_send_json_error( [ 'message' => SellAI_I18n::get( 'error_generic' ) ] );
         }
 
         $raw_reply = $result['content'];
@@ -392,11 +400,7 @@ class SellAI_Ajax {
         }
         SellAI_Conversations::upsert_conversation( $session_id, $all_shown_ids, 1 );
 
-        // Detect lead capture directive (only if enabled)
-        $wants_lead_capture = false;
-        if ( SellAI_Options::get( 'lead_capture_enabled', 0 ) ) {
-            $wants_lead_capture = ( stripos( $raw_reply, 'LEAD_CAPTURE' ) !== false );
-        }
+        $wants_lead_capture = self::wants_lead_capture( $raw_reply, $is_first_answer );
 
         // v2.22.0 — include debug report in response for admin users
         $debug_report = null;
@@ -433,24 +437,15 @@ class SellAI_Ajax {
             exit;
         }
 
+        // Resolve (and if needed set) the session cookie before any output is sent.
+        $session_id = SellAI_Session::get_session_id();
+
         $user_message       = sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) );
         $current_product_id = intval( $_POST['product_id'] ?? 0 );
 
-        if ( empty( $user_message ) ) {
-            echo 'data: ' . wp_json_encode( [ 'error' => 'Empty message.' ] ) . "\n\n";
-            exit;
-        }
-
-        // Rate limit check (same as handle_chat)
-        $rate_error = self::check_rate_limit();
-        if ( $rate_error ) {
-            if ( ! headers_sent() ) {
-                header( 'Content-Type: text/event-stream; charset=utf-8' );
-                header( 'Cache-Control: no-cache' );
-            }
-            echo 'data: ' . wp_json_encode( [ 'error' => $rate_error ] ) . "\n\n";
-            flush();
-            exit;
+        $request_error = self::check_chat_request( $user_message );
+        if ( $request_error ) {
+            self::sse_error_exit( $request_error['message'] );
         }
 
         // FAQ auto-reply check (before SSE headers so we can output a single event and exit)
@@ -460,19 +455,22 @@ class SellAI_Ajax {
                 header( 'Content-Type: text/event-stream; charset=utf-8' );
                 header( 'Cache-Control: no-cache' );
             }
-            $faq_session_id = SellAI_Session::get_session_id();
             if ( SellAI_Options::get( 'enable_logging', 1 ) ) {
                 global $wpdb;
                 $table = $wpdb->prefix . 'sellai_chat_logs';
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- inserting into plugin-owned sellai_chat_logs table; no caching needed for write ops.
-                $wpdb->insert( $table, [ 'session_id' => $faq_session_id, 'user_id' => get_current_user_id(), 'role' => 'user', 'message' => $user_message, 'tokens_used' => 0, 'created_at' => current_time( 'mysql' ) ] );
+                $wpdb->insert( $table, [ 'session_id' => $session_id, 'user_id' => get_current_user_id(), 'role' => 'user', 'message' => $user_message, 'tokens_used' => 0, 'created_at' => current_time( 'mysql' ) ] );
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- same table, assistant log entry.
-                $wpdb->insert( $table, [ 'session_id' => $faq_session_id, 'user_id' => 0, 'role' => 'assistant', 'message' => $faq_answer, 'tokens_used' => 0, 'created_at' => current_time( 'mysql' ) ] );
+                $wpdb->insert( $table, [ 'session_id' => $session_id, 'user_id' => 0, 'role' => 'assistant', 'message' => $faq_answer, 'tokens_used' => 0, 'created_at' => current_time( 'mysql' ) ] );
             }
-            echo 'data: ' . wp_json_encode( [ 'chunk' => $faq_answer ] ) . "\n\n";
+            echo 'data: ' . wp_json_encode( [ 'text' => $faq_answer ] ) . "\n\n";
             echo 'data: ' . wp_json_encode( [ 'done' => true, 'product_cards' => [], 'cart_ids' => [], 'wishlist_ids' => [], 'lead_capture' => false, 'is_comparison' => false, 'faq_match' => true ] ) . "\n\n";
             flush();
             exit;
+        }
+
+        if ( self::daily_limit_reached() ) {
+            self::sse_error_exit( SellAI_I18n::get( 'service_unavailable' ) );
         }
 
         // SSE headers — must come before any output
@@ -489,8 +487,6 @@ class SellAI_Ajax {
         if ( ob_get_level() ) ob_flush();
         flush();
 
-        $session_id = SellAI_Session::get_session_id();
-
         // Respect force_session (page chat history switching)
         // Security: only allow if it's the user's own current session OR admin
         $force_session = sanitize_text_field( wp_unslash( $_POST['force_session'] ?? '' ) );
@@ -502,6 +498,7 @@ class SellAI_Ajax {
 
         $history   = SellAI_Session::get_history( $session_id );
         $history[] = [ 'role' => 'user', 'content' => $user_message ];
+        $is_first_answer = count( $history ) === 1;
 
         // Comparison detection
         $compare_ids = SellAI_Conversations::detect_comparison_intent( $user_message, $history );
@@ -603,10 +600,11 @@ class SellAI_Ajax {
         }
 
         // Build system prompt (streaming handler has no file attachments → $has_image = false)
-        if ( $compare_ids ) {
-            $system = SellAI_Conversations::build_compare_prompt( $compare_ids, $user_message );
-        } else {
-            $system = SellAI_Product_Context::build_system_prompt( $current_product_id, $rag_query, $shown_product_ids, $session_price, $session_sort, false );
+        $system = $compare_ids ? SellAI_Conversations::build_compare_prompt( $compare_ids, $user_message ) : '';
+        if ( $system === '' ) {
+            // Not a comparison, or fewer than two comparable (public) products.
+            $compare_ids = [];
+            $system      = SellAI_Product_Context::build_system_prompt( $current_product_id, $rag_query, $shown_product_ids, $session_price, $session_sort, false );
         }
         $system = SellAI_Conversations::get_cart_context_text()
                 . SellAI_Conversations::get_history_context_text( get_current_user_id() )
@@ -639,6 +637,9 @@ class SellAI_Ajax {
 
         // ── Stream to browser — chunks arrive in real time ──
         $result      = SellAI_OpenAI::chat_stream( $history, $system );
+        if ( $result['error'] ) {
+            exit; // chat_stream() has already sent a generic SSE error to the visitor.
+        }
         $raw_reply   = $result['content'];
         $tokens      = $result['tokens'];
         $clean_reply = SellAI_Product_Context::clean_message( $raw_reply );
@@ -764,10 +765,7 @@ class SellAI_Ajax {
         foreach ( $wishlist_product_ids as $pid ) SellAI_Conversations::track_products( $session_id, [ $pid ], 'wishlist' );
         SellAI_Conversations::upsert_conversation( $session_id, $all_shown_ids, 1 );
 
-        $wants_lead_capture = false;
-        if ( SellAI_Options::get( 'lead_capture_enabled', 0 ) ) {
-            $wants_lead_capture = ( stripos( $raw_reply, 'LEAD_CAPTURE' ) !== false );
-        }
+        $wants_lead_capture = self::wants_lead_capture( $raw_reply, $is_first_answer );
 
         // v2.22.0 — include debug report for admin users
         $stream_debug = null;
@@ -824,7 +822,7 @@ class SellAI_Ajax {
         }
 
         $product = wc_get_product( $product_id );
-        if ( ! $product ) {
+        if ( ! SellAI_Product_Context::is_public_product( $product ) ) {
             wp_send_json_error( [ 'message' => SellAI_I18n::get( 'error_product_nf' ) ] );
         }
 
@@ -833,9 +831,13 @@ class SellAI_Ajax {
         $variation    = [];
         if ( $product->is_type( 'variable' ) ) {
             if ( $posted_variation > 0 ) {
+                $variation_product = wc_get_product( $posted_variation );
+                if ( ! SellAI_Product_Context::is_public_product( $variation_product )
+                     || $variation_product->get_parent_id() !== $product_id ) {
+                    wp_send_json_error( [ 'message' => SellAI_I18n::get( 'error_product_nf' ) ] );
+                }
                 $variation_id = $posted_variation;
-                $variation_product = wc_get_product( $variation_id );
-                $variation = $variation_product ? $variation_product->get_variation_attributes() : [];
+                $variation    = $variation_product->get_variation_attributes();
             }
             if ( ! $variation_id && ! empty( $_POST['variation_attrs'] ) ) {
                 $raw_attrs = json_decode( sanitize_text_field( wp_unslash( $_POST['variation_attrs'] ) ), true );
@@ -919,7 +921,7 @@ class SellAI_Ajax {
             $qty = max( 1, isset( $qtys[ $i ] ) ? $qtys[ $i ] : 1 );
 
             $product = wc_get_product( $product_id );
-            if ( ! $product ) {
+            if ( ! SellAI_Product_Context::is_public_product( $product ) ) {
                 $failed[] = $product_id;
                 $errors[] = "ID {$product_id}: product not found";
                 continue;
@@ -984,7 +986,7 @@ class SellAI_Ajax {
         }
 
         $product = wc_get_product( $product_id );
-        if ( ! $product ) {
+        if ( ! SellAI_Product_Context::is_public_product( $product ) ) {
             wp_send_json_error( [ 'message' => SellAI_I18n::get( 'error_product_nf' ) ] );
         }
 
@@ -1092,7 +1094,7 @@ class SellAI_Ajax {
     public static function handle_wishlist_toggle() {
         check_ajax_referer( 'sellai_nonce', 'nonce' );
         $product_id = intval( $_POST['product_id'] ?? 0 );
-        if ( ! $product_id || ! wc_get_product( $product_id ) ) {
+        if ( ! $product_id || ! SellAI_Product_Context::is_public_product( wc_get_product( $product_id ) ) ) {
             wp_send_json_error( [ 'message' => 'Product not found.' ] );
         }
 
@@ -1144,10 +1146,16 @@ class SellAI_Ajax {
             wp_send_json_error( [ 'message' => 'Unauthorized.' ] );
         }
 
-        $test = SellAI_OpenAI::test_connection();
+        // Test the key the admin typed; fall back to the saved key when the field is empty.
+        $typed_key = trim( sanitize_text_field( wp_unslash( $_POST['api_key'] ?? '' ) ) );
+        $test      = SellAI_OpenAI::test_connection( $typed_key );
 
         if ( is_wp_error( $test ) ) {
             wp_send_json_error( [ 'message' => $test->get_error_message() ] );
+        }
+
+        if ( $typed_key === '' || $typed_key === SellAI_Options::get( 'openai_api_key' ) ) {
+            delete_option( SellAI_OpenAI::LAST_ERROR_OPTION );
         }
 
         wp_send_json_success( [ 'message' => 'Connection successful! The API key works.' ] );
@@ -1188,9 +1196,101 @@ class SellAI_Ajax {
              ? (array) wp_unslash( $_POST['sellai_settings'] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- array sanitized per-field by SellAI_Options::sanitize_tab(); flat sanitize_text_field would corrupt HTML fields (welcome_message).
              : [];
 
-        $sanitized = SellAI_Options::sanitize_tab( $tab, $raw );
-        SellAI_Options::save_tab( $tab, $sanitized );
-        wp_send_json_success( [ 'message' => 'Settings saved.' ] );
+        // save_tab() sanitizes the submitted fields for this tab.
+        SellAI_Options::save_tab( $tab, $raw );
+
+        // Lets the settings screen reset the key field / "remove" checkbox without a reload.
+        $key = (string) SellAI_Options::get( 'openai_api_key', '' );
+        wp_send_json_success( [
+            'message'  => 'Settings saved.',
+            'has_key'  => $key !== '',
+            'key_hint' => $key !== '' ? '••••••••' . substr( $key, -4 ) : 'sk-…',
+        ] );
+    }
+
+    /**
+     * Validate a visitor chat request before any work is done.
+     * Returns null when the request may proceed, otherwise the error payload.
+     */
+    private static function check_chat_request( string $user_message ): ?array {
+        if ( ! SellAI_Options::get( 'global_enabled', 1 ) ) {
+            return [ 'message' => SellAI_I18n::get( 'service_unavailable' ) ];
+        }
+        if ( $user_message === '' ) {
+            return [ 'message' => 'Empty message.' ];
+        }
+        if ( mb_strlen( $user_message ) > self::MAX_MESSAGE_LENGTH ) {
+            return [ 'message' => SellAI_I18n::get( 'error_message_too_long' ) ];
+        }
+        $rate_error = self::check_rate_limit();
+        if ( $rate_error ) {
+            return [ 'message' => $rate_error, 'rate_limited' => true ];
+        }
+        return null;
+    }
+
+    /**
+     * Site-wide daily circuit breaker for requests that reach OpenAI.
+     * Counts the current request; returns true once daily_request_limit is exceeded (0 = unlimited).
+     */
+    private static function daily_limit_reached(): bool {
+        $limit = (int) SellAI_Options::get( 'daily_request_limit', 0 );
+        if ( $limit <= 0 ) {
+            return false;
+        }
+        $key   = 'sellai_daily_requests_' . gmdate( 'Ymd' );
+        $count = (int) get_transient( $key );
+        if ( $count >= $limit ) {
+            self::record_daily_limit_hit( $count );
+            return true;
+        }
+        set_transient( $key, $count + 1, DAY_IN_SECONDS );
+        return false;
+    }
+
+    /**
+     * Remember (once per UTC day) that the daily request limit stopped the chat,
+     * so the admin sees a notice on the plugin screens.
+     */
+    private static function record_daily_limit_hit( int $count ): void {
+        $today = gmdate( 'Y-m-d' );
+        $hit   = get_option( self::DAILY_LIMIT_HIT_OPTION );
+        if ( is_array( $hit ) && ( $hit['date'] ?? '' ) === $today ) {
+            return;
+        }
+        update_option( self::DAILY_LIMIT_HIT_OPTION, [
+            'date'  => $today,
+            'count' => $count,
+            'time'  => time(),
+        ], false );
+    }
+
+    /**
+     * Send a single SSE error event and end the request.
+     */
+    private static function sse_error_exit( string $message ): void {
+        if ( ! headers_sent() ) {
+            header( 'Content-Type: text/event-stream; charset=utf-8' );
+            header( 'Cache-Control: no-cache' );
+        }
+        echo 'data: ' . wp_json_encode( [ 'error' => $message ] ) . "\n\n";
+        flush();
+        exit;
+    }
+
+    /**
+     * Whether the widget should show the lead form after this answer.
+     * 'proactive' offers it once, after the first answer of a session;
+     * other modes follow the LEAD_CAPTURE directive in the AI reply.
+     */
+    private static function wants_lead_capture( string $raw_reply, bool $is_first_answer ): bool {
+        if ( ! SellAI_Options::get( 'lead_capture_enabled', 0 ) ) {
+            return false;
+        }
+        if ( SellAI_Options::get( 'lead_capture_trigger', 'out_of_stock' ) === 'proactive' ) {
+            return $is_first_answer;
+        }
+        return stripos( $raw_reply, 'LEAD_CAPTURE' ) !== false;
     }
 
     /**
@@ -1260,7 +1360,7 @@ class SellAI_Ajax {
      * via the `sellai_client_ip` filter, where they are responsible for validating the
      * proxy chain themselves.
      */
-    private static function get_client_ip(): string {
+    public static function get_client_ip(): string {
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- IP addresses don't contain slashes.
         $remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( $_SERVER['REMOTE_ADDR'] ) : '';
         $ip     = filter_var( $remote, FILTER_VALIDATE_IP ) ? $remote : '0.0.0.0';

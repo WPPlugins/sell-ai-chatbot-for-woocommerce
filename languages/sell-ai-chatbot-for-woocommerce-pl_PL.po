@@ -3045,3 +3045,10 @@ msgstr "wiad."
 
 msgid "requires WooCommerce to be active."
 msgstr "wymaga aktywnego WooCommerce."
+
+msgid "days (0 = keep forever)"
+msgstr "dni (0 = przechowuj bezterminowo)"
+
+#, php-format
+msgid "Behind Cloudflare, a load balancer or another proxy all visitors may share one IP address — provide the real visitor IP with the %s filter."
+msgstr "Za Cloudflare, load balancerem lub innym proxy wszyscy odwiedzający mogą mieć ten sam adres IP — przekaż prawdziwy adres IP odwiedzającego filtrem %s."

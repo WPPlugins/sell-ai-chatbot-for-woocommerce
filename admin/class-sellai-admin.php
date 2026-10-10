@@ -11,9 +11,13 @@ class SellAI_Admin {
         add_action( 'admin_menu',            [ __CLASS__, 'add_menu' ] );
         add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_assets' ] );
         add_action( 'admin_notices',         [ __CLASS__, 'maybe_redirect_on_activation' ] );
+        add_action( 'admin_notices',         [ __CLASS__, 'render_api_error_notice' ] );
+        add_action( 'admin_notices',         [ __CLASS__, 'render_upgrade_notice' ] );
+        add_action( 'admin_notices',         [ __CLASS__, 'render_daily_limit_notice' ] );
         add_filter( 'plugin_action_links_' . plugin_basename( SELLAI_PLUGIN_FILE ), [ __CLASS__, 'action_links' ] );
         add_action( 'sellai_cleanup_old_logs', [ __CLASS__, 'cleanup_old_logs' ] );
         add_action( 'admin_init',            [ __CLASS__, 'handle_global_toggle' ] );
+        add_action( 'admin_init',            [ __CLASS__, 'handle_notice_dismiss' ] );
 
         // Setup Wizard AJAX
         add_action( 'wp_ajax_sellai_wizard_save', [ __CLASS__, 'handle_wizard_save' ] );
@@ -79,13 +83,17 @@ class SellAI_Admin {
             'industry_template', 'store_faq',
         ];
 
-        $industry_allowlist = [ 'fashion', 'electronics', 'home', 'sports', 'beauty', 'food', 'pets', 'toys', 'books', 'health', 'automotive', 'jewelry' ];
+        $industry_allowlist = array_keys( SellAI_Options::industry_templates() );
 
         foreach ( $allowed_keys as $key ) {
             if ( ! array_key_exists( $key, $data ) ) continue;
             $val = $data[ $key ];
             if ( $key === 'openai_api_key' ) {
-                $opts[ $key ] = sanitize_text_field( $val );
+                // The field is never pre-filled with the stored key — empty means "keep".
+                $new_key = trim( sanitize_text_field( $val ) );
+                if ( $new_key !== '' ) {
+                    $opts[ $key ] = $new_key;
+                }
             } elseif ( $key === 'primary_color' ) {
                 $opts[ $key ] = sanitize_hex_color( $val ) ?: '#7c3aed';
             } elseif ( $key === 'suggested_questions' ) {
@@ -141,28 +149,28 @@ class SellAI_Admin {
         add_menu_page(
             'Sell.AI',
             'Sell.AI',
-            'manage_options',
+            sellai_capability(),
             'sellai-dashboard',
             [ __CLASS__, 'render_dashboard_page' ],
             'dashicons-format-chat',
             58
         );
-        add_submenu_page( 'sellai-dashboard', __('Dashboard','sell-ai-chatbot-for-woocommerce'), __('Dashboard','sell-ai-chatbot-for-woocommerce'),      'manage_options', 'sellai-dashboard', [ __CLASS__, 'render_dashboard_page' ] );
-        add_submenu_page( 'sellai-dashboard', __('Settings','sell-ai-chatbot-for-woocommerce'), __('Settings','sell-ai-chatbot-for-woocommerce'), 'manage_options', 'sellai-settings',  [ __CLASS__, 'render_settings_page' ] );
+        add_submenu_page( 'sellai-dashboard', __('Dashboard','sell-ai-chatbot-for-woocommerce'), __('Dashboard','sell-ai-chatbot-for-woocommerce'),      sellai_capability(), 'sellai-dashboard', [ __CLASS__, 'render_dashboard_page' ] );
+        add_submenu_page( 'sellai-dashboard', __('Settings','sell-ai-chatbot-for-woocommerce'), __('Settings','sell-ai-chatbot-for-woocommerce'), sellai_capability(), 'sellai-settings',  [ __CLASS__, 'render_settings_page' ] );
 
         $new_leads   = SellAI_Leads::count_new();
         $data_label  = __('Analytics','sell-ai-chatbot-for-woocommerce') . ( $new_leads ? ' <span class="awaiting-mod">' . (int) $new_leads . '</span>' : '' );
-        add_submenu_page( 'sellai-dashboard', __('Analytics','sell-ai-chatbot-for-woocommerce'), $data_label, 'manage_options', 'sellai-data',   [ __CLASS__, 'render_data_page' ] );
-        add_submenu_page( 'sellai-dashboard', __('Search & AI','sell-ai-chatbot-for-woocommerce'), __('Search & AI','sell-ai-chatbot-for-woocommerce'), 'manage_options', 'sellai-search-ai', [ __CLASS__, 'render_search_ai_page' ] );
-        add_submenu_page( 'sellai-dashboard', __('System','sell-ai-chatbot-for-woocommerce'), __('System','sell-ai-chatbot-for-woocommerce'),   'manage_options', 'sellai-system', [ __CLASS__, 'render_system_page' ] );
+        add_submenu_page( 'sellai-dashboard', __('Analytics','sell-ai-chatbot-for-woocommerce'), $data_label, sellai_capability(), 'sellai-data',   [ __CLASS__, 'render_data_page' ] );
+        add_submenu_page( 'sellai-dashboard', __('Search & AI','sell-ai-chatbot-for-woocommerce'), __('Search & AI','sell-ai-chatbot-for-woocommerce'), sellai_capability(), 'sellai-search-ai', [ __CLASS__, 'render_search_ai_page' ] );
+        add_submenu_page( 'sellai-dashboard', __('System','sell-ai-chatbot-for-woocommerce'), __('System','sell-ai-chatbot-for-woocommerce'),   sellai_capability(), 'sellai-system', [ __CLASS__, 'render_system_page' ] );
 
         // Legacy redirects — keep old URLs working (bookmarks, direct links)
-        add_submenu_page( 'sellai-dashboard', '', '', 'manage_options', 'sellai-logs',               [ __CLASS__, 'render_legacy_redirect' ] );
-        add_submenu_page( 'sellai-dashboard', '', '', 'manage_options', 'sellai-leads',              [ __CLASS__, 'render_legacy_redirect' ] );
-        add_submenu_page( 'sellai-dashboard', '', '', 'manage_options', 'sellai-analytics',          [ __CLASS__, 'render_legacy_redirect' ] );
-        add_submenu_page( 'sellai-dashboard', '', '', 'manage_options', 'sellai-enrichment',         [ __CLASS__, 'render_legacy_redirect' ] );
-        add_submenu_page( 'sellai-dashboard', '', '', 'manage_options', 'sellai-diagnostics',        [ __CLASS__, 'render_legacy_redirect' ] );
-        add_submenu_page( 'sellai-dashboard', '', '', 'manage_options', 'sellai-search-maintenance', [ __CLASS__, 'render_legacy_redirect' ] );
+        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-logs',               [ __CLASS__, 'render_legacy_redirect' ] );
+        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-leads',              [ __CLASS__, 'render_legacy_redirect' ] );
+        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-analytics',          [ __CLASS__, 'render_legacy_redirect' ] );
+        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-enrichment',         [ __CLASS__, 'render_legacy_redirect' ] );
+        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-diagnostics',        [ __CLASS__, 'render_legacy_redirect' ] );
+        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-search-maintenance', [ __CLASS__, 'render_legacy_redirect' ] );
 
         // Remove legacy pages from the visible sidebar (keep handlers active for URL redirects)
         foreach ( [ 'sellai-logs', 'sellai-leads', 'sellai-analytics', 'sellai-enrichment', 'sellai-diagnostics', 'sellai-search-maintenance' ] as $_slug ) {
@@ -526,6 +534,107 @@ class SellAI_Admin {
         array_unshift( $links, '<a href="' . admin_url( 'admin.php?page=sellai-settings' ) . '">' . __( 'Settings', 'sell-ai-chatbot-for-woocommerce' ) . '</a>' );
         $links[] = '<a href="https://trysellai.com/?utm_source=plugin-list&utm_medium=upgrade-link&utm_campaign=free" target="_blank" rel="noopener" style="color:#d4855e;font-weight:600;">' . __( 'Upgrade to Pro →', 'sell-ai-chatbot-for-woocommerce' ) . '</a>';
         return $links;
+    }
+
+    /**
+     * Show the most recent OpenAI error (last 24 h) on the plugin's own screens.
+     * Visitors only ever see a generic message; the details are kept for the admin.
+     */
+    public static function render_api_error_notice() {
+        if ( ! self::is_plugin_screen() ) return;
+
+        $error = get_option( SellAI_OpenAI::LAST_ERROR_OPTION );
+        if ( ! is_array( $error ) || empty( $error['time'] ) || time() - (int) $error['time'] > DAY_IN_SECONDS ) return;
+
+        printf(
+            '<div class="notice notice-warning"><p><strong>%1$s</strong> %2$s</p><p><code>%3$s</code></p></div>',
+            esc_html__( 'Sell.AI: the last request to OpenAI failed.', 'sell-ai-chatbot-for-woocommerce' ),
+            /* translators: 1: date and time of the error, 2: HTTP status code (0 = connection error) */
+            esc_html( sprintf( __( 'Time: %1$s, HTTP status: %2$d. Visitors saw a generic error message. Use "Test" on the API settings tab to verify the key.', 'sell-ai-chatbot-for-woocommerce' ), wp_date( 'Y-m-d H:i', (int) $error['time'] ), (int) ( $error['status'] ?? 0 ) ) ),
+            esc_html( (string) ( $error['message'] ?? '' ) )
+        );
+    }
+
+    /** Whether the current admin screen is one of the plugin's own pages (and the user may manage it). */
+    private static function is_plugin_screen(): bool {
+        $screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+        return $screen && strpos( (string) $screen->id, 'sellai' ) !== false && sellai_can_manage();
+    }
+
+    /** Nonce-protected "Dismiss" link for one of the plugin's notices. */
+    private static function notice_dismiss_url( string $notice ): string {
+        return wp_nonce_url( add_query_arg( 'sellai_dismiss_notice', $notice ), 'sellai_dismiss_notice_' . $notice );
+    }
+
+    /**
+     * One-time notice for sites upgraded to 1.4.6: their previous behaviour was
+     * kept (no rate limits / daily cap / automatic deletion), the admin is told
+     * about the new settings. Each line only while it still applies.
+     */
+    public static function render_upgrade_notice() {
+        if ( ! self::is_plugin_screen() || ! get_option( SellAI_Options::UPGRADE_146_NOTICE_OPTION ) ) return;
+
+        $items = SellAI_Options::upgrade_notice_items();
+        if ( ! $items ) {
+            delete_option( SellAI_Options::UPGRADE_146_NOTICE_OPTION );
+            return;
+        }
+
+        $keys = [
+            'rate_limits' => 'notice_146_rate_limits',
+            'daily_cap'   => 'notice_146_daily_cap',
+            'retention'   => 'notice_146_retention',
+        ];
+        echo '<div class="notice notice-info"><p><strong>' . esc_html( SellAI_I18n::get_admin( 'notice_146_title' ) ) . '</strong> '
+            . esc_html( SellAI_I18n::get_admin( 'notice_146_intro' ) ) . '</p><ul style="list-style:disc;margin-left:20px;">';
+        foreach ( $items as $item ) {
+            echo '<li>' . esc_html( SellAI_I18n::get_admin( $keys[ $item ] ) ) . '</li>';
+        }
+        echo '</ul><p><a class="button button-primary" href="' . esc_url( admin_url( 'admin.php?page=sellai-settings&tab=advanced' ) ) . '">'
+            . esc_html( SellAI_I18n::get_admin( 'notice_review_settings' ) ) . '</a> <a class="button" href="' . esc_url( self::notice_dismiss_url( 'upgrade_146' ) ) . '">'
+            . esc_html( SellAI_I18n::get_admin( 'notice_dismiss' ) ) . '</a></p></div>';
+    }
+
+    /**
+     * Notice shown after the site-wide daily request limit paused the chat.
+     */
+    public static function render_daily_limit_notice() {
+        if ( ! self::is_plugin_screen() ) return;
+
+        $hit = get_option( SellAI_Ajax::DAILY_LIMIT_HIT_OPTION );
+        if ( ! is_array( $hit ) || empty( $hit['date'] ) || ! empty( $hit['dismissed'] ) ) return;
+
+        printf(
+            '<div class="notice notice-warning"><p>%1$s</p><p><a class="button button-primary" href="%2$s">%3$s</a> <a class="button" href="%4$s">%5$s</a></p></div>',
+            esc_html( sprintf( SellAI_I18n::get_admin( 'notice_daily_cap_hit' ), (string) $hit['date'], (int) ( $hit['count'] ?? 0 ) ) ),
+            esc_url( admin_url( 'admin.php?page=sellai-settings&tab=advanced' ) ),
+            esc_html( SellAI_I18n::get_admin( 'notice_review_settings' ) ),
+            esc_url( self::notice_dismiss_url( 'daily_limit' ) ),
+            esc_html( SellAI_I18n::get_admin( 'notice_dismiss' ) )
+        );
+    }
+
+    /**
+     * Handle the "Dismiss" links of the plugin's notices.
+     */
+    public static function handle_notice_dismiss() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nonce verified below.
+        $notice = isset( $_GET['sellai_dismiss_notice'] ) ? sanitize_key( wp_unslash( $_GET['sellai_dismiss_notice'] ) ) : '';
+        if ( ! in_array( $notice, [ 'upgrade_146', 'daily_limit' ], true ) || ! sellai_can_manage() ) return;
+        check_admin_referer( 'sellai_dismiss_notice_' . $notice );
+
+        if ( $notice === 'upgrade_146' ) {
+            delete_option( SellAI_Options::UPGRADE_146_NOTICE_OPTION );
+        } else {
+            // Keep the record so the same day is not reported again; a new day shows a new notice.
+            $hit = get_option( SellAI_Ajax::DAILY_LIMIT_HIT_OPTION );
+            if ( is_array( $hit ) ) {
+                $hit['dismissed'] = 1;
+                update_option( SellAI_Ajax::DAILY_LIMIT_HIT_OPTION, $hit, false );
+            }
+        }
+        wp_safe_redirect( remove_query_arg( [ 'sellai_dismiss_notice', '_wpnonce' ] ) );
+        exit;
     }
 
     /* ── Activation redirect ────────────────────────────────────── */

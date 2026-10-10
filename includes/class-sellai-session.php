@@ -5,6 +5,9 @@ class SellAI_Session {
 
     const SESSION_KEY = 'sellai_chat_history';
 
+    /** @var string|null Session ID resolved for the current request. */
+    private static $session_id = null;
+
     public static function start() {
         if ( ! session_id() && ! headers_sent() ) {
             // Use WC session instead of native PHP session
@@ -12,15 +15,36 @@ class SellAI_Session {
     }
 
     /**
-     * Get session ID (WC session or cookie-based).
+     * Get session ID (cookie-based). An absent or malformed cookie is replaced
+     * with a fresh UUID; the result is reused for the rest of the request.
      */
     public static function get_session_id(): string {
-        if ( isset( $_COOKIE['sellai_session'] ) ) {
-            return sanitize_text_field( wp_unslash( $_COOKIE['sellai_session'] ) );
+        if ( self::$session_id !== null ) {
+            return self::$session_id;
         }
-        $id = wp_generate_uuid4();
-        setcookie( 'sellai_session', $id, time() + DAY_IN_SECONDS * 7, '/', '', is_ssl(), true );
+        $id = self::get_cookie_session_id();
+        if ( $id === '' ) {
+            $id = wp_generate_uuid4();
+            if ( ! headers_sent() ) {
+                setcookie( 'sellai_session', $id, time() + DAY_IN_SECONDS * 7, '/', '', is_ssl(), true );
+            }
+        }
+        self::$session_id = $id;
         return $id;
+    }
+
+    /**
+     * Session ID from the visitor's cookie, or '' when absent or not a UUID.
+     */
+    public static function get_cookie_session_id(): string {
+        if ( ! isset( $_COOKIE['sellai_session'] ) ) {
+            return '';
+        }
+        $raw = sanitize_text_field( wp_unslash( $_COOKIE['sellai_session'] ) );
+        if ( strlen( $raw ) > 64 || ! wp_is_uuid( $raw ) ) {
+            return '';
+        }
+        return $raw;
     }
 
     /**

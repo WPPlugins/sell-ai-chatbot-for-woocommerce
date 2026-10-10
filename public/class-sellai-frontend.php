@@ -69,6 +69,7 @@ class SellAI_Frontend {
             'lead_capture_enabled' => (bool) SellAI_Options::get( 'lead_capture_enabled', 0 ),
             'lead_capture_trigger' => SellAI_Options::get( 'lead_capture_trigger', 'out_of_stock' ),
             'lead_capture_delay'   => (int) SellAI_Options::get( 'lead_capture_delay', 3 ),
+            'privacy_url'          => get_privacy_policy_url(),
             'currency_symbol'  => html_entity_decode( get_woocommerce_currency_symbol() ),
             'i18n'             => SellAI_I18n::get_all(),
         ];
@@ -208,28 +209,41 @@ class SellAI_Frontend {
 
     /**
      * Check if the current page is in the hide_on_pages list.
+     * Entries (comma or newline separated) may be page/post IDs, slugs or URL paths.
      */
     private static function is_hidden_page(): bool {
         $raw = trim( SellAI_Options::get( 'hide_on_pages', '' ) );
         if ( $raw === '' ) return false;
 
-        $slugs = array_filter( array_map( 'trim', explode( "\n", $raw ) ) );
-        if ( empty( $slugs ) ) return false;
+        $entries = array_filter( array_map( 'trim', preg_split( '/[\r\n,]+/', $raw ) ) );
+        if ( empty( $entries ) ) return false;
 
         // Current request path
-        $request_uri = trim( wp_parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH ), '/' );
-        $page_slug   = '';
-        if ( is_page() || is_single() ) {
-            $page_slug = get_post_field( 'post_name', get_queried_object_id() );
-        }
+        $request_uri = trim( (string) wp_parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH ), '/' );
 
-        foreach ( $slugs as $slug ) {
-            $slug = trim( $slug, '/' );
+        // Current page/post ID — only for singular views, the shop page and the posts page,
+        // so a term ID on archive pages is never mistaken for a page ID.
+        $current_id = 0;
+        if ( is_singular() ) {
+            $current_id = (int) get_queried_object_id();
+        } elseif ( function_exists( 'is_shop' ) && is_shop() ) {
+            $current_id = (int) wc_get_page_id( 'shop' );
+        } elseif ( is_home() && get_option( 'page_for_posts' ) ) {
+            $current_id = (int) get_option( 'page_for_posts' );
+        }
+        $page_slug = $current_id ? (string) get_post_field( 'post_name', $current_id ) : '';
+
+        foreach ( $entries as $entry ) {
+            if ( ctype_digit( $entry ) ) {
+                if ( $current_id && (int) $entry === $current_id ) return true;
+                continue;
+            }
+            $slug = trim( $entry, '/' );
             if ( $slug === '' ) continue;
             // Match against post slug
             if ( $page_slug !== '' && $slug === $page_slug ) return true;
-            // Match against request URI (supports paths like my-account/orders)
-            if ( $request_uri === $slug || strpos( $request_uri, $slug ) === 0 ) return true;
+            // Match against request path (supports paths like my-account/orders and their sub-paths)
+            if ( $request_uri === $slug || strpos( $request_uri, $slug . '/' ) === 0 ) return true;
         }
 
         return false;

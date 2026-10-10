@@ -1203,6 +1203,15 @@ img.sellai-fp-brand-logo-img {
     width: 100% !important; display: block !important; margin: 0 !important;
 }
 .sellai-lead-form input:focus  { border-color: var(--sellai-primary) !important; }
+.sellai-lead-consent {
+    display: flex !important; align-items: flex-start !important; gap: 6px !important;
+    font-size: 11px !important; line-height: 1.4 !important; color: var(--sellai-text) !important; cursor: pointer !important;
+}
+.sellai-lead-form .sellai-lead-consent input {
+    width: auto !important; flex: 0 0 auto !important; margin: 2px 0 0 !important; padding: 0 !important;
+    appearance: auto !important; -webkit-appearance: checkbox !important; display: inline-block !important;
+}
+.sellai-lead-consent a { color: var(--sellai-primary) !important; text-decoration: underline !important; }
 .sellai-lead-submit {
     box-sizing: border-box !important; background: var(--sellai-primary) !important;
     background-image: none !important; color: #fff !important; border: none !important;

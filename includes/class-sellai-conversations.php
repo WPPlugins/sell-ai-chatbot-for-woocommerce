@@ -24,9 +24,16 @@ class SellAI_Conversations {
     const TABLE_CONV     = 'sellai_conversations';
     const TABLE_INTEREST = 'sellai_product_interest';
     const SUMMARY_TTL    = 30 * MINUTE_IN_SECONDS; // how long after last message to auto-summarise
+    const SUMMARY_MAX_ATTEMPTS = 3;                 // give up on a session after this many failed summaries
+    const SUMMARY_RETRY_DELAY  = 6 * HOUR_IN_SECONDS;
+    const SCHEMA_VERSION       = 2;
 
     /* ─────────────────────────────────────── INIT ── */
     public static function init() {
+        if ( (int) get_option( 'sellai_conversations_schema', 0 ) < self::SCHEMA_VERSION && ! get_transient( 'sellai_conversations_schema_retry' ) ) {
+            self::create_tables();
+        }
+
         // AJAX — public endpoints
         add_action( 'wp_ajax_sellai_get_history',         [ __CLASS__, 'handle_get_history' ] );
         add_action( 'wp_ajax_sellai_load_conversation',   [ __CLASS__, 'handle_load_conversation' ] );
@@ -56,6 +63,8 @@ class SellAI_Conversations {
             intent       VARCHAR(64)  DEFAULT 'browsing',
             product_ids  TEXT         DEFAULT '',
             message_count SMALLINT    DEFAULT 0,
+            summary_attempts TINYINT  UNSIGNED NOT NULL DEFAULT 0,
+            summary_attempted_at DATETIME NULL DEFAULT NULL,
             last_message_at DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP,
             created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
@@ -76,6 +85,36 @@ class SellAI_Conversations {
             KEY          user_id (user_id),
             KEY          product_id (product_id)
         ) {$c};" );
+
+        // Existing installs: add the summary retry columns (CREATE TABLE IF NOT EXISTS does not alter).
+        // Each column separately, so a half-finished earlier run is completed too.
+        $table = $wpdb->prefix . self::TABLE_CONV;
+        $ok    = self::add_column( $table, 'summary_attempts', 'TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER message_count' );
+        $ok    = self::add_column( $table, 'summary_attempted_at', 'DATETIME NULL DEFAULT NULL AFTER summary_attempts' ) && $ok;
+        if ( $ok ) {
+            update_option( 'sellai_conversations_schema', self::SCHEMA_VERSION );
+        } else {
+            // ALTER not possible right now (e.g. missing privileges) — retry later, not on every request.
+            set_transient( 'sellai_conversations_schema_retry', 1, HOUR_IN_SECONDS );
+        }
+    }
+
+    /**
+     * Add a column unless it exists. Concurrent requests may both try the ALTER;
+     * the loser's "duplicate column" error is expected and silenced, and the
+     * column is checked again afterwards.
+     *
+     * @return bool Whether the column exists now.
+     */
+    private static function add_column( string $table, string $column, string $definition ): bool {
+        global $wpdb;
+        if ( $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", $column ) ) ) {
+            return true;
+        }
+        $suppress = $wpdb->suppress_errors( true );
+        $wpdb->query( "ALTER TABLE {$table} ADD COLUMN {$column} {$definition}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- one-time column migration on a plugin-owned table.
+        $wpdb->suppress_errors( $suppress );
+        return (bool) $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", $column ) );
     }
 
     /* ──────────────────── TRACK PRODUCT INTEREST ── */
@@ -147,15 +186,17 @@ class SellAI_Conversations {
     /**
      * Generate a short summary of a conversation using GPT.
      * Called by scheduler for sessions inactive > SUMMARY_TTL.
+     *
+     * @return bool True when a summary was stored.
      */
-    public static function save_session_summary( string $session_id, array $history = [] ) {
+    public static function save_session_summary( string $session_id, array $history = [] ): bool {
         if ( empty( $history ) ) {
             $history = SellAI_Session::get_history( $session_id );
         }
-        if ( count( $history ) < 2 ) return;
+        if ( count( $history ) < 2 ) return false;
 
         $api_key = SellAI_Options::get( 'openai_api_key', '' );
-        if ( ! $api_key ) return;
+        if ( ! $api_key ) return false;
 
         // Build condensed transcript (max 3000 chars)
         $transcript = '';
@@ -167,25 +208,8 @@ class SellAI_Conversations {
 
         $prompt = "Summarize this chat in 1-2 sentences. Focus on: what product the customer was looking for, any specific requirements (price, specs), and outcome (found/not found/added to cart). Be concise. Reply in English regardless of original language.\n\nConversation:\n{$transcript}";
 
-        $response = wp_remote_post( 'https://api.openai.com/v1/chat/completions', [
-            'timeout' => 20,
-            'headers' => [
-                'Authorization' => 'Bearer ' . $api_key,
-                'Content-Type'  => 'application/json',
-            ],
-            'body' => wp_json_encode( [
-                'model'      => 'gpt-5-mini',
-                'max_tokens' => 120,
-                'messages'   => [
-                    [ 'role' => 'user', 'content' => $prompt ],
-                ],
-            ] ),
-        ] );
-
-        if ( is_wp_error( $response ) ) return;
-        $body    = json_decode( wp_remote_retrieve_body( $response ), true );
-        $summary = trim( $body['choices'][0]['message']['content'] ?? '' );
-        if ( ! $summary ) return;
+        $summary = trim( SellAI_OpenAI::chat_simple( $prompt, 'gpt-5-mini', 120 ) );
+        if ( ! $summary ) return false;
 
         // Detect intent from summary keywords
         $intent = self::detect_intent_from_summary( $summary, $history );
@@ -198,6 +222,7 @@ class SellAI_Conversations {
             [ '%s', '%s' ],
             [ '%s' ]
         );
+        return true;
     }
 
     private static function detect_intent_from_summary( string $summary, array $history ): string {
@@ -216,20 +241,36 @@ class SellAI_Conversations {
 
     /* ─────────────── SCHEDULED SUMMARISATION ── */
     public static function run_scheduled_summarisation() {
-        global $wpdb;
-        $table    = $wpdb->prefix . self::TABLE_CONV;
-        $cutoff   = gmdate( 'Y-m-d H:i:s', time() - self::SUMMARY_TTL );
+        if ( ! SellAI_Options::get( 'openai_api_key', '' ) ) return;
 
-        // Sessions with no summary that haven't been active for SUMMARY_TTL
+        global $wpdb;
+        $table       = $wpdb->prefix . self::TABLE_CONV;
+        $cutoff      = gmdate( 'Y-m-d H:i:s', time() - self::SUMMARY_TTL );
+        $retry_after = gmdate( 'Y-m-d H:i:s', strtotime( current_time( 'mysql' ) ) - self::SUMMARY_RETRY_DELAY );
+
+        // Sessions with no summary that haven't been active for SUMMARY_TTL.
+        // Failed sessions are retried after SUMMARY_RETRY_DELAY, at most SUMMARY_MAX_ATTEMPTS times.
         $sessions = $wpdb->get_col( $wpdb->prepare(
             "SELECT session_id FROM {$table}
              WHERE summary IS NULL AND last_message_at < %s
+               AND summary_attempts < %d
+               AND ( summary_attempted_at IS NULL OR summary_attempted_at < %s )
              ORDER BY last_message_at DESC LIMIT 20",
-            $cutoff
+            $cutoff,
+            self::SUMMARY_MAX_ATTEMPTS,
+            $retry_after
         ) );
 
         foreach ( $sessions as $sid ) {
-            self::save_session_summary( $sid );
+            if ( ! self::save_session_summary( $sid ) ) {
+                $wpdb->query( $wpdb->prepare(
+                    "UPDATE {$table}
+                     SET summary_attempts = summary_attempts + 1, summary_attempted_at = %s
+                     WHERE session_id = %s",
+                    current_time( 'mysql' ),
+                    $sid
+                ) );
+            }
         }
     }
 
@@ -264,7 +305,7 @@ class SellAI_Conversations {
         $out  = [];
         foreach ( $ids as $id ) {
             $p = wc_get_product( $id );
-            if ( ! $p ) continue;
+            if ( ! SellAI_Product_Context::is_public_product( $p ) ) continue;
             $out[] = [
                 'id'    => $id,
                 'name'  => html_entity_decode( $p->get_name(), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
@@ -543,7 +584,7 @@ class SellAI_Conversations {
         $products = [];
         foreach ( $product_ids as $id ) {
             $p = wc_get_product( $id );
-            if ( ! $p ) continue;
+            if ( ! SellAI_Product_Context::is_public_product( $p ) ) continue;
 
             $attrs = [];
             foreach ( $p->get_attributes() as $attr ) {
