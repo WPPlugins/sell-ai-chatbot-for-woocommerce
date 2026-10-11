@@ -22,17 +22,20 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
 
 <!-- Tab nav -->
 <div class="sa-tab-nav">
-    <?php foreach ( [
-        'api'      => SellAI_I18n::ui( 'tab_api',        'API & Model' ),
-        'design'   => SellAI_I18n::ui( 'tab_appearance',  'Appearance & Behaviour' ),
-        'advanced' => SellAI_I18n::ui( 'tab_advanced',    'Advanced' ),
-    ] as $slug => $label ) : ?>
+    <?php foreach ( $tabs as $slug => $label ) : ?>
     <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-settings&tab=' . $slug ) ); ?>"
        class="<?php echo esc_attr( $tab === $slug ? 'active' : '' ); ?>">
         <?php echo esc_html( $label ); ?>
     </a>
     <?php endforeach; ?>
 </div>
+
+<?php
+// Advanced tab: persona / industry saved before 1.5.0 (own form, outside the settings form).
+if ( $tab === 'advanced' ) {
+    SellAI_Admin::render_legacy_prompt_notice();
+}
+?>
 
 <form id="sellai-settings-form" class="sa-settings-form" data-tab="<?php echo esc_attr( $tab ); ?>">
 <?php wp_nonce_field( 'sellai_save_tab', 'sellai_tab_nonce' ); ?>
@@ -48,21 +51,35 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
         <tr>
             <th><label for="sellai_api_key"><?php esc_html_e( 'API Key', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
             <td>
-                <?php $has_key = (string) $opts['openai_api_key'] !== ''; ?>
+                <?php
+                $has_key       = (string) $opts['openai_api_key'] !== '';
+                $key_hint      = $has_key ? '••••••••' . substr( (string) $opts['openai_api_key'], -4 ) : 'sk-…';
+                $can_set_key   = SellAI_Options::can_change_api_key();
+                ?>
                 <div style="display:flex;gap:8px;align-items:center;">
+                    <?php if ( $can_set_key ) : ?>
                     <input type="password" id="sellai_api_key" name="sellai_settings[openai_api_key]"
                            value=""
-                           placeholder="<?php echo esc_attr( $has_key ? '••••••••' . substr( (string) $opts['openai_api_key'], -4 ) : 'sk-…' ); ?>"
+                           placeholder="<?php echo esc_attr( $key_hint ); ?>"
                            data-has-key="<?php echo $has_key ? '1' : '0'; ?>"
                            class="regular-text" autocomplete="new-password" />
+                    <?php else : ?>
+                    <?php /* Shop Managers: masked key only; the hidden field (no name, not submitted) lets "Test" check the saved key. */ ?>
+                    <code><?php echo esc_html( $has_key ? $key_hint : '—' ); ?></code>
+                    <input type="hidden" id="sellai_api_key" value="" data-has-key="<?php echo $has_key ? '1' : '0'; ?>" />
+                    <?php endif; ?>
                     <button type="button" id="sellai-test-btn" class="sa-btn sa-btn-secondary"><?php esc_html_e( 'Test', 'sell-ai-chatbot-for-woocommerce' ); ?></button>
                     <span id="sellai-test-result"></span>
                 </div>
+                <?php if ( $can_set_key ) : ?>
                 <div id="sellai-api-key-saved"<?php if ( ! $has_key ) : ?> style="display:none"<?php endif; ?>>
                 <p class="description"><?php esc_html_e( 'A key is saved. Leave the field empty to keep it, or paste a new key to replace it.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
                 <label style="display:inline-block;margin-top:4px;"><input type="checkbox" id="sellai_api_key_remove" name="sellai_settings[openai_api_key_remove]" value="1" />
                     <?php esc_html_e( 'Remove the saved API key', 'sell-ai-chatbot-for-woocommerce' ); ?></label>
                 </div>
+                <?php else : ?>
+                <p class="description sellai-api-key-admin-only"><?php echo esc_html( SellAI_I18n::ui( 'api_key_admin_only', 'Only an administrator can change the API key.' ) ); ?></p>
+                <?php endif; ?>
                 <p class="description"><?php /* translators: %s: URL link to platform.openai.com */ printf( esc_html__( 'Get your key at %s.', 'sell-ai-chatbot-for-woocommerce' ), '<a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a>' ); ?></p>
             </td>
         </tr>
@@ -450,46 +467,35 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
 <div class="sa-card">
     <div class="sa-card-title"><?php echo esc_html( SellAI_I18n::ui( 'section_ai_prompt', 'AI Prompt' ) ); ?></div>
     <table class="form-table">
-        <tr class="sellai-pro-row">
-            <th><label for="sellai_industry_template"><?php echo esc_html( SellAI_I18n::ui( 'field_industry', 'Industry template' ) ); ?></label></th>
-            <td>
-                <select id="sellai_industry_template" name="sellai_settings[industry_template]" disabled>
-                    <?php foreach ( [ '' => __( '— No template —', 'sell-ai-chatbot-for-woocommerce' ) ] + SellAI_Options::industry_templates() as $v => $l ) : ?>
-                    <option value="<?php echo esc_attr($v); ?>" <?php selected($opts['industry_template']??'',$v); ?>><?php echo esc_html($l); ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </td>
-        </tr>
-        <tr class="sellai-pro-row">
+        <tr>
             <th><label for="sellai_response_tone"><?php echo esc_html( SellAI_I18n::ui( 'field_tone', 'Response tone' ) ); ?></label></th>
             <td>
-                <select id="sellai_response_tone" name="sellai_settings[response_tone]" disabled>
+                <select id="sellai_response_tone" name="sellai_settings[response_tone]">
                     <option value="formal"   <?php selected($opts['response_tone'],'formal'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_tone_formal', 'Formal' ) ); ?></option>
                     <option value="friendly" <?php selected($opts['response_tone'],'friendly'); ?>><?php echo esc_html( SellAI_I18n::ui( 'tone_friendly', 'Friendly' ) ); ?></option>
                     <option value="casual"   <?php selected($opts['response_tone'],'casual'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_tone_casual', 'Casual' ) ); ?></option>
                 </select>
-                <select name="sellai_settings[response_length]" style="margin-left:8px;" disabled>
+            </td>
+        </tr>
+        <tr>
+            <th><label for="sellai_response_length"><?php echo esc_html( SellAI_I18n::ui( 'field_length', 'Response length' ) ); ?></label></th>
+            <td>
+                <select id="sellai_response_length" name="sellai_settings[response_length]">
                     <option value="concise"  <?php selected($opts['response_length'],'concise'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_len_concise', 'Concise' ) ); ?></option>
                     <option value="balanced" <?php selected($opts['response_length'],'balanced'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_len_balanced', 'Balanced' ) ); ?></option>
                     <option value="detailed" <?php selected($opts['response_length'],'detailed'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_len_detailed', 'Detailed' ) ); ?></option>
                 </select>
-                <select name="sellai_settings[sales_mode]" style="margin-left:8px;" disabled>
+            </td>
+        </tr>
+        <tr>
+            <th><label for="sellai_sales_mode"><?php echo esc_html( SellAI_I18n::ui( 'field_sales_mode', 'Sales mode' ) ); ?></label></th>
+            <td>
+                <select id="sellai_sales_mode" name="sellai_settings[sales_mode]">
                     <option value="passive"    <?php selected($opts['sales_mode'],'passive'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_mode_passive', 'Passive' ) ); ?></option>
                     <option value="active"     <?php selected($opts['sales_mode'],'active'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_mode_active', 'Active' ) ); ?></option>
                     <option value="aggressive" <?php selected($opts['sales_mode'],'aggressive'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_mode_aggressive', 'Aggressive sales' ) ); ?></option>
                 </select>
-            </td>
-        </tr>
-        <tr class="sellai-pro-row">
-            <th><label for="sellai_ai_persona"><?php esc_html_e( 'AI Persona', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <select id="sellai_ai_persona" name="sellai_settings[ai_persona]" disabled>
-                    <option value="helpful" <?php selected( $opts['ai_persona'] ?? 'helpful', 'helpful' ); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_persona_helpful', 'Helpful Assistant (balanced, low-pressure)' ) ); ?></option>
-                    <option value="sales"   <?php selected( $opts['ai_persona'] ?? 'helpful', 'sales' ); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_persona_sales', 'Sales Agent (persuasive, max 1 product, always CTA)' ) ); ?></option>
-                    <option value="expert"  <?php selected( $opts['ai_persona'] ?? 'helpful', 'expert' ); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_persona_expert', 'Expert Advisor (educational, up to 3 products)' ) ); ?></option>
-                    <option value="stylist" <?php selected( $opts['ai_persona'] ?? 'helpful', 'stylist' ); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_persona_stylist', 'Stylist / Experience Guide (lifestyle focus)' ) ); ?></option>
-                </select>
-                <p class="description"><?php esc_html_e( 'Affects backend logic: product count limits, CTA enforcement, and response tone.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
+                <p class="description"><?php echo esc_html( SellAI_I18n::ui( 'desc_sales_mode', 'Passive: answers questions without pushing products. Active: recommends products naturally (default). Aggressive sales: recommends products in every answer and ends with a call to action.' ) ); ?></p>
             </td>
         </tr>
         <tr>
@@ -520,6 +526,11 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
         </tr>
     </table>
 </div>
+
+<?php sellai_upgrade_banner(
+    SellAI_I18n::ui( 'upgrade_persona_title', 'AI persona & industry templates' ),
+    SellAI_I18n::ui( 'upgrade_persona_desc', 'Sell.AI Pro lets you choose a sales personality for the assistant (sales agent, expert advisor, stylist) and tailor its questions and advice to your industry with ready-made templates.' )
+); ?>
 
 <details class="sa-card">
     <summary><?php esc_html_e( 'Rate limiting (anti-bot)', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
@@ -602,8 +613,8 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
                 <p class="description"><?php esc_html_e( 'Conversation summaries and viewed-product history older than this are deleted automatically.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></td>
         </tr>
         <?php sellai_upgrade_banner(
-            __( 'Daily Digest Email', 'sell-ai-chatbot-for-woocommerce' ),
-            __( 'Pro sends you a daily email with yesterday\'s conversations, new leads, and revenue — so you stay informed without logging in to WordPress every day.', 'sell-ai-chatbot-for-woocommerce' )
+            __( 'Email Reports', 'sell-ai-chatbot-for-woocommerce' ),
+            __( 'Pro emails you a daily or weekly report with conversations, new leads, chat-assisted orders and revenue — so you stay informed without logging in to WordPress.', 'sell-ai-chatbot-for-woocommerce' )
         ); ?>
     </table>
 </div>
@@ -790,7 +801,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
 
 <?php sellai_upgrade_banner(
     __( 'A/B Testing', 'sell-ai-chatbot-for-woocommerce' ),
-    __( 'Test two different welcome messages or AI personalities against each other. Pro tracks which version gets more conversations, clicks, and conversions — and shows you the winner.', 'sell-ai-chatbot-for-woocommerce' )
+    __( 'Test two or three versions of the welcome message or the AI persona on real visitors. Pro shows which version brings more add-to-carts, orders or leads — and whether the difference is significant.', 'sell-ai-chatbot-for-woocommerce' )
 ); ?>
 
 <?php sellai_upgrade_banner(
@@ -816,6 +827,20 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
     </table>
     </div>
 </details>
+
+<?php /* ═══════════════════════════ ADD-ON TABS (sellai_settings_tabs) ══ */ elseif ( isset( $extra_tabs[ $tab ] ) ) : ?>
+
+<?php
+/**
+ * Renders an add-on Settings tab registered through sellai_settings_tabs.
+ *
+ * @since 1.5.0
+ *
+ * @param string $tab  Active tab slug.
+ * @param array  $opts Current settings.
+ */
+do_action( 'sellai_settings_render_tab', $tab, $opts );
+?>
 
 <?php endif; ?>
 

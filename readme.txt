@@ -4,7 +4,7 @@ Tags: woocommerce, chatbot, ai, openai, product search
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.6
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,12 +60,13 @@ AI-powered sales chatbot for WooCommerce. Helps customers find products, capture
 * Custom welcome message and placeholder text
 * Hide chatbot on specific pages (page IDs or URLs)
 * Store FAQ textarea — AI uses this to answer shipping/returns questions
+* Response tone (formal / friendly / casual), response length and sales mode (passive / active / aggressive)
 * Custom system prompt instructions
 * Forbidden topics list
 
 **Admin Panel**
 
-* Dashboard: today's conversations, messages, leads, and revenue
+* Dashboard: today's conversations, messages, leads, and chat-assisted revenue
 * Chat log viewer with session grouping, filtering, and search
 * Search index management (rebuild, reconcile, status)
 * Synonym manager for search accuracy
@@ -88,6 +89,13 @@ Sell.AI Pro adds features for stores that want more from their chatbot:
 * **AI Product Enrichment** — auto-generate search keywords for your catalog
 * **AI Synonym Generator** — suggests alternate names for your categories and tags and adds them to the synonym list
 * **Smart Triggers** — open the chat with a message on exit intent, scroll depth, return visit or time on page
+* **AI persona & industry templates** — give the assistant a sales personality (sales agent, expert advisor, stylist) and tailor its questions and advice to your industry with 14 ready-made templates
+* **Intent detection** — knows whether a customer is browsing, comparing, deciding or ready to buy, and adjusts its recommendations to that stage (no extra OpenAI request)
+* **Guided selling** — for vague requests the assistant asks up to three short questions with tap-to-answer buttons, then recommends products with a reason tied to the answers
+* **Analytics** — conversations, leads and lead conversion rate, product recommendations, clicks and click-through rate, add-to-cart, chat-assisted orders and revenue, estimated OpenAI cost and zero-result searches for 7 / 30 / 90 days or a custom range, compared with the previous period; daily charts, top products, search queries and customer questions, CSV exports and a leads export by date
+* **A/B testing** — test two or three versions of the welcome message or of the AI persona on real visitors and see which one brings more add-to-carts, orders or leads, with statistical significance and one-click "apply the winner"
+* **Email reports** — a daily or weekly email with conversations, leads, chat-assisted orders and revenue, product clicks and estimated cost compared with the previous period, plus the new leads, top questions and searches with no results
+* **Settings export / import** — save the chatbot settings as a JSON file and import them on another site, with a preview of every change and one-click restore (the API key is included only on request)
 
 [View Pro plans → trysellai.com](https://trysellai.com/#pricing)
 
@@ -99,6 +107,20 @@ Sell.AI Pro adds features for stores that want more from their chatbot:
 * An OpenAI API key — [get one at platform.openai.com](https://platform.openai.com)
 
 You pay OpenAI directly for API usage. A typical store with 50–100 daily chatbot conversations spends approximately $5–15/month.
+
+= Developers =
+
+The plugin has documented actions and filters, so a theme, a custom plugin or an add-on can extend the assistant. The optional ones are off by default and change nothing until code hooks into them. The full list with arguments is in `includes/pro-bridge/class-sellai-hook-extension-points.php`. Among them:
+
+* `sellai_system_prompt` and `sellai_system_prompt_sections` — change the chat system prompt, as a whole or per named section (for example `persona` or `industry`).
+* `sellai_product_card_limit` — maximum number of product cards per answer.
+* `sellai_stage_detection_enabled` (default false) — ask the model to tag each answer with the customer's purchase stage (browsing, comparing, deciding, ready); the stage is stored on the conversation and passed to `sellai_stage_detected`.
+* `sellai_quick_replies_enabled` (default false) and `sellai_quick_replies` — let the model offer tap-to-answer reply buttons, which the widget shows under the answer.
+* `sellai_attribution_window_days` (default 7, 0 = off) and `sellai_revenue_order_statuses` — chat-assisted order attribution and which order statuses count as revenue.
+* `sellai_client_ip` — the visitor IP used for rate limits (for sites behind a proxy).
+* `sellai_settings_tabs` / `sellai_settings_render_tab` / `sellai_sanitize_settings` and `sellai_data_tabs` / `sellai_data_render_tab` — add your own tabs to the Settings and Analytics pages.
+
+The persona and industry template texts live in `includes/class-sellai-prompt-presets.php`. The plugin applies the persona or industry template a store saved before version 1.5.0; extensions can apply them through `sellai_system_prompt_sections`.
 
 == Installation ==
 
@@ -126,7 +148,7 @@ Yes. There are no time limits, message limits, or product count limits. The free
 
 = What does the Pro version add? =
 
-Pro adds semantic (vector) search, AI product enrichment, an AI synonym generator and smart behavioral triggers. See the description above for details. [View plans →](https://trysellai.com/#pricing)
+Pro adds semantic (vector) search, AI product enrichment, an AI synonym generator, smart behavioral triggers, an AI persona with industry templates, intent detection, guided selling with clarifying questions, an analytics dashboard, A/B testing of the welcome message and the AI persona, daily or weekly email reports, and settings export / import. See the description above for details. [View plans →](https://trysellai.com/#pricing)
 
 = What languages does it support? =
 
@@ -147,6 +169,8 @@ Yes. Use the product blacklist to exclude specific product IDs, or the whitelist
 = Where is my data stored? =
 
 All conversation logs, leads, and settings are stored in your own WordPress database — nothing is sent to Sell.AI servers. The only external service used is the OpenAI API (for generating AI responses).
+
+To report chat-assisted orders, an order placed within 7 days after a chat (in the same browser) gets the chat session ID as order meta (`_sellai_session`); no name, email or message text is added. Change the window with the `sellai_attribution_window_days` filter (0 turns it off). Product views, clicks on recommended products, add-to-cart from the chat and product searches are recorded with the same session ID and kept for 365 days for statistics.
 
 = Is it compatible with WooCommerce HPOS? =
 
@@ -177,6 +201,31 @@ No other external services are used by this plugin.
 6. System panel — search index management, synonyms, and diagnostics
 
 == Changelog ==
+
+= 1.5.0 =
+* No locked features in the free plugin any more: every setting you see works. Pro features are only mentioned in short "Upgrade to Pro" banners, which disappear once Sell.AI Pro is installed.
+* Response tone (formal / friendly / casual), response length and sales mode (passive / active / aggressive) are now regular free settings (Settings → Advanced → AI Prompt).
+* Fixed: saving one Settings tab could clear settings of another tab (for example the sales mode) and cause PHP notices. Settings missing from a saved form now keep their value, and values damaged by 1.4.6 are repaired automatically.
+* Fixed: saving the API tab of the settings switched the chatbot off (Chatbot status → Offline). Saving it now leaves the on/off status unchanged.
+* The setup wizard and the "Upgrade to Pro" banners now describe only what each version really does: the free plugin uses fast keyword search (with SKUs, categories and synonyms); semantic AI search, AI keyword enrichment, email reports and A/B testing are Sell.AI Pro features.
+* Changed: choosing an AI persona or an industry template is now a Sell.AI Pro feature. A persona or industry template you already saved (for example in the setup wizard) keeps working exactly as before — nothing changes on your store. The setup wizard now asks for your store information (what you sell, shipping, returns) instead.
+* The chat widget can show tap-to-answer reply buttons under an answer (used by Sell.AI Pro's guided selling; customers can always type instead).
+* Fixed: while an answer was streamed, fragments of hidden control tags could briefly appear in the chat bubble.
+* Statistics: clicks on recommended products and every product search (including searches with no results) are recorded in your own database (the figures are shown in Sell.AI Pro's analytics dashboard). Recording is limited per chat session and IP address and covers only products visitors can see.
+* Chat-assisted orders: an order placed within 7 days after a chat in the same browser gets the chat session ID as order meta (`_sellai_session`), and the revenue is counted only while the order is paid or on hold, minus refunds. Privacy: this uses the existing first-party `sellai_session` cookie (a random ID, 7 days; longer only if you set a longer window), and no name, email or message text is added to the order. Change the window, or set it to 0 to turn this off, with the `sellai_attribution_window_days` filter. The suggested privacy policy text (Settings → Privacy) now describes the click, search and order recording.
+* Privacy: the WordPress personal data export and erase tools (Tools → Export / Erase Personal Data) now also cover the customer's chatbot searches, product clicks and chat-assisted orders. They also find the chat sessions of the customer's WooCommerce orders (by billing email and customer account), export the chat session stored on each order and remove it on erasure; WooCommerce's own order eraser removes it as well.
+* The suggested privacy policy text now states that search terms and product view, click and cart events are kept with the chat session ID for 365 days for statistics (also with conversation logging off), and shows the retention periods you set for chat messages, email leads and conversation history (0 = kept until deleted).
+* Fixed: saving Settings → Advanced switched off settings that tab does not show (upsell and cross-sell suggestions, the wishlist button and search debug mode). Each tab now only changes the checkboxes it shows.
+* Settings → Advanced shows the persona or industry template saved by an earlier version that the assistant still applies, with a "Use the neutral default" button.
+* Safer database updates: new columns and indexes are added once, in the background (WP-Cron) or when an administrator opens wp-admin, with one change per table and never while a visitor loads a page. Until then the chatbot works as before.
+* Fixed: an order could be counted twice as chat-assisted when the thank-you page and the payment confirmation arrived at the same time.
+* Chat-assisted orders: renewal, resubscribe and switch orders of WooCommerce Subscriptions are not counted, an order counts only when it was placed within the attribution window after the chat, and the chat session is not copied to subscriptions and renewals.
+* Product view statistics no longer write to the options table on every page view; repeated events are ignored before any counter is updated.
+* PHP 8.4 compatibility: no deprecation notice when exporting leads or conversions as CSV.
+* Security: only administrators can set, replace or remove the OpenAI API key (Settings → API and the setup wizard). Shop Managers see the masked key and can use the rest of the tab.
+* Uninstall (with "Delete all data") now also removes scheduled events that carry arguments, such as Sell.AI Pro's email reports.
+* For developers: new filters `sellai_system_prompt`, `sellai_system_prompt_sections`, `sellai_product_card_limit`, `sellai_attribution_window_days`, `sellai_revenue_order_statuses`, `sellai_quick_replies_enabled`, `sellai_quick_replies`, `sellai_stage_detection_enabled`, `sellai_settings_tabs` and `sellai_data_tabs`, plus actions `sellai_settings_render_tab`, `sellai_data_render_tab` and `sellai_stage_detected` (see `includes/pro-bridge/class-sellai-hook-extension-points.php`).
+* If you use Sell.AI Chatbot Pro, update it to 5.0.0 to get its new features (analytics, A/B testing, email reports and more).
 
 = 1.4.6 =
 * Fixed: a script error stopped part of the chat widget from running — the conversation history for logged-in customers, Pro Smart Triggers, the full-page quick buttons and variation sync now work.
@@ -239,3 +288,8 @@ No other external services are used by this plugin.
 
 = 1.0.0 =
 * Initial release on WordPress.org
+
+== Upgrade Notice ==
+
+= 1.5.0 =
+Response tone, length and sales mode are now free settings, and two settings-save bugs are fixed (one switched the chatbot off when the API tab was saved). Persona and industry templates move to Pro; choices you already saved keep working. Sell.AI Chatbot Pro users: update Pro to 5.0.0 after this update.

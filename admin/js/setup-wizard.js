@@ -5,16 +5,12 @@
     var step  = 1;
     var total = 6;
 
-    // Tracks the industry selected in step 2 (null = skipped / none chosen)
-    var selectedIndustry = null;
-
     $(function () {
         if ( ! $('.sa-wizard').length ) return;
         updateNav();
         bindColor();
         bindPosition();
         bindApiTest();
-        bindIndustry();
     });
 
     // ── Navigation ───────────────────────────────────────────────
@@ -60,41 +56,6 @@
         }
     }
 
-    // ── Industry picker (step 2) ──────────────────────────────────
-    function bindIndustry() {
-        $(document).on('click', '.sa-wiz-industry-tile', function () {
-            var $tile = $(this);
-            var industry = $tile.data('industry');
-
-            // Toggle selection
-            if ( $tile.hasClass('sel') ) {
-                $tile.removeClass('sel');
-                selectedIndustry = null;
-                return;
-            }
-
-            $('.sa-wiz-industry-tile').removeClass('sel');
-            $tile.addClass('sel');
-            selectedIndustry = industry;
-
-            // Pre-fill appearance + behaviour fields with industry presets
-            var welcome   = $tile.data('welcome')   || '';
-            var questions = $tile.data('questions') || '';
-            var faq       = $tile.data('faq')       || '';
-
-            if ( welcome   ) $('#wizard_welcome_message').val(welcome);
-            if ( questions ) $('#wizard_suggested_questions').val(questions);
-            if ( faq       ) $('#wizard_store_faq').val(faq);
-        });
-
-        // "Skip" link advances without saving an industry
-        $(document).on('click', '#wizard_skip_industry', function (e) {
-            e.preventDefault();
-            selectedIndustry = null;
-            save(2, function () { goto(3); });
-        });
-    }
-
     // ── Validation ───────────────────────────────────────────────
     function hasSavedKey() {
         return String($('#wizard_api_key').data('has-key')) === '1';
@@ -128,15 +89,7 @@
 
     function collect(s) {
         switch (s) {
-            case 2:
-                if ( ! selectedIndustry ) return null;
-                var $tile = $('.sa-wiz-industry-tile.sel');
-                return {
-                    industry_template:    selectedIndustry,
-                    welcome_message:      $tile.data('welcome')   || '',
-                    suggested_questions:  ($tile.data('questions') || '').split('\n').filter(function (l) { return l.trim(); }),
-                    store_faq:            $tile.data('faq')        || '',
-                };
+            case 2: return { store_faq: $('#wizard_store_faq').val() };
             case 3: return { openai_api_key: $('#wizard_api_key').val(), openai_model: $('#wizard_model').val() };
             case 4: return {
                 chat_title:      $('#wizard_chat_title').val(),

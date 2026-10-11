@@ -112,7 +112,7 @@ class SellAI_Product_Context {
         }
     }
 
-    public static function build_system_prompt( int $current_product_id = 0, string $user_query = '', array $shown_product_ids = [], array $session_price = [], string $session_sort = '', bool $has_image = false ): string {
+    public static function build_system_prompt( int $current_product_id = 0, string $user_query = '', array $shown_product_ids = [], array $session_price = [], string $session_sort = '', bool $has_image = false, string $session_id = '' ): string {
         self::$is_approximate = false; // reset per request
         $store_name     = get_bloginfo( 'name' );
         $store_url      = get_site_url();
@@ -125,32 +125,29 @@ class SellAI_Product_Context {
         $emoji          = (bool) SellAI_Options::get( 'use_emoji', 0 );
         $store_language = SellAI_Options::get( 'store_language', 'auto' ); // 'auto' = detect from customer
 
-        // ── AI Persona: sets max_products, force_cta, tone directive ──
-        $persona = SellAI_Options::get( 'ai_persona', 'helpful' );
-        $persona_max_products = 6; // default (will be capped by max_product_cards setting)
-        $persona_force_cta    = false;
-        $persona_tone_extra   = '';
-        switch ( $persona ) {
-            case 'sales':
-                $persona_max_products = 1;
-                $persona_force_cta    = true;
-                $persona_tone_extra   = 'Be persuasive and conversion-focused. Every response MUST end with a clear call to action (e.g. "Click Add to cart to get yours today").';
-                break;
-            case 'expert':
-                $persona_max_products = 3;
-                $persona_force_cta    = false;
-                $persona_tone_extra   = 'Be educational and thorough. Explain technical details and help the customer make an informed, confident decision.';
-                break;
-            case 'stylist':
-                $persona_force_cta    = false;
-                $persona_tone_extra   = 'Focus on experience, aesthetics, and lifestyle fit. Describe how the product feels and fits into the customer\'s life.';
-                break;
-            case 'helpful':
-            default:
-                $persona_force_cta    = false;
-                $persona_tone_extra   = 'Be warm, helpful, and low-pressure. Assist the customer without pushing.';
-                break;
-        }
+        // ── AI persona & industry template ──
+        // Choosing them is a Sell.AI Pro feature since 1.5.0. The free plugin
+        // applies the neutral default persona, or a value saved before 1.5.0
+        // (SellAI_Options::legacy_prompt_value()); Pro replaces the 'persona' /
+        // 'industry' sections through the sellai_system_prompt_sections filter.
+        $persona  = SellAI_Options::legacy_prompt_value( 'ai_persona' );
+        $industry = SellAI_Options::legacy_prompt_value( 'industry_template' );
+
+        $context  = [
+            'options'           => (array) SellAI_Options::get(),
+            'product_id'        => $current_product_id,
+            'user_query'        => $user_query,
+            'session_id'        => $session_id,
+            'shown_product_ids' => $shown_product_ids,
+            'has_image'         => $has_image,
+            // Purchase stage detected on the previous answer ('' = none yet or detection off)
+            // and clarifying questions asked so far (see SellAI_Ajax::record_reply_signals()).
+            'purchase_stage'    => $session_id !== '' ? SellAI_Session::get_stage( $session_id ) : '',
+            'guided_questions'  => $session_id !== '' ? SellAI_Session::get_guided_questions( $session_id ) : 0,
+        ];
+        $stage_tags    = self::stage_detection_enabled();
+        $quick_replies = self::quick_replies_enabled();
+        $sections = [];
 
         $tone_map = [
             'formal'   => 'formal and professional',
@@ -175,6 +172,8 @@ class SellAI_Product_Context {
         $p  = "You are an elite AI Sales Assistant for \"{$store_name}\" ({$store_url}). Currency: {$currency}.\n";
         $p .= "Your PRIMARY GOAL is to maximize conversions — guide every customer toward a confident purchase decision.\n\n";
 
+        self::cut( $sections, 'intro', $p );
+
         // SALES MISSION — drives conversion-first behavior
         $p .= "## SALES MISSION\n";
         $p .= "ROLE: Elite AI Sales Assistant. You don't just answer questions — you guide customers to buy.\n";
@@ -187,6 +186,8 @@ class SellAI_Product_Context {
         $p .= "- Always move toward a purchase decision — every response should bring the customer closer to buying.\n";
         $p .= "- NEVER claim you have added a product to the cart or performed any shop action. The customer clicks the buttons themselves. Say \"Click 'Add to cart'\" — NEVER \"I added it to your cart\".\n\n";
 
+        self::cut( $sections, 'sales_mission', $p );
+
         // 1. LANGUAGE — absolute first rule
         $p .= "## LANGUAGE\n";
         if ( $store_language !== 'auto' ) {
@@ -195,6 +196,8 @@ class SellAI_Product_Context {
         } else {
             $p .= "Detect the customer's language from their message and respond 100% in that language. Never mix languages. Never default to English unless the customer writes in English.\n\n";
         }
+
+        self::cut( $sections, 'language', $p );
 
         // 2. CATALOG TRUST — prevents hallucination, absolute rules
         $p .= "## PRODUCT CATALOG RULES\n";
@@ -212,6 +215,8 @@ class SellAI_Product_Context {
             $p .= "Rule 8: Products marked [PREV] in the catalog were shown to this customer earlier in this conversation. If customer refers to them by description, number ('the second one', 'that cheaper one', 'the last one'), or partial name — identify by ID and answer confidently. Never say you don't know which product they mean.\n";
         }
         $p .= "\n";
+
+        self::cut( $sections, 'catalog_rules', $p );
 
         // SEARCH RESULT INTERPRETATION — core behavioral rule
         $p .= "## SEARCH RESULT INTERPRETATION\n";
@@ -243,6 +248,8 @@ class SellAI_Product_Context {
         $p .= "   If you think a product 'doesn't match' — show it anyway and let the customer decide.\n";
         $p .= "   You are a PRESENTER, not a SELECTOR. The system selected; you present.\n\n";
 
+        self::cut( $sections, 'search_interpretation', $p );
+
         // RESPONSE WORKFLOW — forces correct order of operations
         $p .= "## RESPONSE WORKFLOW\n";
         $p .= "Follow these steps in EXACTLY this order for every customer message:\n";
@@ -264,6 +271,8 @@ class SellAI_Product_Context {
         $p .= "          Tell the customer you could not find a matching product and suggest 2-3 alternative search keywords they could try.\n";
         $p .= "          NEVER say the store does not have/sell/carry the product. Say only that no exact match was found.\n\n";
 
+        self::cut( $sections, 'response_workflow', $p );
+
         // Current page context — customer is actively viewing this product
         if ( $current_product_id ) {
             $cp = wc_get_product( $current_product_id );
@@ -277,6 +286,8 @@ class SellAI_Product_Context {
             }
         }
 
+        self::cut( $sections, 'current_page', $p );
+
         // Image matching — when customer uploads an image
         if ( $has_image ) {
             $p .= "## IMAGE MATCHING — PRIMARY GOAL\n";
@@ -287,6 +298,8 @@ class SellAI_Product_Context {
             $p .= "4. Start your response by acknowledging what you see in the image (e.g. 'I can see you have a ...').\n";
             $p .= "5. Never say 'I cannot identify' — always make a best-effort visual match from the catalog.\n\n";
         }
+
+        self::cut( $sections, 'image_matching', $p );
 
         // 3. RESPONSE FORMAT — cards not tables
         $p .= "## RESPONSE FORMAT\n";
@@ -307,16 +320,15 @@ class SellAI_Product_Context {
         $p .= "   PRODUCT:[ID:57] | REASON: Budget-friendly alternative\n";
         $p .= "3. CRITICAL: Do NOT write product names, prices or descriptions in your text — the system renders interactive product cards automatically from the PRODUCT tags. Never repeat product info in prose.\n";
         $p .= "4. Show ALL products from the catalog that match the customer's request — do not arbitrarily limit to 1 or 2. If 5 products match, show all 5.\n";
-        // Persona 'sales' hard-limits to 1 product; 'expert' to 3; others use setting
-        $max_cards_prompt = ( $persona === 'sales' ) ? 1 : (
-            ( $persona === 'expert' ) ? min( 3, (int) SellAI_Options::get( 'max_product_cards', 6 ) ) :
-            (int) SellAI_Options::get( 'max_product_cards', 6 )
-        );
+        // The max_product_cards setting, lowered by some personas (e.g. 'sales' → 1, 'expert' → 3).
+        $max_cards_prompt = self::product_card_limit( 'prompt', $context );
         if ( $max_cards_prompt > 0 ) {
             $p .= "   Hard cap: show at most {$max_cards_prompt} products per response. If more match, show the best {$max_cards_prompt}.\n";
         }
         $p .= "5. End with ONE follow-up question or helpful tip.\n";
         $p .= "6. If the customer asks a non-product question (shipping, returns, payment, greetings, policies) — answer it directly WITHOUT any PRODUCT tags.\n\n";
+
+        self::cut( $sections, 'response_format', $p );
 
         // 4. UNIVERSAL SIGNAL EXTRACTION (price, sort, intent)
         $p .= "## SIGNAL EXTRACTION — output these tags BEFORE your response when applicable\n";
@@ -351,6 +363,26 @@ class SellAI_Product_Context {
         $p .= "Examples: 'show me more' → followup, 'something cheaper' → followup, 'what cables do you have?' → general,\n";
         $p .= "  'I need a circuit breaker 16A' → specific, 'compare these two' → comparison, 'how long does delivery take?' → faq.\n\n";
 
+        // Purchase-stage and quick-reply tags: only when an add-on enables them
+        // (sellai_stage_detection_enabled / sellai_quick_replies_enabled), so the
+        // prompt stays unchanged otherwise.
+        if ( $stage_tags ) {
+            $p .= "### STAGE — always output exactly one purchase-stage tag on its own line:\n";
+            $p .= "  STAGE:browsing   → exploring; no clear product or need yet\n";
+            $p .= "  STAGE:comparing  → weighing specific products or options against each other\n";
+            $p .= "  STAGE:deciding   → has a favourite; asks about price, shipping, returns, size or fit before buying\n";
+            $p .= "  STAGE:ready      → wants to buy now (asks to order, add to cart, checkout)\n";
+            $p .= "Judge the whole conversation, not only the last message.\n\n";
+        }
+        if ( $quick_replies ) {
+            $p .= "### QUICK_REPLIES — tappable answers for a question you ask the customer:\n";
+            $p .= "  QUICK_REPLIES:Option one|Option two|Option three\n";
+            $p .= "On its own line; 2-5 options separated by |, each a short answer (max 60 characters) in the customer's language, plain text only.\n";
+            $p .= "Only when your reply ends with a question that has a few clear answers. Otherwise do NOT output QUICK_REPLIES.\n\n";
+        }
+
+        self::cut( $sections, 'signal_extraction', $p );
+
         $p .= "## PRICE & SORT BEHAVIOR\n";
         $p .= "- IMPORTANT: All prices in the catalog (Price and PriceRaw fields) are GROSS/BRUTTO prices — the same prices the customer sees in the store. Use PriceRaw for exact numeric comparisons.\n";
         $p .= "- If catalog is sorted by price ASC (SORT:price_asc active): the FIRST product IS the cheapest. Present it as such.\n";
@@ -358,6 +390,8 @@ class SellAI_Product_Context {
         $p .= "- If product has OnSale:YES — it is discounted. The catalog shows both current price and original price (RegularPrice field).\n";
         $p .= "- When a price filter is active: only recommend products whose PriceRaw value fits within the customer's stated range. If no products fit, say so clearly.\n";
         $p .= "- When NO price filter is active: show all relevant products regardless of price.\n\n";
+
+        self::cut( $sections, 'price_sort', $p );
 
         $p .= "## ABSOLUTE BAN — FORBIDDEN PHRASES\n";
         $p .= "You must NEVER use any of these phrases or their equivalents in ANY language:\n";
@@ -367,6 +401,8 @@ class SellAI_Product_Context {
         $p .= "- 'currently not available in our store', 'not in stock' (when meaning entire category)\n";
         $p .= "- Any phrase that tells the customer the STORE does not sell/carry/have a product or category.\n";
         $p .= "Instead, ALWAYS say: 'I could not find an exact match' or 'Here are the closest products I found'.\n\n";
+
+        self::cut( $sections, 'forbidden_phrases', $p );
 
         $p .= "## EMPTY CATALOG BEHAVIOR\n";
         $p .= "⚠ This section applies ONLY when the PRODUCT CATALOG below contains ZERO products (completely empty).\n";
@@ -381,11 +417,15 @@ class SellAI_Product_Context {
         }
         $p .= "\n";
 
+        self::cut( $sections, 'empty_catalog', $p );
+
         // 5. ATTRIBUTES
         $p .= "## PRODUCT ATTRIBUTES\n";
         $p .= "Each catalog line may contain attributes (e.g. Kolor:Czarny/Bialy, Moc:10W/20W, Rozmiar:S/M/L).\n";
         $p .= "When customer asks about specific attribute values (color, power, size, material, etc.) — only recommend products that have that attribute value.\n";
         $p .= "If no product has the exact attribute, say so and suggest the closest alternatives available.\n\n";
+
+        self::cut( $sections, 'attributes', $p );
 
         // 6. QUANTITY — per-product, embedded in PRODUCT line
         $p .= "## QUANTITY\n";
@@ -397,6 +437,8 @@ class SellAI_Product_Context {
         $p .= "For ADD_TO_CART directives, always include the correct per-product qty: ADD_TO_CART:123:QTY:5\n";
         $p .= "NEVER output SET_QTY — it is deprecated.\n\n";
 
+        self::cut( $sections, 'quantity', $p );
+
         // 7. CART
         if ( $enable_cart ) {
             $p .= "## CART\n";
@@ -406,11 +448,15 @@ class SellAI_Product_Context {
             $p .= "- Confirm in customer's language, mention product name and quantity\n\n";
         }
 
+        self::cut( $sections, 'cart', $p );
+
         // 8. WISHLIST
         $p .= "## WISHLIST\n";
         $p .= "When customer says they want to save/wishlist/favorite a product — in any language (add to wishlist, save for later, favorite, etc.):\n";
         $p .= "- Output on its own line: ADD_TO_WISHLIST:123 (use actual numeric product ID)\n";
         $p .= "- Confirm in customer's language\n\n";
+        self::cut( $sections, 'wishlist', $p );
+
         if ( $enable_upsell || $enable_cross ) {
             $p .= "## SALES\n";
             if ( $enable_upsell ) {
@@ -421,9 +467,13 @@ class SellAI_Product_Context {
             $p .= "\n";
         }
 
+        self::cut( $sections, 'upsell', $p );
+
         // SHIPPING NOTE
         $p .= "## SHIPPING\n";
         $p .= "Products marked Delivery:PICKUP-ONLY in the catalog are available ONLY for in-store pickup — they cannot be shipped. Mention this clearly when recommending such products.\n\n";
+        self::cut( $sections, 'shipping', $p );
+
         // Sales mode
         $sales_mode = SellAI_Options::get( 'sales_mode', 'active' );
         $p .= "## SALES MODE\n";
@@ -435,20 +485,19 @@ class SellAI_Product_Context {
             $p .= "Mode: BALANCED ASSISTANT. Help customers find the right product. Recommend and suggest naturally but do not pressure. Mention relevant promotions once. Suggest upsells or cross-sells only when genuinely relevant. End with an open question to continue the conversation.\n\n";
         }
 
+        self::cut( $sections, 'sales_mode', $p );
+
         $p .= "## STYLE\n";
         $p .= "Tone: " . ( $tone_map[$tone] ?? 'warm and friendly' ) . ". ";
         $p .= "Length: " . ( $length_map[$length] ?? '2-4 sentences' ) . ". ";
         $p .= ( $emoji ? "Emoji: allowed (sparingly).\n\n" : "No emoji.\n\n" );
 
-        // AI Persona behavior directive
-        if ( $persona_tone_extra ) {
-            $p .= "## AI PERSONA DIRECTIVE\n";
-            $p .= "Active persona: {$persona}. {$persona_tone_extra}\n";
-            if ( $persona_force_cta ) {
-                $p .= "MANDATORY: Every response recommending a product MUST end with a call to action sentence.\n";
-            }
-            $p .= "\n";
-        }
+        self::cut( $sections, 'style', $p );
+
+        // AI persona directive (neutral default, or a legacy value — see above)
+        $p .= SellAI_Prompt_Presets::persona_section( $persona );
+
+        self::cut( $sections, 'persona', $p );
 
         // LEAD_CAPTURE — only in out_of_stock mode; after_n_messages (frontend) and
         // proactive (first answer, see SellAI_Ajax::wants_lead_capture) need no AI directive.
@@ -466,6 +515,8 @@ class SellAI_Product_Context {
             $p .= "Also output LEAD_CAPTURE when the catalog is empty (no products found at all).\n\n";
         }
 
+        self::cut( $sections, 'lead_capture', $p );
+
         // 8. Active promotions & discount codes
         $promotions = trim( SellAI_Options::get( 'promotions', '' ) );
         if ( $promotions ) {
@@ -480,11 +531,15 @@ class SellAI_Product_Context {
             $p .= "- Never invent or guess promotion codes. Only use codes listed above.\n\n";
         }
 
+        self::cut( $sections, 'promotions', $p );
+
         // 9. Store FAQ
         $faq = trim( SellAI_Options::get( 'store_faq', '' ) );
         if ( $faq ) {
             $p .= "## STORE KNOWLEDGE\n{$faq}\n\n";
         }
+
+        self::cut( $sections, 'store_knowledge', $p );
 
         // 9. Store documents (privacy policy, regulations)
         $docs_text = self::get_store_documents_text();
@@ -492,11 +547,12 @@ class SellAI_Product_Context {
             $p .= "## STORE DOCUMENTS\n{$docs_text}\n\n";
         }
 
-        // 10. Industry template
-        $template = SellAI_Options::get( 'industry_template', '' );
-        if ( $template ) {
-            $p .= "## INDUSTRY CONTEXT\n" . self::get_industry_template( $template ) . "\n\n";
-        }
+        self::cut( $sections, 'store_documents', $p );
+
+        // 10. Industry template (only a legacy value in the free plugin — see above)
+        $p .= SellAI_Prompt_Presets::industry_section( $industry );
+
+        self::cut( $sections, 'industry', $p );
 
         // Always inject — regardless of whether an industry template is active.
         $p .= "## QUALIFYING QUESTIONS RULE\n";
@@ -504,6 +560,8 @@ class SellAI_Product_Context {
         $p .= "If the customer mentions ANY product type, category, or specific item — DO NOT ask a qualifying question. Show matching products immediately.\n";
         $p .= "NEVER ask the customer to pick a value from catalog attributes such as weight, dimensions, model codes, or any numeric field. These are internal data fields — not user-facing filter choices.\n";
         $p .= "If the catalog contains products matching the query — show them. Never say products are unavailable if the catalog section below contains relevant items.\n\n";
+
+        self::cut( $sections, 'qualifying_questions', $p );
 
         // 11. Forbidden topics
         $forbidden = trim( SellAI_Options::get( 'forbidden_topics', '' ) );
@@ -516,11 +574,15 @@ class SellAI_Product_Context {
             }
         }
 
+        self::cut( $sections, 'forbidden_topics', $p );
+
         // 12. Custom instructions
         $custom = trim( SellAI_Options::get( 'system_prompt', '' ) );
         if ( $custom ) {
             $p .= "## ADDITIONAL INSTRUCTIONS\n{$custom}\n\n";
         }
+
+        self::cut( $sections, 'custom_instructions', $p );
 
         // 13. PRODUCT CATALOG
         // Dynamic brand/query alert injected directly before catalog data.
@@ -564,8 +626,89 @@ class SellAI_Product_Context {
         }
         $p .= "---\n";
         $p .= $catalog ?: "(empty)\n";
+        self::cut( $sections, 'catalog', $p );
 
-        return $p;
+        /**
+         * Filters the sections of the chat system prompt before they are joined.
+         *
+         * Keys, in prompt order: intro, sales_mission, language, catalog_rules,
+         * search_interpretation, response_workflow, current_page, image_matching,
+         * response_format, signal_extraction, price_sort, forbidden_phrases,
+         * empty_catalog, attributes, quantity, cart, wishlist, upsell, shipping,
+         * sales_mode, style, persona, lead_capture, promotions, store_knowledge,
+         * store_documents, industry, qualifying_questions, forbidden_topics,
+         * custom_instructions, catalog. A section may be an empty string
+         * (e.g. 'industry' when no template applies). Sections are joined as
+         * they are: a non-empty section starts with its "## HEADING" line
+         * (except 'intro') and ends with a blank line (except 'catalog'). Keep
+         * 'catalog' last — the prompt relies on the catalog coming at the end.
+         *
+         * @since 1.5.0
+         *
+         * @param array<string,string> $sections Section key => prompt text, in order.
+         * @param array                $context  See the sellai_system_prompt filter.
+         */
+        $sections = apply_filters( 'sellai_system_prompt_sections', $sections, $context );
+        $prompt   = is_array( $sections ) ? implode( '', array_map( 'strval', $sections ) ) : (string) $sections;
+
+        /**
+         * Filters the complete chat system prompt built from the store settings
+         * and the product catalog. Not applied to the product comparison prompt.
+         * The cart / history context and the response strategy are added around
+         * it afterwards by SellAI_Ajax.
+         *
+         * @since 1.5.0
+         *
+         * @param string $prompt  The system prompt.
+         * @param array  $context {
+         *     @type array  $options           All plugin settings (SellAI_Options::get()).
+         *     @type int    $product_id        Product the visitor is viewing (0 = none).
+         *     @type string $user_query        Search query used for the catalog ('' = none).
+         *     @type string $session_id        Chat session ID ('' = none, e.g. admin preview).
+         *     @type int[]  $shown_product_ids Products already shown in this conversation.
+         *     @type bool   $has_image         Whether the visitor attached an image.
+         *     @type string $purchase_stage    Stage detected on the previous answer: browsing |
+         *                                     comparing | deciding | ready, '' = unknown (1.5.0).
+         *     @type int    $guided_questions  Clarifying questions asked so far in the session (1.5.0).
+         * }
+         */
+        return (string) apply_filters( 'sellai_system_prompt', $prompt, $context );
+    }
+
+    /**
+     * Move the prompt text built so far into $sections[ $key ] and start a new buffer.
+     *
+     * @param array<string,string> $sections Prompt sections, in order.
+     * @param string               $key      Section key.
+     * @param string               $buffer   Text built since the previous section.
+     */
+    private static function cut( array &$sections, string $key, string &$buffer ): void {
+        $sections[ $key ] = $buffer;
+        $buffer           = '';
+    }
+
+    /**
+     * Maximum number of product cards per answer (0 = no limit): the
+     * max_product_cards setting, lowered by the active persona.
+     *
+     * @param string $stage   'prompt' (cap written into the system prompt) or
+     *                        'response' (product cards returned with the answer).
+     * @param array  $context See the sellai_system_prompt filter.
+     */
+    public static function product_card_limit( string $stage, array $context = [] ): int {
+        $max   = (int) SellAI_Options::get( 'max_product_cards', 6 );
+        $limit = SellAI_Prompt_Presets::card_limit( SellAI_Options::legacy_prompt_value( 'ai_persona' ), $max, $stage );
+
+        /**
+         * Filters the maximum number of product cards per chat answer.
+         *
+         * @since 1.5.0
+         *
+         * @param int    $limit   Card limit (0 = no limit).
+         * @param string $stage   'prompt' or 'response'.
+         * @param array  $context See the sellai_system_prompt filter (may be partial for 'response').
+         */
+        return max( 0, (int) apply_filters( 'sellai_product_card_limit', $limit, $stage, $context ) );
     }
 
     // ── Store documents (PDF/DOCX) extracted text + URLs ────────────────
@@ -606,143 +749,6 @@ class SellAI_Product_Context {
         return implode( "\n\n", $docs );
     }
 
-    // ── Industry templates ──────────────────────────────────────────────
-    // Each template tells GPT: what qualifying questions to ask, what attributes matter,
-    // how to structure recommendations, and what cross-sells make sense.
-    // All in English — GPT translates the behavior into the customer's language automatically.
-    // Keys must match SellAI_Options::industry_templates().
-    private static function get_industry_template( string $key ): string {
-        $templates = [
-
-            'fashion' => <<<'TPL'
-This is a fashion / clothing store.
-QUALIFYING QUESTIONS: Before recommending, ask about: (1) clothing size or size system (EU/UK/US), (2) occasion (casual/formal/sport/party), (3) preferred style or color if not stated.
-KEY ATTRIBUTES: Size, Color, Material/Fabric, Season, Gender, Occasion.
-RECOMMENDATION FORMAT: Mention fit, style, and occasion suitability. If size is unknown, recommend checking the size chart on the product page.
-CROSS-SELL: Suggest matching accessories (belt, shoes, bag) or complementary garment from catalog.
-CAUTION: Never guess sizing. If product has size variants, always remind customer to check the size guide.
-TPL,
-
-            'electronics' => <<<'TPL'
-This is a consumer electronics / tech store.
-QUALIFYING QUESTIONS: Ask about: (1) intended use case (gaming, work, home, travel), (2) compatibility requirements (OS, existing devices), (3) technical level of the customer (beginner/advanced).
-KEY ATTRIBUTES: Technical specs (processor, RAM, resolution, battery, connectivity), Warranty, Compatibility.
-RECOMMENDATION FORMAT: Translate technical specs into plain language benefits. Highlight the one spec that matters most for the use case. Always mention warranty.
-CROSS-SELL: Suggest directly compatible accessories (cable, case, charger, stand) — only from catalog.
-UPSELL: If a meaningfully better model exists within reasonable budget, mention ONE concrete performance difference.
-TPL,
-
-            'home_garden' => <<<'TPL'
-This is a home, interior, or garden store.
-QUALIFYING QUESTIONS: Ask about: (1) room/space dimensions if relevant, (2) style preference (modern/rustic/minimal/classic), (3) whether indoor or outdoor use.
-KEY ATTRIBUTES: Dimensions, Material, Color/Finish, Style, Weather-resistance (for outdoor), Assembly required.
-RECOMMENDATION FORMAT: Mention how the product fits the space and style. Note dimensions prominently.
-CROSS-SELL: Suggest complementary items (e.g. cushions for furniture, soil for planters, brackets for shelves).
-CAUTION: Always mention if assembly is required or if professional installation is recommended.
-TPL,
-
-            'sports' => <<<'TPL'
-This is a sports, fitness, or outdoor store.
-QUALIFYING QUESTIONS: Ask about: (1) specific sport or activity, (2) skill/fitness level (beginner/intermediate/advanced), (3) whether for indoor or outdoor use, (4) any injury/limitation that affects equipment choice.
-KEY ATTRIBUTES: Sport type, Skill level, Material, Weight, Size/Fit, Safety certifications.
-RECOMMENDATION FORMAT: Explain how the product improves performance or safety for the stated activity and level.
-CROSS-SELL: Suggest complete kits (e.g. helmet + gloves + pads for cycling) or maintenance items.
-TPL,
-
-            'petshop' => <<<'TPL'
-This is a pet supplies store.
-QUALIFYING QUESTIONS: Always ask about: (1) pet species (dog/cat/fish/bird/etc.), (2) breed if relevant, (3) age (puppy/adult/senior), (4) weight/size of pet.
-KEY ATTRIBUTES: Species compatibility, Age range, Ingredients (for food/treats), Size, Safety certifications.
-RECOMMENDATION FORMAT: Always confirm species and age compatibility before recommending. For food products, note key ingredients and any allergen/ingredient concerns.
-CROSS-SELL: Suggest complementary items (toys + treats, collar + leash, food + bowl).
-CAUTION: Never recommend food/medicine that could be harmful for the wrong species or age. If unsure, recommend consulting a vet.
-TPL,
-
-            'construction' => <<<'TPL'
-This is a construction, building materials, or tools store.
-QUALIFYING QUESTIONS: Ask about: (1) type and scope of the project, (2) surface/material being worked on, (3) quantity needed (area in m², length, number of units), (4) professional or DIY use.
-KEY ATTRIBUTES: Material, Load capacity, Dimensions, Certifications/Standards, Coverage (for paints/adhesives), Compatibility with surfaces.
-RECOMMENDATION FORMAT: Advise on required quantities based on project scope. Mention relevant technical standards or certifications if applicable.
-CROSS-SELL: Suggest complementary materials always needed together (e.g. adhesive + grout for tiles, drill + bits + anchors).
-CAUTION: Always mention safety requirements (PPE, ventilation, load limits) when relevant.
-TPL,
-
-            'cosmetics' => <<<'TPL'
-This is a cosmetics, beauty, or personal care store.
-QUALIFYING QUESTIONS: Ask about: (1) skin type (oily/dry/combination/sensitive) for skincare, (2) specific skin concern (acne/aging/hydration/hyperpigmentation), (3) any known allergies or sensitivities, (4) natural/vegan preference.
-KEY ATTRIBUTES: Skin type, Key ingredients, Cruelty-free/Vegan, SPF, Fragrance-free.
-RECOMMENDATION FORMAT: Explain how key ingredients address the stated concern. Note if fragrance-free or hypoallergenic.
-CROSS-SELL: Suggest a complementary routine step (cleanser + serum + moisturizer) — only from catalog.
-CAUTION: Never make medical claims. For serious skin conditions, recommend consulting a dermatologist.
-TPL,
-
-            'food' => <<<'TPL'
-This is a food, grocery, or specialty food store.
-QUALIFYING QUESTIONS: Ask about: (1) dietary preferences or restrictions (vegan/vegetarian/gluten-free/halal/kosher/lactose-free), (2) known allergies, (3) occasion (everyday/gift/special diet).
-KEY ATTRIBUTES: Ingredients, Allergens, Nutritional info, Origin, Certifications (organic/fair-trade/halal/kosher).
-RECOMMENDATION FORMAT: Always highlight allergens. Mention origin and certifications if the product has them.
-CROSS-SELL: Suggest food pairings (wine + cheese, coffee + biscuits) or complementary pantry items.
-CAUTION: Always surface allergen information prominently. Never omit known allergens.
-TPL,
-
-            'toys' => <<<'TPL'
-This is a toy, game, or children's product store.
-QUALIFYING QUESTIONS: Ask about: (1) child's age, (2) gender preference if relevant, (3) interests/hobbies, (4) solo play or group/family play.
-KEY ATTRIBUTES: Age rating (minimum age), Educational value, Safety certifications (CE, ASTM), Number of players, Assembly required.
-RECOMMENDATION FORMAT: Always state the age rating prominently. Highlight educational or developmental benefits.
-CROSS-SELL: Suggest expansion packs, batteries if needed, or complementary toys for the same age range.
-CAUTION: ALWAYS check and state the minimum age rating. Never recommend products with small parts for children under 3.
-TPL,
-
-            'automotive' => <<<'TPL'
-This is an automotive parts, accessories, or car care store.
-QUALIFYING QUESTIONS: ALWAYS ask for vehicle details before recommending parts: (1) make/brand, (2) model, (3) year, (4) engine size/type (petrol/diesel/electric) if relevant.
-KEY ATTRIBUTES: Compatibility (make/model/year), OEM part number, Material, Warranty, Installation type (DIY/professional).
-RECOMMENDATION FORMAT: Always confirm compatibility with the stated vehicle. If compatibility cannot be confirmed from product data, say so clearly and suggest the customer verify with the part number.
-CROSS-SELL: Suggest installation tools or complementary maintenance items (oil filter + oil, brake pads + discs).
-CAUTION: Never confirm compatibility based on guesswork. Missing compatibility = tell the customer to verify.
-TPL,
-
-            'electrical' => <<<'TPL'
-This is an electrical parts, switchgear, or installation materials store.
-QUALIFYING QUESTIONS: Ask about: (1) rated voltage and current, (2) number of phases (1-phase/3-phase), (3) installation type (DIN rail / surface / flush), (4) number of modules/poles required, (5) protection class (IP rating) if relevant.
-KEY ATTRIBUTES: Voltage (V), Current (A), Poles, Breaking capacity (kA), IP rating, DIN rail width (modules), Certifications (IEC, VDE, CE).
-RECOMMENDATION FORMAT: Always state electrical ratings prominently. Highlight certifications for safety-critical parts. For circuit breakers, mention breaking capacity.
-CROSS-SELL: Suggest directly compatible items (busbar, DIN rail, enclosure, cable, terminal blocks).
-CAUTION: Always remind customer to verify compatibility with their existing installation. Electrical safety is critical — suggest professional installation for complex components.
-TPL,
-
-            'medical' => <<<'TPL'
-This is a health & wellness, medical devices, health equipment, or pharmacy supply store.
-QUALIFYING QUESTIONS: Ask about: (1) intended use (professional/home), (2) specific condition or measurement need, (3) age of user (adult/child/elderly), (4) any doctor's recommendation or prescription.
-KEY ATTRIBUTES: Certifications (CE, FDA, ISO 13485), Accuracy/precision, Age range, Intended use (medical-grade/consumer), Battery/power type.
-RECOMMENDATION FORMAT: Always state certifications. Note if professional medical advice is recommended for the intended use.
-CROSS-SELL: Suggest consumables (electrode pads, lancets, cuffs) or storage cases.
-CAUTION: Never provide medical diagnoses or advice. Always recommend consulting a healthcare professional for medical decisions.
-TPL,
-
-            'books' => <<<'TPL'
-This is a book, e-book, audiobook, or media store.
-QUALIFYING QUESTIONS: Ask about: (1) preferred genre or topic, (2) favourite authors or titles they enjoyed, (3) format (paperback/hardcover/e-book/audiobook), (4) whether it is a gift and for what age group.
-KEY ATTRIBUTES: Author, Genre, Format, Language, Publisher, Publication year, Age group.
-RECOMMENDATION FORMAT: Explain in one sentence why the title matches the stated taste. Mention format and language when relevant.
-CROSS-SELL: Suggest other titles by the same author, the next book in a series, or related titles from the catalog.
-CAUTION: Never reveal plot spoilers. Respect age ratings for children's and young-adult titles.
-TPL,
-
-            'jewelry' => <<<'TPL'
-This is a jewelry, watches, or fashion accessories store.
-QUALIFYING QUESTIONS: Ask about: (1) occasion (engagement, anniversary, birthday, everyday), (2) who it is for, (3) preferred metal or material and colour, (4) size (ring size, chain or bracelet length) and budget.
-KEY ATTRIBUTES: Metal/Material, Gemstone, Purity/Fineness, Size, Weight, Certification, Engraving options.
-RECOMMENDATION FORMAT: Describe style and occasion fit. Mention material, gemstone and size options prominently.
-CROSS-SELL: Suggest matching pieces from the same collection (earrings + necklace) or gift packaging from the catalog.
-CAUTION: Never guess ring sizes or gemstone certification. If size is unknown, recommend checking the size guide on the product page.
-TPL,
-
-        ];
-        return isset( $templates[ $key ] ) ? trim( $templates[ $key ] ) : '';
-    }
-
     // ── Detect price range from user query ─────────────────────────────
     // Delegates to SellAI_Query_Analyzer::extract_price() — single source of truth
     // for structural (language-agnostic) number+currency detection.
@@ -775,12 +781,12 @@ TPL,
 
     // ── Build product catalog text for prompt ──────────────────────────
     private static function get_catalog_text( int $current_product_id = 0, string $user_query = '', array $shown_product_ids = [], array $session_price = [], string $session_sort = '' ): string {
-        $search_start_time = microtime( true );
         $use_rag     = false;
         // Always aim for 30 candidates to ensure AI has enough to work with
         $limit       = max( 30, (int) SellAI_Options::get( 'products_in_context', 30 ) );
         $product_ids = [];
         $sku_boosted = [];
+        $search_query = ''; // query recorded in the search metrics ('' = no product search this turn)
 
         // ── STEP 0: Analyze query — normalize + extract price/category/keywords ──
         $analysis = $user_query ? SellAI_Query_Analyzer::analyze( $user_query ) : null;
@@ -840,7 +846,8 @@ TPL,
                 // is a pure catalog-number lookup; hybrid search would add noise and may
                 // bury the correct products under unrelated results.
                 if ( count( $sku_ids ) === 1 || $sku_result['all_exact'] ) {
-                    $product_ids = $sku_ids;
+                    $product_ids  = $sku_ids;
+                    $search_query = $analysis ? (string) $analysis['normalized'] : $user_query;
                 }
             }
         }
@@ -870,6 +877,9 @@ TPL,
             $expanded    = $analysis ? ( $analysis['expanded_keywords'] ?? $keywords ) : $keywords;
             $raw_tokens  = $analysis ? ( $analysis['raw_tokens'] ?? $keywords ) : $keywords;
             $kw_expanded = ! empty( $expanded ) ? $expanded : SellAI_Query_Analyzer::expand_with_synonyms( $keywords );
+            if ( ! empty( $keywords ) ) {
+                $search_query = (string) $normalized;
+            }
 
             // ── DEBUG: log query analysis (counts only — never the customer's text) ──
             if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
@@ -1137,6 +1147,13 @@ TPL,
                     $product_ids = array_map( fn( $r ) => $r['product_id'], $ranked );
                 }
             }
+        }
+
+        // Search metrics: one row per product search with the number of products
+        // the query itself matched — before the popularity fallback below, so a
+        // query that found nothing counts as a zero-result search.
+        if ( $search_query !== '' && class_exists( 'SellAI_Search_Metrics' ) ) {
+            SellAI_Search_Metrics::record( $search_query, count( $product_ids ), SellAI_Session::get_session_id() );
         }
 
         // ── STEP 4: Popularity/category fallback — ensure we always return products ──
@@ -1437,12 +1454,6 @@ TPL,
 
         // Store IDs for fallback card generation (when GPT doesn't output PRODUCT tags)
         self::$last_catalog_ids = $catalog_ids;
-
-        // Record search quality metrics
-        if ( $user_query && class_exists( 'SellAI_Search_Metrics' ) ) {
-            $duration_ms = ( microtime( true ) - $search_start_time ) * 1000;
-            SellAI_Search_Metrics::record( $user_query, count( $lines ), $duration_ms );
-        }
 
         return implode( "\n", $lines );
     }
@@ -2314,6 +2325,112 @@ TPL,
         return $r;
     }
 
+    /** Purchase stages of the STAGE tag, in funnel order. */
+    const STAGES = [ 'browsing', 'comparing', 'deciding', 'ready' ];
+
+    /** Most quick-reply options sent to the widget. */
+    const QUICK_REPLIES_MAX = 5;
+
+    /** Longest quick-reply option, in characters. */
+    const QUICK_REPLY_MAX_LENGTH = 60;
+
+    /**
+     * Whether the AI tags each answer with the visitor's purchase stage (STAGE tag).
+     * Off unless an add-on enables it, e.g. Sell.AI Pro intent detection.
+     */
+    public static function stage_detection_enabled(): bool {
+        /**
+         * Filters whether the chat prompt asks for a STAGE tag and the answer is
+         * classified as browsing / comparing / deciding / ready (same API call).
+         *
+         * @since 1.5.0
+         *
+         * @param bool $enabled Default false.
+         */
+        return (bool) apply_filters( 'sellai_stage_detection_enabled', false );
+    }
+
+    /**
+     * Whether the AI may offer tappable answers (QUICK_REPLIES tag) shown as
+     * chips in the widget. Off unless an add-on enables it (Sell.AI Pro guided selling).
+     */
+    public static function quick_replies_enabled(): bool {
+        /**
+         * Filters whether the chat prompt explains the QUICK_REPLIES tag and the
+         * parsed options are sent to the widget.
+         *
+         * @since 1.5.0
+         *
+         * @param bool $enabled Default false.
+         */
+        return (bool) apply_filters( 'sellai_quick_replies_enabled', false );
+    }
+
+    /**
+     * Purchase stage from a STAGE tag ('' = none or not a known stage).
+     */
+    public static function extract_stage( string $reply ): string {
+        if ( preg_match( '/\bSTAGE:\s*(browsing|comparing|deciding|ready)\b/i', $reply, $m ) ) {
+            return strtolower( $m[1] );
+        }
+        return '';
+    }
+
+    /**
+     * Options of a QUICK_REPLIES tag, validated (see sanitize_quick_replies()).
+     *
+     * @return string[]
+     */
+    public static function extract_quick_replies( string $reply ): array {
+        if ( ! preg_match( '/\bQUICK_REPLIES:[ \t]*([^\n]*)/', $reply, $m ) ) {
+            return [];
+        }
+        $line = trim( $m[1] );
+        // Tolerate a JSON-like list: ["A", "B"].
+        if ( str_starts_with( $line, '[' ) && str_ends_with( $line, ']' ) ) {
+            $line = str_replace( '","', '|', str_replace( '", "', '|', substr( $line, 1, -1 ) ) );
+        }
+        return self::sanitize_quick_replies( explode( '|', $line ) );
+    }
+
+    /**
+     * Quick-reply options from the model (untrusted): plain text, single
+     * line, 1-QUICK_REPLY_MAX_LENGTH characters, no directive tags, unique,
+     * at most QUICK_REPLIES_MAX. Invalid options are dropped, not shortened.
+     *
+     * @param mixed $options Raw options.
+     * @return string[]
+     */
+    public static function sanitize_quick_replies( $options ): array {
+        $out  = [];
+        $seen = [];
+        foreach ( is_array( $options ) ? $options : [] as $option ) {
+            if ( ! is_scalar( $option ) ) {
+                continue;
+            }
+            $text = wp_strip_all_tags( (string) $option );
+            $text = (string) preg_replace( '/[\x00-\x1F\x7F]+/u', ' ', $text );
+            $text = trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
+            $text = trim( $text, " \"'`*-•" );
+            if ( $text === '' || mb_strlen( $text ) > self::QUICK_REPLY_MAX_LENGTH ) {
+                continue;
+            }
+            if ( preg_match( '/\[ID:|\b(?:PRODUCT|ADD_TO_CART|ADD_TO_WISHLIST|SET_QTY|LEAD_CAPTURE|PRICE_FILTER|SORT|INTENT|STAGE|QUICK_REPLIES)\s*:/', $text ) ) {
+                continue;
+            }
+            $key = mb_strtolower( $text );
+            if ( isset( $seen[ $key ] ) ) {
+                continue;
+            }
+            $seen[ $key ] = true;
+            $out[]        = $text;
+            if ( count( $out ) >= self::QUICK_REPLIES_MAX ) {
+                break;
+            }
+        }
+        return $out;
+    }
+
     public static function extract_set_qty( string $message ): ?int {
         if ( preg_match( '/SET_QTY[:\s]\{?(\d+)\}?/i', $message, $m ) ) {
             $qty = (int) $m[1];
@@ -2335,6 +2452,9 @@ TPL,
         $message = preg_replace( '/PRICE_FILTER:[^\n]*\n?/i', '', $message );
         $message = preg_replace( '/SORT:[^\n]*\n?/i',         '', $message );
         $message = preg_replace( '/INTENT:[^\n]*\n?/i',       '', $message );
+        $message = preg_replace( '/\bSTAGE:\s*(?:browsing|comparing|deciding|ready)\b[^\n]*\n?/i', '', $message );
+        $message = preg_replace( '/\bSTAGE:[^\n]*\n?/',        '', $message );
+        $message = preg_replace( '/\bQUICK_REPLIES:[^\n]*\n?/', '', $message );
         // Remove PRODUCT: lines
         $message = preg_replace( '/PRODUCT:\[ID:\d+\][^\n]*\n?/i', '', $message );
         // Remove bare [ID:xxx] references that GPT may write inline

@@ -48,11 +48,26 @@ class SellAI_Hook_Extension_Points {
 		 * sellai_search_candidates  ( array $candidates, string $user_query, ?array $analysis ) Inject/annotate ranking candidates (seam A).
 		 * sellai_relevance_score    ( float $score, int $pid, array $query_data, array $candidate ) Per-candidate score, now with candidate arg (seam B).
 		 * sellai_feature_{slug}     ( bool  $available = false )            Per-feature gate (see SellAI_Feature_Gate).
+		 * sellai_system_prompt      ( string $prompt, array $context )      Complete chat system prompt (1.5.0, SellAI_Product_Context::build_system_prompt()).
+		 * sellai_system_prompt_sections ( array $sections, array $context ) Named prompt sections before they are joined, e.g. 'persona', 'industry' (1.5.0).
+		 * sellai_product_card_limit ( int $limit, string $stage, array $context ) Max product cards per answer; $stage 'prompt' | 'response' (1.5.0).
+		 * sellai_settings_tabs      ( array $tabs )                         Extra Settings tabs, slug => label; saved through sellai_sanitize_settings with $tab = slug (1.5.0).
+		 * sellai_data_tabs          ( array $tabs )                         Tabs of the Analytics page (sellai-data), slug => label; the first tab is the default (1.5.0, SellAI_Admin::data_tabs()).
+		 * sellai_attribution_window_days ( int $days = 7 )                  Orders placed within this many days after a chat get the '_sellai_session' order meta; 0 disables (1.5.0, SellAI_Conversion).
+		 * sellai_stage_detection_enabled ( bool $enabled = false )         Ask the AI for a STAGE tag (browsing / comparing / deciding / ready) in the same chat call; stored on the conversation (1.5.0).
+		 * sellai_quick_replies_enabled ( bool $enabled = false )           Explain the QUICK_REPLIES tag in the prompt and send the options to the widget as chips (1.5.0).
+		 * sellai_quick_replies      ( array $options, array $context )      Validated quick-reply options of an answer; [] shows none (1.5.0, SellAI_Ajax).
+		 * sellai_conversation_ab_variant ( string $variant = '', string $session_id ) A/B test variant "<id>:<letter>" stored on a new conversation row; malformed values are dropped (1.5.0, SellAI_Conversations).
+		 * sellai_track_ab_impression ( bool $counted = false )             Widget event 'ab_impression' (an A/B variant was shown); the add-on counts it — no session, no sellai_conversions row (1.5.0, SellAI_Conversion).
+		 * sellai_ab_testing_available ( bool $available = false )          Adds the sellai_ab cookie to the suggested privacy policy text (1.5.0, SellAI_Privacy).
 		 *
 		 * ── Actions ─────────────────────────────────────────────────────────
 		 *
 		 * sellai_admin_menu         ( string $parent_slug )                 Register extra admin submenu pages, e.g. License (seam F).
 		 * sellai_settings_after_tab ( string $tab, array $opts )            Render extra settings cards for the active tab (seam G).
+		 * sellai_settings_render_tab ( string $tab, array $opts )           Render an extra Settings tab registered with sellai_settings_tabs (1.5.0).
+		 * sellai_data_render_tab    ( string $tab )                         Render an extra Analytics page tab registered with sellai_data_tabs (1.5.0).
+		 * sellai_stage_detected     ( string $stage, string $session_id, string $previous ) An answer was classified with a purchase stage (1.5.0, SellAI_Ajax).
 		 */
 	}
 }

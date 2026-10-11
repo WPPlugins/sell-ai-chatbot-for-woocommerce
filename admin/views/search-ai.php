@@ -132,7 +132,7 @@ $ajaxurl   = admin_url( 'admin-ajax.php' );
 
 <?php sellai_upgrade_banner(
     __( 'AI Product Enrichment', 'sell-ai-chatbot-for-woocommerce' ),
-    __( 'Pro auto-generates SEO keywords, long-tail search terms, and rich descriptions for your entire catalog — in minutes, no manual work.', 'sell-ai-chatbot-for-woocommerce' ),
+    __( 'Pro generates 8–15 search keywords for every product, in the product\'s own language, so the chatbot finds products by the words customers actually use — no manual work.', 'sell-ai-chatbot-for-woocommerce' ),
     '',
     __( 'Enrich my catalog →', 'sell-ai-chatbot-for-woocommerce' )
 ); ?>

@@ -5,6 +5,9 @@ class SellAI_Session {
 
     const SESSION_KEY = 'sellai_chat_history';
 
+    /** Minimum lifetime of the 'sellai_session' cookie in days. */
+    const COOKIE_DAYS = 7;
+
     /** @var string|null Session ID resolved for the current request. */
     private static $session_id = null;
 
@@ -26,11 +29,21 @@ class SellAI_Session {
         if ( $id === '' ) {
             $id = wp_generate_uuid4();
             if ( ! headers_sent() ) {
-                setcookie( 'sellai_session', $id, time() + DAY_IN_SECONDS * 7, '/', '', is_ssl(), true );
+                setcookie( 'sellai_session', $id, time() + DAY_IN_SECONDS * self::cookie_lifetime_days(), '/', '', is_ssl(), true );
             }
         }
         self::$session_id = $id;
         return $id;
+    }
+
+    /**
+     * Lifetime of the session cookie in days: 7, or the order attribution
+     * window when that is longer (filter 'sellai_attribution_window_days'),
+     * so an order placed within the window can still be linked to the chat.
+     */
+    public static function cookie_lifetime_days(): int {
+        $window = class_exists( 'SellAI_Conversion' ) ? SellAI_Conversion::attribution_window_days() : 0;
+        return max( self::COOKIE_DAYS, $window );
     }
 
     /**
@@ -175,6 +188,38 @@ class SellAI_Session {
 
     public static function clear_intent( string $session_id ) {
         delete_transient( 'sellai_intent_' . $session_id );
+    }
+
+    /**
+     * Purchase stage from the last answer's STAGE tag (browsing, comparing,
+     * deciding, ready). Only set while stage detection is enabled.
+     */
+    public static function save_stage( string $session_id, string $stage ): void {
+        set_transient( 'sellai_stage_' . $session_id, $stage, HOUR_IN_SECONDS * 4 );
+    }
+
+    public static function get_stage( string $session_id ): string {
+        return (string) ( get_transient( 'sellai_stage_' . $session_id ) ?: '' );
+    }
+
+    /**
+     * Clarifying questions (answers with quick replies and no products) asked
+     * in this conversation — the guided-selling question limit counts these.
+     */
+    public static function get_guided_questions( string $session_id ): int {
+        return max( 0, (int) get_transient( 'sellai_guided_' . $session_id ) );
+    }
+
+    public static function increment_guided_questions( string $session_id ): int {
+        $count = self::get_guided_questions( $session_id ) + 1;
+        set_transient( 'sellai_guided_' . $session_id, $count, HOUR_IN_SECONDS * 4 );
+        return $count;
+    }
+
+    /** Forget the stage and question count (chat cleared). */
+    public static function clear_signals( string $session_id ): void {
+        delete_transient( 'sellai_stage_' . $session_id );
+        delete_transient( 'sellai_guided_' . $session_id );
     }
 
     /**

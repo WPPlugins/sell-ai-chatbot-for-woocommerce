@@ -1,126 +1,92 @@
 <?php
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
- * SellAI_Search_Metrics — Lightweight Search Quality Monitoring
+ * SellAI_Search_Metrics — search quality metrics.
  *
- * Tracks search performance metrics in wp_options (no extra tables):
- *   - Total searches
- *   - Zero-result rate (queries returning 0 products)
- *   - Average result count
- *   - Top zero-result queries (for optimization insights)
- *   - Average response time
+ * Every product search is recorded as one row of the search log table
+ * (SellAI_Search_Log::log_search(): action 'search' or 'search_zero'), so the
+ * metrics can be aggregated with SQL for any date range: number of searches,
+ * zero-result rate and the queries that found nothing.
  *
- * Data stored in a single option, rotated daily.
- * Viewable in admin panel.
- * Zero overhead: only writes on search completion.
+ * Up to 1.4.6 the metrics lived in the 'sellai_search_metrics' option (reset
+ * every day) with intermediate counts in a 'sellai_search_metrics_pending'
+ * transient. The pending counts were never read back by record() and nothing
+ * flushed them, so most searches were lost. Both are removed on upgrade
+ * (delete_legacy_data()).
  */
 class SellAI_Search_Metrics {
 
+    /** Option used up to 1.4.6 (deleted on upgrade). */
     const OPTION_KEY = 'sellai_search_metrics';
-    const MAX_ZERO_QUERIES = 50;
+
+    /** Transient used up to 1.4.6 (deleted on upgrade). */
+    const LEGACY_PENDING_KEY = 'sellai_search_metrics_pending';
 
     /**
-     * Record a completed search.
+     * Record a completed product search.
      *
-     * @param string $query        Original user query.
-     * @param int    $result_count Number of products returned.
-     * @param float  $duration_ms  Search duration in milliseconds.
+     * @param string $query        Search query (normalized).
+     * @param int    $result_count Number of products the query matched.
+     * @param string $session_id   Chat session ID (optional).
      */
-    public static function record( string $query, int $result_count, float $duration_ms = 0.0 ): void {
-        $metrics = self::get_metrics();
-        $today = wp_date( 'Y-m-d' );
-
-        // Reset daily counters if day changed
-        if ( ( $metrics['date'] ?? '' ) !== $today ) {
-            $metrics = self::fresh_metrics( $today );
-        }
-
-        $metrics['total_searches']++;
-        $metrics['total_results'] += $result_count;
-
-        if ( $result_count === 0 ) {
-            $metrics['zero_result_count']++;
-            // Track zero-result queries (keep last N unique)
-            $q_lower = mb_strtolower( mb_substr( trim( $query ), 0, 100 ) );
-            if ( ! in_array( $q_lower, $metrics['zero_queries'], true ) ) {
-                $metrics['zero_queries'][] = $q_lower;
-                if ( count( $metrics['zero_queries'] ) > self::MAX_ZERO_QUERIES ) {
-                    $metrics['zero_queries'] = array_slice( $metrics['zero_queries'], -self::MAX_ZERO_QUERIES );
-                }
-            }
-        }
-
-        if ( $duration_ms > 0 ) {
-            $metrics['total_duration_ms'] += $duration_ms;
-        }
-
-        // Write at most every 5 searches to reduce DB writes
-        if ( $metrics['total_searches'] % 5 === 0 || $result_count === 0 ) {
-            update_option( self::OPTION_KEY, $metrics, false );
-        } else {
-            // Use non-autoloaded transient for intermediate updates
-            set_transient( self::OPTION_KEY . '_pending', $metrics, HOUR_IN_SECONDS );
+    public static function record( string $query, int $result_count, string $session_id = '' ): void {
+        if ( class_exists( 'SellAI_Search_Log' ) ) {
+            SellAI_Search_Log::log_search( $query, $result_count, $session_id );
         }
     }
 
     /**
-     * Get current metrics.
+     * Aggregated metrics for a date range (site time, both days inclusive).
+     *
+     * @param string $from  First day, Y-m-d.
+     * @param string $to    Last day, Y-m-d.
+     * @param int    $limit Number of zero-result queries to return.
+     * @return array{searches: int, zero_results: int, zero_result_rate: float, zero_queries: array<int, array{query: string, count: int}>}
      */
-    public static function get_metrics(): array {
-        $metrics = get_option( self::OPTION_KEY, [] );
-        if ( empty( $metrics ) ) {
-            // Check pending transient
-            $pending = get_transient( self::OPTION_KEY . '_pending' );
-            if ( is_array( $pending ) && ! empty( $pending ) ) {
-                return $pending;
-            }
-            return self::fresh_metrics( wp_date( 'Y-m-d' ) );
-        }
-        return $metrics;
-    }
+    public static function get_stats( string $from, string $to, int $limit = 10 ): array {
+        global $wpdb;
+        $table = $wpdb->prefix . SellAI_Search_Log::TABLE_SUFFIX;
+        $start = $from . ' 00:00:00';
+        $end   = gmdate( 'Y-m-d', strtotime( $to . ' +1 day' ) ) . ' 00:00:00';
 
-    /**
-     * Get formatted stats for admin display.
-     */
-    public static function get_stats(): array {
-        $m = self::get_metrics();
-        $total = max( 1, $m['total_searches'] );
+        $row = $wpdb->get_row( $wpdb->prepare(
+            "SELECT COUNT(*) AS searches, COALESCE(SUM(action = %s), 0) AS zero_results
+             FROM {$table}
+             WHERE action IN (%s, %s) AND created_at >= %s AND created_at < %s",
+            SellAI_Search_Log::ACTION_SEARCH_ZERO,
+            SellAI_Search_Log::ACTION_SEARCH, SellAI_Search_Log::ACTION_SEARCH_ZERO,
+            $start, $end
+        ) );
+        $searches = (int) ( $row->searches ?? 0 );
+        $zero     = (int) ( $row->zero_results ?? 0 );
+
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            "SELECT query, COUNT(*) AS cnt FROM {$table}
+             WHERE action = %s AND created_at >= %s AND created_at < %s
+             GROUP BY query ORDER BY cnt DESC LIMIT %d",
+            SellAI_Search_Log::ACTION_SEARCH_ZERO, $start, $end, max( 1, $limit )
+        ) );
+
+        $zero_queries = [];
+        foreach ( (array) $rows as $r ) {
+            $zero_queries[] = [ 'query' => (string) $r->query, 'count' => (int) $r->cnt ];
+        }
 
         return [
-            'date'              => $m['date'],
-            'total_searches'    => $m['total_searches'],
-            'zero_result_rate'  => round( $m['zero_result_count'] / $total * 100, 1 ),
-            'avg_results'       => round( $m['total_results'] / $total, 1 ),
-            'avg_duration_ms'   => $m['total_searches'] > 0
-                ? round( $m['total_duration_ms'] / $total, 0 )
-                : 0,
-            'zero_queries'      => $m['zero_queries'],
+            'searches'         => $searches,
+            'zero_results'     => $zero,
+            'zero_result_rate' => $searches > 0 ? round( $zero / $searches * 100, 1 ) : 0.0,
+            'zero_queries'     => $zero_queries,
         ];
     }
 
     /**
-     * Flush pending metrics to option.
+     * Remove the option / transient used up to 1.4.6.
      */
-    public static function flush(): void {
-        $pending = get_transient( self::OPTION_KEY . '_pending' );
-        if ( is_array( $pending ) && ! empty( $pending ) ) {
-            update_option( self::OPTION_KEY, $pending, false );
-            delete_transient( self::OPTION_KEY . '_pending' );
-        }
-    }
-
-    /**
-     * Create fresh daily metrics structure.
-     */
-    private static function fresh_metrics( string $date ): array {
-        return [
-            'date'              => $date,
-            'total_searches'    => 0,
-            'zero_result_count' => 0,
-            'total_results'     => 0,
-            'total_duration_ms' => 0.0,
-            'zero_queries'      => [],
-        ];
+    public static function delete_legacy_data(): void {
+        delete_option( self::OPTION_KEY );
+        delete_transient( self::LEGACY_PENDING_KEY );
     }
 }

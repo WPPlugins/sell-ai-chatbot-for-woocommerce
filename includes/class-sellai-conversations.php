@@ -26,13 +26,14 @@ class SellAI_Conversations {
     const SUMMARY_TTL    = 30 * MINUTE_IN_SECONDS; // how long after last message to auto-summarise
     const SUMMARY_MAX_ATTEMPTS = 3;                 // give up on a session after this many failed summaries
     const SUMMARY_RETRY_DELAY  = 6 * HOUR_IN_SECONDS;
-    const SCHEMA_VERSION       = 2;
+    const SCHEMA_VERSION       = 4;                 // 2: summary retry columns (1.4.6); 3: stage + guided_questions (1.5.0); 4: ab_variant (1.5.0)
+    const INDEX_VERSION        = 1;                 // created_at indexes for analytics date ranges (SellAI_DB_Upgrade)
+    const INDEX_OPTION         = 'sellai_analytics_indexes';
 
     /* ─────────────────────────────────────── INIT ── */
     public static function init() {
-        if ( (int) get_option( 'sellai_conversations_schema', 0 ) < self::SCHEMA_VERSION && ! get_transient( 'sellai_conversations_schema_retry' ) ) {
-            self::create_tables();
-        }
+        // Columns / indexes of existing installs are added by SellAI_DB_Upgrade
+        // (wp-admin, cron or WP-CLI only, never on a visitor request).
 
         // AJAX — public endpoints
         add_action( 'wp_ajax_sellai_get_history',         [ __CLASS__, 'handle_get_history' ] );
@@ -61,6 +62,9 @@ class SellAI_Conversations {
             user_id      BIGINT(20)   UNSIGNED DEFAULT 0,
             summary      TEXT,
             intent       VARCHAR(64)  DEFAULT 'browsing',
+            stage        VARCHAR(16)  NULL DEFAULT NULL,
+            guided_questions TINYINT  UNSIGNED NOT NULL DEFAULT 0,
+            ab_variant   VARCHAR(24)  NULL DEFAULT NULL,
             product_ids  TEXT         DEFAULT '',
             message_count SMALLINT    DEFAULT 0,
             summary_attempts TINYINT  UNSIGNED NOT NULL DEFAULT 0,
@@ -70,7 +74,8 @@ class SellAI_Conversations {
             PRIMARY KEY  (id),
             UNIQUE KEY   session_id (session_id),
             KEY          user_id (user_id),
-            KEY          last_message_at (last_message_at)
+            KEY          last_message_at (last_message_at),
+            KEY          created_at (created_at)
         ) {$c};" );
 
         dbDelta( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}" . self::TABLE_INTEREST . " (
@@ -83,38 +88,11 @@ class SellAI_Conversations {
             PRIMARY KEY  (id),
             KEY          session_id (session_id),
             KEY          user_id (user_id),
-            KEY          product_id (product_id)
+            KEY          product_id (product_id),
+            KEY          created_at (created_at)
         ) {$c};" );
 
-        // Existing installs: add the summary retry columns (CREATE TABLE IF NOT EXISTS does not alter).
-        // Each column separately, so a half-finished earlier run is completed too.
-        $table = $wpdb->prefix . self::TABLE_CONV;
-        $ok    = self::add_column( $table, 'summary_attempts', 'TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER message_count' );
-        $ok    = self::add_column( $table, 'summary_attempted_at', 'DATETIME NULL DEFAULT NULL AFTER summary_attempts' ) && $ok;
-        if ( $ok ) {
-            update_option( 'sellai_conversations_schema', self::SCHEMA_VERSION );
-        } else {
-            // ALTER not possible right now (e.g. missing privileges) — retry later, not on every request.
-            set_transient( 'sellai_conversations_schema_retry', 1, HOUR_IN_SECONDS );
-        }
-    }
-
-    /**
-     * Add a column unless it exists. Concurrent requests may both try the ALTER;
-     * the loser's "duplicate column" error is expected and silenced, and the
-     * column is checked again afterwards.
-     *
-     * @return bool Whether the column exists now.
-     */
-    private static function add_column( string $table, string $column, string $definition ): bool {
-        global $wpdb;
-        if ( $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", $column ) ) ) {
-            return true;
-        }
-        $suppress = $wpdb->suppress_errors( true );
-        $wpdb->query( "ALTER TABLE {$table} ADD COLUMN {$column} {$definition}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- one-time column migration on a plugin-owned table.
-        $wpdb->suppress_errors( $suppress );
-        return (bool) $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", $column ) );
+        // Columns and indexes of existing installs: SellAI_DB_Upgrade.
     }
 
     /* ──────────────────── TRACK PRODUCT INTEREST ── */
@@ -171,14 +149,92 @@ class SellAI_Conversations {
                 'user_id'         => $user_id ?: $existing->user_id,
             ], [ 'session_id' => $session_id ], [ '%s', '%d', '%s', '%d' ], [ '%s' ] );
         } else {
-            $wpdb->insert( $table, [
+            $row     = [
                 'session_id'      => $session_id,
                 'user_id'         => $user_id,
                 'product_ids'     => implode( ',', array_filter( array_map( 'intval', $new_product_ids ) ) ),
-                'message_count'   => max( 1, $message_count_delta ),
+                'message_count'   => max( 0, $message_count_delta ), // a row created by track_products() gets its first message from the following call
                 'last_message_at' => current_time( 'mysql' ),
                 'created_at'      => current_time( 'mysql' ),
-            ], [ '%s', '%d', '%s', '%d', '%s', '%s' ] );
+            ];
+            $formats = [ '%s', '%d', '%s', '%d', '%s', '%s' ];
+            $variant = self::new_conversation_ab_variant( $session_id );
+            if ( $variant !== '' ) {
+                $row['ab_variant'] = $variant;
+                $formats[]         = '%s';
+            }
+            $wpdb->insert( $table, $row, $formats );
+        }
+    }
+
+    /**
+     * Whether the conversations table has the ab_variant column (schema 4).
+     */
+    public static function has_ab_column(): bool {
+        return (int) get_option( 'sellai_conversations_schema', 0 ) >= 4;
+    }
+
+    /**
+     * A/B test variant stored on a new conversation row: '' (none) unless an
+     * add-on runs an experiment. The value is "<experiment id>:<letter>"; it
+     * is set once, when the row is created, so add-to-cart events, leads and
+     * orders of the session can be joined to the variant.
+     */
+    public static function new_conversation_ab_variant( string $session_id ): string {
+        if ( ! self::has_ab_column() ) {
+            return '';
+        }
+        /**
+         * Filters the A/B test variant of a conversation that starts now.
+         *
+         * Sell.AI Pro returns the visitor's variant of the running experiment
+         * (validated against it — never taken from the request as is).
+         *
+         * @since 1.5.0
+         *
+         * @param string $variant    '' = not in an experiment, else "<experiment id>:<A|B|C>".
+         * @param string $session_id Chat session ID.
+         */
+        $variant = apply_filters( 'sellai_conversation_ab_variant', '', $session_id );
+        return is_string( $variant ) && preg_match( '/^[1-9][0-9]{0,9}:[A-Z]$/', $variant ) ? $variant : '';
+    }
+
+    /**
+     * Whether the conversations table has the stage / guided_questions columns.
+     */
+    public static function has_signal_columns(): bool {
+        return (int) get_option( 'sellai_conversations_schema', 0 ) >= 3;
+    }
+
+    /**
+     * Whether the conversations table has the summary retry columns
+     * (summary_attempts / summary_attempted_at, schema 2).
+     */
+    public static function has_summary_columns(): bool {
+        return (int) get_option( 'sellai_conversations_schema', 0 ) >= 2;
+    }
+
+    /**
+     * Store the purchase stage of the latest answer ('' = keep the stored one)
+     * and count a clarifying question on the conversation row. Call after
+     * upsert_conversation() so the row exists.
+     */
+    public static function save_signals( string $session_id, string $stage, int $questions = 0 ): void {
+        if ( ( $stage === '' && $questions <= 0 ) || ! self::has_signal_columns() ) {
+            return;
+        }
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_CONV;
+        if ( $stage !== '' ) {
+            $wpdb->query( $wpdb->prepare(
+                "UPDATE {$table} SET stage = %s, guided_questions = LEAST(255, guided_questions + %d) WHERE session_id = %s",
+                $stage, max( 0, $questions ), $session_id
+            ) );
+        } else {
+            $wpdb->query( $wpdb->prepare(
+                "UPDATE {$table} SET guided_questions = LEAST(255, guided_questions + %d) WHERE session_id = %s",
+                max( 0, $questions ), $session_id
+            ) );
         }
     }
 
@@ -242,6 +298,8 @@ class SellAI_Conversations {
     /* ─────────────── SCHEDULED SUMMARISATION ── */
     public static function run_scheduled_summarisation() {
         if ( ! SellAI_Options::get( 'openai_api_key', '' ) ) return;
+        // The retry columns are added by the database upgrade; wait for it.
+        if ( ! self::has_summary_columns() ) return;
 
         global $wpdb;
         $table       = $wpdb->prefix . self::TABLE_CONV;

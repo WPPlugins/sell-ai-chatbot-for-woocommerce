@@ -16,11 +16,26 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  *
  * The behavior score is used by SellAI_Product_Selector to boost
  * products that historically performed well for similar queries.
+ *
+ * Since 1.5.0 every product search also adds one row without a product
+ * (product_id 0, see log_search()): action 'search' when the query matched
+ * products, 'search_zero' when it matched none. These rows have no behaviour
+ * weight; they feed the search metrics (SellAI_Search_Metrics) and the Pro
+ * analytics (search volume, zero-result rate, top queries).
  */
 class SellAI_Search_Log {
 
     /** @var string Table name suffix */
     const TABLE_SUFFIX = 'sellai_search_log';
+
+    /** Search row: the query matched at least one product. */
+    const ACTION_SEARCH = 'search';
+
+    /** Search row: the query matched no product. */
+    const ACTION_SEARCH_ZERO = 'search_zero';
+
+    /** @var bool|null Whether the table exists (checked once per request). */
+    private static $table_exists = null;
 
     /** @var array Action weights for behavior score */
     const ACTION_WEIGHTS = [
@@ -85,6 +100,41 @@ class SellAI_Search_Log {
             'session_id' => $session_id,
             'created_at' => current_time( 'mysql' ),
         ], [ '%s', '%d', '%s', '%s', '%s' ] );
+    }
+
+    /**
+     * Log one product search (one row per search, product_id 0).
+     *
+     * @param string $query        Normalized search query.
+     * @param int    $result_count Number of products the query matched.
+     * @param string $session_id   Session ID (optional).
+     */
+    public static function log_search( string $query, int $result_count, string $session_id = '' ): void {
+        $query = mb_substr( mb_strtolower( trim( $query ) ), 0, 500 );
+        if ( $query === '' || ! self::table_exists() ) return;
+
+        global $wpdb;
+        $wpdb->insert( $wpdb->prefix . self::TABLE_SUFFIX, [
+            'query'      => $query,
+            'product_id' => 0,
+            'action'     => $result_count > 0 ? self::ACTION_SEARCH : self::ACTION_SEARCH_ZERO,
+            'session_id' => $session_id,
+            'created_at' => current_time( 'mysql' ),
+        ], [ '%s', '%d', '%s', '%s', '%s' ] );
+    }
+
+    /**
+     * Whether the search log table exists (cached for the request).
+     */
+    private static function table_exists(): bool {
+        if ( self::$table_exists === null ) {
+            global $wpdb;
+            self::$table_exists = (bool) $wpdb->get_var( $wpdb->prepare(
+                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = %s AND table_name = %s",
+                DB_NAME, $wpdb->prefix . self::TABLE_SUFFIX
+            ) );
+        }
+        return self::$table_exists;
     }
 
     /**

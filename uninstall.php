@@ -27,6 +27,7 @@ $tables = [
     'sellai_conversions',
     'sellai_leads',
     'sellai_embeddings',
+    'sellai_ab_daily', // Sell.AI Pro A/B test impressions
     'sellai_conversations',
     'sellai_product_interest',
     'sellai_search_log',
@@ -56,9 +57,24 @@ $options = [
     'sellai_rate_limits_migrated',
     'sellai_146_settings',
     'sellai_146_notice',
+    'sellai_150_settings',
+    'sellai_legacy_prompt',
     'sellai_daily_limit_hit',
     'sellai_leads_schema',
     'sellai_conversations_schema',
+    'sellai_analytics_indexes',
+    'sellai_conversions_schema',
+    'sellai_db_version',
+    'sellai_db_upgrade_lock',
+    'sellai_db_upgrade_retry',
+    // Sell.AI Pro leftovers (settings backup of the import, email report state, A/B tests)
+    'sellai_settings_backup',
+    'sellai_pro_digest_last_sent',
+    'sellai_pro_digest_lock',
+    'sellai_pro_ab_experiment',
+    'sellai_pro_ab_archive',
+    'sellai_pro_ab_last_id',
+    'sellai_pro_ab_notice',
     // Legacy monthly message counter (removed — free version is unlimited)
     'sellai_monthly_msg_count',
     'sellai_monthly_msg_period',
@@ -84,10 +100,17 @@ $cron_hooks = [
     'sellai_token_index_single',
     'sellai_token_index_batch',
     'sellai_index_single_product',
+    'sellai_backfill_order_status',
+    'sellai_db_upgrade',
+    'sellai_pro_digest', // Sell.AI Pro email report
+    'sellai_pro_ab_check', // Sell.AI Pro A/B test end-date check
 ];
 
+// wp_unschedule_hook() removes every event of the hook whatever its arguments
+// (the Pro email report and the single-product index events carry arguments;
+// wp_clear_scheduled_hook() without arguments would leave them).
 foreach ( $cron_hooks as $hook ) {
-    wp_clear_scheduled_hook( $hook );
+    wp_unschedule_hook( $hook );
 }
 
 /* ── 4. Delete transients ───────────────────────────────────────────── */
@@ -114,3 +137,15 @@ $wpdb->query(
 
 /* ── 5. Remove per-user trial notice dismissal meta ─────────────── */
 delete_metadata( 'user', 0, 'sellai_trial_notice_dismissed_days', '', true );
+
+/* ── 6. Order attribution meta (posts storage and HPOS order tables) ── */
+$order_meta_keys = [ '_sellai_session', '_sellai_tracked' ];
+foreach ( $order_meta_keys as $meta_key ) {
+    delete_metadata( 'post', 0, $meta_key, '', true );
+}
+$orders_meta_table = $wpdb->prefix . 'wc_orders_meta';
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- uninstall cleanup, schema existence check.
+if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $orders_meta_table ) ) ) === $orders_meta_table ) {
+    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- uninstall cleanup; table name is prefix + hardcoded string.
+    $wpdb->query( $wpdb->prepare( "DELETE FROM `{$orders_meta_table}` WHERE meta_key IN ( %s, %s )", $order_meta_keys[0], $order_meta_keys[1] ) );
+}

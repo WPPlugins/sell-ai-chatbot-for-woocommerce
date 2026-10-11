@@ -1,2249 +1,1687 @@
-# Sellia AI WooCommerce Plugin
-# Copyright (C) 2025 Sellia AI
-# This file is distributed under the same license as the plugin.
+# German translation of Sell.AI Chatbot for WooCommerce.
+# This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Sellia AI WooCommerce Plugin\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-01-01 00:00+0000\n"
-"PO-Revision-Date: 2025-01-01 00:00+0000\n"
-"Last-Translator: Sellia AI <support@sellia.ai>\n"
+"Project-Id-Version: Sell.AI Chatbot for WooCommerce 1.5.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/sell-ai-chatbot-for-woocommerce\n"
+"POT-Creation-Date: 2026-10-11 00:00+0000\n"
+"PO-Revision-Date: 2026-10-11 00:00+0000\n"
+"Last-Translator: creatywniwsieci.pl\n"
 "Language-Team: German\n"
 "Language: de_DE\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Generator: Sellia AI i18n generator\n"
-"X-Domain: sell-ai\n"
-
-
-msgid "\" products. You can resume.\""
-msgstr "\" Produkte. Sie können fortfahren.\""
-
-msgid "\" products.\""
-msgstr "\" Produkte.\""
-
-msgid "\"Add to cart\" button in cards"
-msgstr "\"In den Warenkorb\" Schaltfläche in Karten"
-
-msgid "+ Add"
-msgstr "+ Hinzufügen"
-
-msgid "+ Add synonym"
-msgstr "+ Synonym hinzufügen"
-
-msgid "24/7 sales assistant"
-msgstr "24/7 Verkaufsassistent"
-
-msgid "AI"
-msgstr "KI"
-
-msgid "AI Product Enrichment"
-msgstr "KI-Produktanreicherung"
-
-msgid "AI Prompt"
-msgstr "KI-Prompt"
-
-msgid "AI Search Maintenance"
-msgstr "KI-Suchwartung"
-
-msgid "AI model"
-msgstr "KI-Modell"
-
-msgid "AI response language"
-msgstr "KI-Antwortsprache"
-
-msgid "AI semantic search"
-msgstr "Semantische KI-Suche"
-
-msgid "AI will analyze products and suggest synonyms. Requires enriched products."
-msgstr "KI analysiert Produkte und schlägt Synonyme vor. Erfordert angereicherte Produkte."
-
-msgid "AI will analyze your product keywords and automatically suggest synonym pairs tailored to the store assortment. Requires enriched products."
-msgstr "KI analysiert Ihre Produkt-Keywords und schlägt automatisch Synonym-Paare vor, die auf das Sortiment zugeschnitten sind. Erfordert angereicherte Produkte."
-
-msgid "AI will analyze your product keywords and generate synonyms. This may take up to 30 seconds. Continue?"
-msgstr "KI analysiert Ihre Produkt-Keywords und generiert Synonyme. Dies kann bis zu 30 Sekunden dauern. Fortfahren?"
-
-msgid "AI will generate synonyms based on products. Continue?"
-msgstr "KI generiert Synonyme basierend auf Produkten. Fortfahren?"
-
-msgid "API"
-msgstr "API"
-
-msgid "API & Model"
-msgstr "API & Modell"
-
-msgid "API Key"
-msgstr "API-Schlüssel"
-
-msgid "API Key:"
-msgstr "API-Schlüssel:"
-
-msgid "API connection test"
-msgstr "API-Verbindungstest"
-
-msgid "API key is not exported."
-msgstr "API-Schlüssel wird nicht exportiert."
-
-msgid "Accent color"
-msgstr "Akzentfarbe"
-
-msgid "Action %d"
-msgstr "Aktion %d"
-
-msgid "Actions"
-msgstr "Aktionen"
-
-msgid "Active"
-msgstr "Aktiv"
-
-msgid "Active OpenAI model"
-msgstr "Aktives OpenAI-Modell"
-
-msgid "Active model"
-msgstr "Aktives Modell"
-
-msgid "Add API key →"
-msgstr "API-Schlüssel hinzufügen →"
-
-msgid "Add synonym"
-msgstr "Synonym hinzufügen"
-
-msgid "Add to cart events"
-msgstr "In-den-Warenkorb-Ereignisse"
-
-msgid "Additional instructions appended to every system prompt."
-msgstr "Zusätzliche Anweisungen, die jedem System-Prompt angehängt werden."
-
-msgid "Advanced"
-msgstr "Erweitert"
-
-msgid "Advanced settings"
-msgstr "Erweiterte Einstellungen"
-
-msgid "Aggressive sales"
-msgstr "Aggressiver Verkauf"
-
-msgid "All"
-msgstr "Alle"
-
-msgid "All languages"
-msgstr "Alle Sprachen"
-
-msgid "Analytics"
-msgstr "Analytik"
-
-msgid "Analytics and leads"
-msgstr "Analysen und Leads"
-
-msgid "Answers questions and helps find products"
-msgstr "Beantwortet Fragen und hilft Produkte zu finden"
-
-msgid "Appearance"
-msgstr "Erscheinungsbild"
-
-msgid "Appearance & Behaviour"
-msgstr "Erscheinungsbild & Verhalten"
-
-msgid "Asks for email after the conversation ends"
-msgstr "Fragt nach E-Mail nach dem Gesprächsende"
-
-msgid "Auto — match customer's language"
-msgstr "Auto — Sprache des Kunden"
-
-msgid "Auto-open"
-msgstr "Automatisch öffnen"
-
-msgid "Automotive"
-msgstr "Kfz"
-
-msgid "Avg. tokens / message"
-msgstr "Durchschn. Tokens / Nachricht"
-
-msgid "Back"
-msgstr "Zurück"
-
-msgid "Backend"
-msgstr "Backend"
-
-msgid "Balanced"
-msgstr "Ausgewogen"
-
-msgid "Behaviour"
-msgstr "Verhalten"
-
-msgid "Blacklist (exclude)"
-msgstr "Blacklist (ausschließen)"
-
-msgid "Bottom"
-msgstr "Unten"
-
-msgid "Bottom left"
-msgstr "Unten links"
-
-msgid "Bottom right"
-msgstr "Unten rechts"
-
-msgid "Browsing"
-msgstr "Stöbern"
-
-msgid "Button offset"
-msgstr "Schaltflächen-Abstand"
-
-msgid "Button position"
-msgstr "Button-Position"
-
-msgid "Cancel"
-msgstr "Abbrechen"
-
-msgid "Casual"
-msgstr "Locker"
-
-msgid "Chat Logs"
-msgstr "Chat-Protokolle"
-
-msgid "Chat logs"
-msgstr "Chat-Protokolle"
-
-msgid "Chat opens a few seconds after visiting the page"
-msgstr "Chat öffnet sich einige Sekunden nach dem Seitenbesuch"
-
-msgid "Chat-to-order rate"
-msgstr "Chat-zu-Bestellung-Rate"
-
-msgid "Chatbot"
-msgstr "Chatbot"
-
-msgid "Chatbot active"
-msgstr "Chatbot aktiv"
-
-msgid "Chatbot appearance"
-msgstr "Chatbot-Erscheinungsbild"
-
-msgid "Chatbot disabled"
-msgstr "Chatbot deaktiviert"
-
-msgid "Chatbot name"
-msgstr "Chatbot-Name"
-
-msgid "Chatbot status"
-msgstr "Chatbot-Status"
-
-msgid "Chatbot status updated."
-msgstr "Chatbot-Status aktualisiert."
-
-msgid "Check status"
-msgstr "Status prüfen"
-
-msgid "Checking…"
-msgstr "Prüfe…"
-
-msgid "Clear"
-msgstr "Löschen"
-
-msgid "Clear cache"
-msgstr "Cache leeren"
-
-msgid "Clear lock"
-msgstr "Sperre aufheben"
-
-msgid "Clear search cache"
-msgstr "Suchcache leeren"
-
-msgid "Clearing…"
-msgstr "Wird geleert…"
-
-msgid "Clears and rebuilds the"
-msgstr "Leert und erstellt neu"
-
-msgid "Clears category and product embedding transients. New searches will rebuild the cache automatically. Does not delete database data."
-msgstr "Leert Kategorie- und Produkt-Embedding-Transients. Neue Suchen bauen den Cache automatisch neu auf. Löscht keine Datenbankdaten."
-
-msgid "Click \"Check status\" to see how many products are waiting for enrichment."
-msgstr "Klicken Sie auf \"Status prüfen\", um zu sehen, wie viele Produkte auf Anreicherung warten."
-
-msgid "Click \"Refresh\" to load recent reports."
-msgstr "Klicken Sie auf \"Aktualisieren\", um aktuelle Berichte zu laden."
-
-msgid "Click \"Refresh\" to load the latest reports."
-msgstr "Klicken Sie auf \"Aktualisieren\", um die neuesten Berichte zu laden."
-
-msgid "Click \"Start generation\" — AI will process each product one by one."
-msgstr "Klicken Sie auf \"Generierung starten\" — KI verarbeitet jedes Produkt einzeln."
-
-msgid "Color:"
-msgstr "Farbe:"
-
-msgid "Comparing products"
-msgstr "Produkte vergleichen"
-
-msgid "Comparisons"
-msgstr "Vergleiche"
-
-msgid "Concise"
-msgstr "Knapp"
-
-msgid "Configured"
-msgstr "Konfiguriert"
-
-msgid "Connect with OpenAI"
-msgstr "Mit OpenAI verbinden"
-
-msgid "Connected"
-msgstr "Verbunden"
-
-msgid "Connection OK"
-msgstr "Verbindung OK"
-
-msgid "Connection error"
-msgstr "Verbindungsfehler"
-
-msgid "Connection error."
-msgstr "Verbindungsfehler."
-
-msgid "Connection test"
-msgstr "Verbindungstest"
-
-msgid "Construction"
-msgstr "Bauwesen"
-
-msgid "Context"
-msgstr "Kontext"
-
-msgid "Conversation memory:"
-msgstr "Gesprächsspeicher:"
-
-msgid "Conversations"
-msgstr "Gespräche"
-
-msgid "Conversations (%dd)"
-msgstr "Gespräche (%dd)"
-
-msgid "Conversations today"
-msgstr "Gespräche heute"
-
-msgid "Conversion rate"
-msgstr "Konversionsrate"
-
-msgid "Conversions"
-msgstr "Konversionen"
-
-msgid "Cosmetics"
-msgstr "Kosmetik"
-
-msgid "Cost of full reindexing: ~$"
-msgstr "Kosten der vollständigen Neuindizierung: ~$"
-
-msgid "Cost: ~$0.0002/product (gpt-4o-mini)."
-msgstr "Kosten: ~0,0002$/Produkt (gpt-4o-mini)."
-
-msgid "Count"
-msgstr "Anzahl"
-
-msgid "Coverage"
-msgstr "Abdeckung"
-
-msgid "Cron jobs"
-msgstr "Cron-Jobs"
-
-msgid "Cron: logs"
-msgstr "Cron: Protokolle"
-
-msgid "Custom instructions"
-msgstr "Benutzerdefinierte Anweisungen"
-
-msgid "Customer"
-msgstr "Kunde"
-
-msgid "Customize to match your store."
-msgstr "Anpassen, um Ihrem Shop zu entsprechen."
-
-msgid "Daily conversations"
-msgstr "Tägliche Gespräche"
-
-msgid "Daily revenue"
-msgstr "Tageseinnahmen"
-
-msgid "Daily revenue via chat"
-msgstr "Tageseinnahmen über Chat"
-
+"X-Domain: sell-ai-chatbot-for-woocommerce\n"
+
+#. Plugin Name of the plugin
+#: sell-ai.php includes/class-sellai-privacy.php:415 sell-ai.php:159
+msgid "Sell.AI Chatbot for WooCommerce"
+msgstr "Sell.AI Chatbot for WooCommerce"
+
+#. Plugin URI of the plugin
+#: sell-ai.php
+msgid "https://trysellai.com"
+msgstr "https://trysellai.com"
+
+#. Description of the plugin
+#: sell-ai.php
+msgid "AI-powered sales chatbot for WooCommerce. Helps customers find products, answers questions and boosts conversions. Powered by OpenAI GPT-5."
+msgstr "KI-gestützter Verkaufs-Chatbot für WooCommerce. Hilft Kunden, Produkte zu finden, beantwortet Fragen und steigert die Konversionen. Basiert auf OpenAI GPT-5."
+
+#. Author of the plugin
+#: sell-ai.php
+msgid "creatywniwsieci.pl"
+msgstr "creatywniwsieci.pl"
+
+#. Author URI of the plugin
+#: sell-ai.php
+msgid "https://creatywniwsieci.pl"
+msgstr "https://creatywniwsieci.pl"
+
+#: admin/class-sellai-admin.php:158 admin/views/settings.php:15
 msgid "Dashboard"
 msgstr "Dashboard"
 
-msgid "Analytics"
-msgstr "Analysen"
-
-msgid "Data export"
-msgstr "Datenexport"
-
-msgid "Data removal"
-msgstr "Datenlöschung"
-
-msgid "Database tables"
-msgstr "Datenbanktabellen"
-
-msgid "Date"
-msgstr "Datum"
-
-msgid "Debug disabled."
-msgstr "Debug deaktiviert."
-
-msgid "Debug information"
-msgstr "Debug-Informationen"
-
-msgid "Debug is active — queries are being logged."
-msgstr "Debug ist aktiv — Abfragen werden protokolliert."
-
-msgid "Debug mode"
-msgstr "Debug-Modus"
-
-msgid "Debug mode is"
-msgstr "Debug-Modus ist"
-
-msgid "Delete"
-msgstr "Löschen"
-
-msgid "Delete all data when plugin is removed"
-msgstr "Alle Daten beim Entfernen des Plugins löschen"
-
-msgid "Delete document"
-msgstr "Dokument löschen"
-
-msgid "Delete the entire vector index? This action cannot be undone."
-msgstr "Den gesamten Vektorindex löschen? Diese Aktion kann nicht rückgängig gemacht werden."
-
-msgid "Delete the uploaded privacy policy document?"
-msgstr "Das hochgeladene Datenschutzdokument löschen?"
-
-msgid "Delete the uploaded terms document?"
-msgstr "Das hochgeladene AGB-Dokument löschen?"
-
-msgid "Delete this synonym?"
-msgstr "Dieses Synonym löschen?"
-
-msgid "Detailed"
-msgstr "Ausführlich"
-
-msgid "Diagnostics"
-msgstr "Diagnose"
-
-msgid "Disable"
-msgstr "Deaktivieren"
-
-msgid "Disable chatbot"
-msgstr "Chatbot deaktivieren"
-
-msgid "Disable debug"
-msgstr "Debug deaktivieren"
-
-msgid "Disabled"
-msgstr "Deaktiviert"
-
-msgid "Display currency"
-msgstr "Anzeigewährung"
-
-msgid "Display products as cards"
-msgstr "Produkte als Karten anzeigen"
-
-msgid "Distance of the button from the screen edge (in pixels)."
-msgstr "Abstand der Schaltfläche vom Bildschirmrand (in Pixeln)."
-
-msgid "Do not leave enabled permanently in production"
-msgstr "Nicht dauerhaft in der Produktion aktiviert lassen"
-
-msgid "Done"
-msgstr "Fertig"
-
-msgid "Done!"
-msgstr "Fertig!"
-
-msgid "Done! Indexed "
-msgstr "Fertig! Indiziert "
-
-msgid "Done! Processed "
-msgstr "Fertig! Verarbeitet "
-
-msgid "Download JSON"
-msgstr "JSON herunterladen"
-
-msgid "Edit"
-msgstr "Bearbeiten"
-
-msgid "Electronics"
-msgstr "Elektronik"
-
-msgid "Email"
-msgstr "E-Mail"
-
-msgid "Email notifications"
-msgstr "E-Mail-Benachrichtigungen"
-
-msgid "Embedded chat"
-msgstr "Eingebetteter Chat"
-
-msgid "Embeddings Index"
-msgstr "Embeddings-Index"
-
-msgid "Embeddings coverage"
-msgstr "Embeddings-Abdeckung"
-
-msgid "Embeddings index"
-msgstr "Embeddings-Index"
-
-msgid "Embeddings processing"
-msgstr "Embeddings-Verarbeitung"
-
-msgid "Embeds the chat widget in page content."
-msgstr "Bettet das Chat-Widget in den Seiteninhalt ein."
-
-msgid "Empty = all products"
-msgstr "Leer = alle Produkte"
-
-msgid "Enable"
-msgstr "Aktivieren"
-
-msgid "Enable chatbot"
-msgstr "Chatbot aktivieren"
-
-msgid "Enable debug"
-msgstr "Debug aktivieren"
-
-msgid "Enable debug mode to start logging queries."
-msgstr "Debug-Modus aktivieren, um Abfragen zu protokollieren."
-
-msgid "Enabled"
-msgstr "Aktiviert"
-
-msgid "Enriched"
-msgstr "Angereichert"
-
-msgid "Enriched:"
-msgstr "Angereichert:"
-
-msgid "Enrichment"
-msgstr "Anreicherung"
-
-msgid "Enter API key."
-msgstr "API-Schlüssel eingeben."
-
-msgid "Environment"
-msgstr "Umgebung"
-
-msgid "Error"
-msgstr "Fehler"
-
-msgid "Error loading reports."
-msgstr "Fehler beim Laden der Berichte."
-
-msgid "Error starting: "
-msgstr "Fehler beim Starten: "
-
-msgid "Error stopping."
-msgstr "Fehler beim Stoppen."
-
-msgid "Error."
-msgstr "Fehler."
-
-msgid "Error:"
-msgstr "Fehler:"
-
-msgid "Error: "
-msgstr "Fehler: "
-
-msgid "Est. API cost"
-msgstr "Gesch. API-Kosten"
-
-msgid "Est. index cost"
-msgstr "Gesch. Indexkosten"
-
-msgid "Est. total cost (USD)"
-msgstr "Gesch. Gesamtkosten (USD)"
-
-msgid "Estimated time"
-msgstr "Geschätzte Zeit"
-
-msgid "Events"
-msgstr "Ereignisse"
-
-msgid "Export"
-msgstr "Exportieren"
-
-msgid "Export / Import settings"
-msgstr "Einstellungen exportieren / importieren"
-
-msgid "Export CSV"
-msgstr "CSV exportieren"
-
-msgid "Export Conversions CSV"
-msgstr "Konversionen CSV exportieren"
-
-msgid "Export Data"
-msgstr "Daten exportieren"
-
-msgid "Export Leads CSV"
-msgstr "Leads CSV exportieren"
-
-msgid "Export conversions CSV"
-msgstr "Konversionen CSV exportieren"
-
-msgid "Export leads CSV"
-msgstr "Leads CSV exportieren"
-
-msgid "FAQ auto-replies"
-msgstr "FAQ-Autoantworten"
-
-msgid "Fashion"
-msgstr "Mode"
-
-msgid "Filter"
-msgstr "Filtern"
-
-msgid "Flush runtime cache"
-msgstr "Laufzeit-Cache leeren"
-
-msgid "Food"
-msgstr "Lebensmittel"
-
-msgid "Forbidden topics"
-msgstr "Verbotene Themen"
-
-msgid "Force the AI to always respond in this language, regardless of the language the customer writes in."
-msgstr "KI antwortet immer in dieser Sprache, unabhängig von der Sprache des Kunden."
-
-msgid "Formal"
-msgstr "Formell"
-
-msgid "Format: %s — one pair per line. Answered without calling the OpenAI API."
-msgstr "Format: %s — ein Paar pro Zeile. Beantwortet ohne OpenAI-API-Aufruf."
-
-msgid "Found saved progress: processed "
-msgstr "Gespeicherten Fortschritt gefunden: verarbeitet "
-
-msgid "Friendly"
-msgstr "Freundlich"
-
-msgid "From"
-msgstr "Von"
-
-msgid "From:"
-msgstr "Von:"
-
-msgid "Full page dedicated to chat."
-msgstr "Ganze Seite für Chat."
-
-msgid "Full screen"
-msgstr "Vollbild"
-
-msgid "GPT-4o Mini — fast and cheap"
-msgstr "GPT-4o Mini — schnell und günstig"
-
-msgid "GPT-4o Mini — fast, economical (recommended)"
-msgstr "GPT-4o Mini — schnell, wirtschaftlich (empfohlen)"
-
-msgid "GPT-4o — best quality"
-msgstr "GPT-4o — beste Qualität"
-
-msgid "GPT-5 (recommended)"
-msgstr "GPT-5 (empfohlen)"
-
-msgid "Generate AI synonyms"
-msgstr "KI-Synonyme generieren"
-
-msgid "Generates keywords and use description for each product in customer language. Improves search relevance."
-msgstr "Generiert Keywords und Verwendungsbeschreibung für jedes Produkt in Kundensprache. Verbessert die Suchrelevanz."
-
-msgid "Generating…"
-msgstr "Generiere…"
-
-msgid "Generation uses OpenAI gpt-4o-mini. Cost: approx. $0.0002 per product. For 500 products = ~$0.10."
-msgstr "Generierung verwendet OpenAI gpt-4o-mini. Kosten: ca. 0,0002$ pro Produkt. Für 500 Produkte = ~0,10$."
-
-msgid "Get your key at %s."
-msgstr "Holen Sie Ihren Schlüssel bei %s."
-
-msgid "H."
-msgstr "H."
-
-msgid "Hide on pages"
-msgstr "Auf Seiten ausblenden"
-
-msgid "Home & Garden"
-msgstr "Haus & Garten"
-
-msgid "How many products AI considers per response (5–100)."
-msgstr "Wie viele Produkte KI pro Antwort berücksichtigt (5–100)."
-
-msgid "If provided, AI will direct customers to this page for GDPR/privacy questions."
-msgstr "Wenn angegeben, leitet KI Kunden für DSGVO-/Datenschutzfragen auf diese Seite."
-
-msgid "If provided, AI will direct customers to this page for returns/purchase conditions questions."
-msgstr "Wenn angegeben, leitet KI Kunden für Rückgabe-/Kaufbedingungsfragen auf diese Seite."
-
-msgid "Import"
-msgstr "Importieren"
-
-msgid "In index"
-msgstr "Im Index"
-
-msgid "Indexed "
-msgstr "Indiziert "
-
-msgid "Indexed / Total"
-msgstr "Indiziert / Gesamt"
-
-msgid "Indexing complete!"
-msgstr "Indizierung abgeschlossen!"
-
-msgid "Indexing started in background. Progress is updated every few seconds."
-msgstr "Indizierung im Hintergrund gestartet. Fortschritt wird alle paar Sekunden aktualisiert."
-
-msgid "Indexing stopped."
-msgstr "Indizierung gestoppt."
-
-msgid "Industry template"
-msgstr "Branchenvorlage"
-
-msgid "Info about shipping, returns, etc. — AI will use this."
-msgstr "Informationen über Versand, Rückgaben usw. — KI wird dies nutzen."
-
-msgid "Interested / lead"
-msgstr "Interessiert / Lead"
-
-msgid "Interested in"
-msgstr "Interessiert an"
-
-msgid "Key starts with"
-msgstr "Schlüssel beginnt mit"
-
-msgid "Knowledge base"
-msgstr "Wissensdatenbank"
-
-msgid "Label"
-msgstr "Bezeichnung"
-
-msgid "Language"
-msgstr "Sprache"
-
-msgid "Language of the chat widget buttons and labels (buttons, placeholders, error messages)."
-msgstr "Sprache der Chat-Widget-Schaltflächen und -Beschriftungen."
-
-msgid "Language settings"
-msgstr "Spracheinstellungen"
-
-msgid "Last activity"
-msgstr "Letzte Aktivität"
-
-msgid "Last full indexing"
-msgstr "Letzte vollständige Indizierung"
-
-msgid "Lead capture"
-msgstr "Lead-Erfassung"
-
-msgid "Leads"
-msgstr "Leads"
-
-msgid "Live preview"
-msgstr "Live-Vorschau"
-
-msgid "Load synonym list"
-msgstr "Synonymliste laden"
-
-msgid "Load synonyms"
-msgstr "Synonyme laden"
-
-msgid "Loading…"
-msgstr "Wird geladen…"
-
-msgid "Log retention"
-msgstr "Protokollaufbewahrung"
-
-msgid "Logged output tokens"
-msgstr "Protokollierte Ausgabe-Tokens"
-
-msgid "Logging"
-msgstr "Protokollierung"
-
-msgid "Logs"
-msgstr "Protokolle"
-
-msgid "Logs & Data"
-msgstr "Protokolle & Daten"
-
-msgid "Main term"
-msgstr "Hauptbegriff"
-
-msgid "Main term (e.g. pendrive)"
-msgstr "Hauptbegriff (z.B. USB-Stick)"
-
-msgid "Maintenance"
-msgstr "Wartung"
-
-msgid "Manage index"
-msgstr "Index verwalten"
-
-msgid "Max response length (100–4000). Default: 600."
-msgstr "Max. Antwortlänge (100–4000). Standard: 600."
-
-msgid "Max tokens"
-msgstr "Max. Token"
-
-msgid "Max. execution time"
-msgstr "Max. Ausführungszeit"
-
-msgid "Max. upload"
-msgstr "Max. Upload"
-
-msgid "Memory limit"
-msgstr "Speicherlimit"
-
-msgid "Message input placeholder"
-msgstr "Nachrichteneingabe-Platzhalter"
-
-msgid "Message to send"
-msgstr "Zu sendende Nachricht"
-
-msgid "Messages"
-msgstr "Nachrichten"
-
-msgid "Messages sent"
-msgstr "Gesendete Nachrichten"
-
-msgid "Missing"
-msgstr "Fehlend"
-
-msgid "Model"
-msgstr "Modell"
-
-msgid "Most frequent customer questions"
-msgstr "Häufigste Kundenfragen"
-
-msgid "Most frequent questions"
-msgstr "Häufigste Fragen"
-
-msgid "Name"
-msgstr "Name"
-
-msgid "Name:"
-msgstr "Name:"
-
-msgid "Navigation"
-msgstr "Navigation"
-
-msgid "Network error"
-msgstr "Netzwerkfehler"
-
-msgid "Network error."
-msgstr "Netzwerkfehler."
-
-msgid "New leads"
-msgstr "Neue Leads"
-
-msgid "Next run:"
-msgstr "Nächste Ausführung:"
-
-msgid "Next →"
-msgstr "Weiter →"
-
-msgid "No chat logs yet. Logs will appear here when customers start using the chatbot."
-msgstr "Noch keine Chat-Protokolle. Protokolle erscheinen hier, wenn Kunden den Chatbot nutzen."
-
-msgid "No conversations yet."
-msgstr "Noch keine Gespräche."
-
-msgid "No data"
-msgstr "Keine Daten"
-
-msgid "No history yet. Send a chat message to log the first query."
-msgstr "Noch kein Verlauf. Senden Sie eine Chat-Nachricht, um die erste Abfrage zu protokollieren."
-
-msgid "No leads yet."
-msgstr "Noch keine Leads."
-
-msgid "No leads yet. Leads are captured when customers ask about out-of-stock products or when the chatbot collects their email."
-msgstr "Noch keine Leads. Leads werden erfasst, wenn Kunden nach nicht vorrätigen Produkten fragen oder der Chatbot ihre E-Mail sammelt."
-
-msgid "No reports. Perform a search in the chatbot."
-msgstr "Keine Berichte. Führen Sie eine Suche im Chatbot durch."
-
-msgid "No reports. Run a search in the chatbot to generate a report."
-msgstr "Keine Berichte. Führen Sie eine Suche im Chatbot durch, um einen Bericht zu erstellen."
-
-msgid "No synonyms defined."
-msgstr "Keine Synonyme definiert."
-
-msgid "No synonyms."
-msgstr "Keine Synonyme."
-
-msgid "Not configured"
-msgstr "Nicht konfiguriert"
-
-msgid "Not detected"
-msgstr "Nicht erkannt"
-
-msgid "Not scheduled"
-msgstr "Nicht geplant"
-
-msgid "OK"
-msgstr "OK"
-
-msgid "Offline"
-msgstr "Offline"
-
-msgid "Old logs cleanup"
-msgstr "Alte Protokolle bereinigen"
-
-msgid "On uninstall"
-msgstr "Bei Deinstallation"
-
-msgid "One question per line. Will appear as buttons when chat opens."
-msgstr "Eine Frage pro Zeile. Erscheint als Schaltflächen, wenn der Chat öffnet."
-
-msgid "Online"
-msgstr "Online"
-
-msgid "Open automatically after"
-msgstr "Automatisch öffnen nach"
-
-msgid "Open dashboard →"
-msgstr "Dashboard öffnen →"
-
-msgid "OpenAI API key"
-msgstr "OpenAI-API-Schlüssel"
-
-msgid "OpenAI API key missing"
-msgstr "OpenAI-API-Schlüssel fehlt"
-
-msgid "OpenAI Connection"
-msgstr "OpenAI-Verbindung"
-
-msgid "Options"
-msgstr "Optionen"
-
-msgid "Or upload a PDF/DOCX/TXT file (content will be read by AI):"
-msgstr "Oder PDF/DOCX/TXT-Datei hochladen (Inhalt wird von KI gelesen):"
-
-msgid "Or upload a PDF/DOCX/TXT file:"
-msgstr "Oder PDF/DOCX/TXT-Datei hochladen:"
-
-msgid "Order placed"
-msgstr "Bestellung aufgegeben"
-
-msgid "Overwrite existing data"
-msgstr "Vorhandene Daten überschreiben"
-
-msgid "Overwrite existing data (re-generate for already enriched products)"
-msgstr "Vorhandene Daten überschreiben (für bereits angereicherte Produkte neu generieren)"
-
-msgid "PDF/DOCX document uploaded"
-msgstr "PDF/DOCX-Dokument hochgeladen"
-
-msgid "PHP version"
-msgstr "PHP-Version"
-
-msgid "Page IDs, separated by commas"
-msgstr "Seiten-IDs, durch Kommas getrennt"
-
-msgid "Passive"
-msgstr "Passiv"
-
-msgid "Pending"
-msgstr "Ausstehend"
-
-msgid "Pending enrichment:"
-msgstr "Ausstehende Anreicherung:"
-
-msgid "Permanently deletes all tables, settings and logs. Cannot be undone."
-msgstr "Löscht dauerhaft alle Tabellen, Einstellungen und Protokolle. Kann nicht rückgängig gemacht werden."
-
-msgid "Pet shop"
-msgstr "Zoofachhandel"
-
-msgid "Please wait…"
-msgstr "Bitte warten…"
-
-msgid "Plugin"
-msgstr "Plugin"
-
-msgid "Plugin status"
-msgstr "Plugin-Status"
-
-msgid "Plugin version"
-msgstr "Plugin-Version"
-
-msgid "Privacy Policy & Terms"
-msgstr "Datenschutz & AGB"
-
-msgid "Privacy policy URL"
-msgstr "Datenschutzrichtlinien-URL"
-
-msgid "Processed "
-msgstr "Verarbeitet "
-
-msgid "Product"
-msgstr "Produkt"
-
-msgid "Product IDs separated by commas"
-msgstr "Produkt-IDs durch Kommas getrennt"
-
-msgid "Product cards"
-msgstr "Produktkarten"
-
-msgid "Product carousel"
-msgstr "Produktkarussell"
-
-msgid "Product filtering"
-msgstr "Produktfilterung"
-
-msgid "Products in context"
-msgstr "Produkte im Kontext"
-
-msgid "Products in index"
-msgstr "Produkte im Index"
-
-msgid "Products in index:"
-msgstr "Produkte im Index:"
-
-msgid "Query"
-msgstr "Abfrage"
-
-msgid "Query history (last %d)"
-msgstr "Abfrageverlauf (letzte %d)"
-
-msgid "Question (first 80 chars)"
-msgstr "Frage (erste 80 Zeichen)"
-
-msgid "Question|Answer pairs"
-msgstr "Frage|Antwort-Paare"
-
-msgid "Quick actions"
-msgstr "Schnellaktionen"
-
-msgid "Quick enable/disable without changing settings."
-msgstr "Schnelles Aktivieren/Deaktivieren ohne Einstellungsänderung."
-
-msgid "Re-index Changed Only"
-msgstr "Nur Geänderte neu indizieren"
-
-msgid "Re-index changed only"
-msgstr "Nur geänderte neu indizieren"
-
-msgid "Re-index only products changed since last index?"
-msgstr "Nur seit der letzten Indizierung geänderte Produkte neu indizieren?"
-
-msgid "Re-indexing started in background."
-msgstr "Neuindizierung im Hintergrund gestartet."
-
-msgid "Rebuild AI keywords"
-msgstr "KI-Keywords neu erstellen"
-
-msgid "Rebuild full index"
-msgstr "Vollständigen Index neu erstellen"
-
-msgid "Rebuild search index"
-msgstr "Suchindex neu erstellen"
-
-msgid "Rebuild the entire index?"
-msgstr "Den gesamten Index neu erstellen?"
-
-msgid "Rebuild the entire vector index? Existing data will be deleted."
-msgstr "Den gesamten Vektorindex neu erstellen? Vorhandene Daten werden gelöscht."
-
-msgid "Rebuild the full index? For large catalogs this may take a while."
-msgstr "Den vollständigen Index neu erstellen? Bei großen Katalogen kann dies eine Weile dauern."
-
-msgid "Rebuild token index"
-msgstr "Token-Index neu erstellen"
-
-msgid "Rebuilding…"
-msgstr "Wird neu erstellt…"
-
-msgid "Recalculate and rebuild"
-msgstr "Neu berechnen und neu erstellen"
-
-msgid "Recalculate field lengths (BM25)"
-msgstr "Feldlängen neu berechnen (BM25)"
-
-msgid "Recent conversations"
-msgstr "Aktuelle Gespräche"
-
-msgid "Recent leads"
-msgstr "Aktuelle Leads"
-
-msgid "Refresh"
-msgstr "Aktualisieren"
-
-msgid "Required >= 8.0"
-msgstr "Erforderlich >= 8.0"
-
-msgid "Required after importing new products or changing category names."
-msgstr "Erforderlich nach dem Import neuer Produkte oder Änderung der Kategorienamen."
-
-msgid "Required ≥ 8.0"
-msgstr "Erforderlich ≥ 8.0"
-
-msgid "Reset embeddings cache"
-msgstr "Embeddings-Cache zurücksetzen"
-
-msgid "Resets static PHP class caches (ranker, synonyms, analyzer). No database impact. Useful after deploying a new version."
-msgstr "Setzt statische PHP-Klassen-Caches zurück (Ranker, Synonyme, Analysator). Keine Datenbankauswirkung. Nützlich nach der Bereitstellung einer neuen Version."
-
-msgid "Response creativity (0–1). Lower = more predictable."
-msgstr "Antwortkreativität (0–1). Niedriger = vorhersehbarer."
-
-msgid "Response tone"
-msgstr "Antwortton"
-
-msgid "Results"
-msgstr "Ergebnisse"
-
-msgid "Resume generation"
-msgstr "Generierung fortsetzen"
-
-msgid "Revenue"
-msgstr "Umsatz"
-
-msgid "Revenue via chat"
-msgstr "Einnahmen über Chat"
-
-msgid "Role"
-msgstr "Rolle"
-
-msgid "Role:"
-msgstr "Rolle:"
-
-msgid "Rows"
-msgstr "Zeilen"
-
-msgid "Run AI enrichment"
-msgstr "KI-Anreicherung ausführen"
-
-msgid "Run setup wizard"
-msgstr "Setup-Assistent ausführen"
-
-msgid "Save all conversations to the database"
-msgstr "Alle Gespräche in der Datenbank speichern"
-
-msgid "Save changes"
-msgstr "Änderungen speichern"
-
-msgid "Save error"
-msgstr "Fehler beim Speichern"
-
-msgid "Save settings"
-msgstr "Einstellungen speichern"
-
-msgid "Saved"
-msgstr "Gespeichert"
-
-msgid "Saved to wishlist"
-msgstr "Zur Wunschliste hinzugefügt"
-
-msgid "Saving…"
-msgstr "Speichere…"
-
-msgid "Scheduled"
-msgstr "Geplant"
-
-msgid "Score"
-msgstr "Bewertung"
-
-msgid "Search"
-msgstr "Suche"
-
-msgid "Search debug mode"
-msgstr "Such-Debug-Modus"
-
-msgid "Search debug reports"
-msgstr "Such-Debug-Berichte"
-
-msgid "Search in messages…"
-msgstr "In Nachrichten suchen…"
-
-msgid "Search index"
-msgstr "Suchindex"
-
-msgid "Search messages..."
-msgstr "Nachrichten suchen..."
-
-msgid "Search synonyms"
-msgstr "Synonyme suchen"
-
-msgid "Search:"
-msgstr "Suche:"
-
-msgid "Select a JSON file."
-msgstr "JSON-Datei auswählen."
-
-msgid "Send daily digest"
-msgstr "Tägliche Zusammenfassung senden"
-
-msgid "Separated by commas."
-msgstr "Durch Kommas getrennt."
-
-msgid "Server connection error."
-msgstr "Serververbindungsfehler."
-
-msgid "Session intent breakdown"
-msgstr "Sitzungsabsichtsaufschlüsselung"
-
+#: admin/class-sellai-admin.php:159 admin/class-sellai-admin.php:462 admin/views/dashboard.php:32 admin/views/dashboard.php:121 admin/views/settings.php:11
 msgid "Settings"
 msgstr "Einstellungen"
 
-msgid "Settings saved."
-msgstr "Einstellungen gespeichert."
-
-msgid "Setup Wizard"
-msgstr "Einrichtungsassistent"
-
-msgid "Shortcodes"
-msgstr "Shortcodes"
-
-msgid "Show on mobile devices"
-msgstr "Auf Mobilgeräten anzeigen"
-
-msgid "Show quick action buttons below message input"
-msgstr "Schnellaktionsschaltflächen unter der Nachrichteneingabe anzeigen"
-
-msgid "Shows products as cards with a \"Buy now\" button"
-msgstr "Zeigt Produkte als Karten mit einer \"Jetzt kaufen\"-Schaltfläche"
-
-msgid "Side"
-msgstr "Seite"
-
-msgid "Size"
-msgstr "Größe"
-
-msgid "Size (est.)"
-msgstr "Größe (geschätzt)"
-
-msgid "Skip"
-msgstr "Überspringen"
-
-msgid "Skip setup? You can run it again from the dashboard."
-msgstr "Setup überspringen? Sie können es erneut über das Dashboard ausführen."
-
-msgid "Source"
-msgstr "Quelle"
-
-msgid "Sources:"
-msgstr "Quellen:"
-
-msgid "Sports"
-msgstr "Sport"
-
-msgid "Start"
-msgstr "Start"
-
-msgid "Start generation"
-msgstr "Generierung starten"
-
-msgid "Starting…"
-msgstr "Wird gestartet…"
-
-msgid "Status"
-msgstr "Status"
-
-msgid "Stop"
-msgstr "Stopp"
-
-msgid "Stopped."
-msgstr "Gestoppt."
-
-msgid "Store FAQ"
-msgstr "Shop-FAQ"
-
-msgid "Store assistant"
-msgstr "Shop-Assistent"
-
-msgid "Suggested questions"
-msgstr "Vorgeschlagene Fragen"
-
-msgid "Synchronize changes"
-msgstr "Änderungen synchronisieren"
-
-msgid "Synchronizing…"
-msgstr "Wird synchronisiert…"
-
-msgid "Synonym pairs expanding queries. E.g. \"pendrive\" → \"flash drive, usb drive\"."
-msgstr "Synonympaare, die Abfragen erweitern. Z.B. \"USB-Stick\" → \"Flash-Drive, USB-Drive\"."
-
-msgid "Synonym pairs stored in the database. Automatically used by the search engine to expand queries. E.g. \"pendrive\" → \"flash drive, usb drive\"."
-msgstr "In der Datenbank gespeicherte Synonympaare. Automatisch von der Suchmaschine zur Abfrageerweiterung verwendet. Z.B. \"USB-Stick\" → \"Flash-Drive, USB-Drive\"."
-
-msgid "Synonyms"
-msgstr "Synonyme"
-
-msgid "Synonyms (comma-separated)"
-msgstr "Synonyme (kommagetrennt)"
-
-msgid "System"
-msgstr "System"
-
-msgid "System status"
-msgstr "Systemstatus"
-
-msgid "Table"
-msgstr "Tabelle"
-
-msgid "Table missing"
-msgstr "Tabelle fehlt"
-
-msgid "Temperature"
-msgstr "Temperatur"
-
-msgid "Term"
-msgstr "Begriff"
-
-msgid "Term and synonyms are required."
-msgstr "Begriff und Synonyme sind erforderlich."
-
-msgid "Terms of service URL"
-msgstr "AGB-URL"
-
-msgid "Test"
-msgstr "Testen"
-
-msgid "Test connection"
-msgstr "Verbindung testen"
-
-msgid "Testing…"
-msgstr "Teste…"
-
-msgid "The AI chatbot is active in your store."
-msgstr "Der KI-Chatbot ist in Ihrem Shop aktiv."
-
-msgid "The chatbot will not work."
-msgstr "Der Chatbot wird nicht funktionieren."
-
-msgid "This feature generates colloquial keywords and use descriptions for each product — in customer language, not technical. The chatbot uses this data during search to improve result relevance."
-msgstr "Diese Funktion generiert umgangssprachliche Keywords und Verwendungsbeschreibungen für jedes Produkt — in Kundensprache, nicht technisch. Der Chatbot nutzt diese Daten bei der Suche, um die Ergebnisrelevanz zu verbessern."
-
-msgid "Time"
-msgstr "Zeit"
-
-msgid "Timestamp"
-msgstr "Zeitstempel"
-
-msgid "Title"
-msgstr "Titel"
-
-msgid "To"
-msgstr "An"
-
-msgid "To synchronize"
-msgstr "Zu synchronisieren"
-
-msgid "To synchronize:"
-msgstr "Zu synchronisieren:"
-
-msgid "To:"
-msgstr "An:"
-
-msgid "Tokens"
-msgstr "Tokens"
-
-msgid "Tokens in index"
-msgstr "Tokens im Index"
-
-msgid "Tokens in index:"
-msgstr "Tokens im Index:"
-
-msgid "Tokens:"
-msgstr "Tokens:"
-
-msgid "Tools"
-msgstr "Werkzeuge"
-
-msgid "Tools for safely managing search indexes, cache and debug mode."
-msgstr "Werkzeuge zur sicheren Verwaltung von Suchindizes, Cache und Debug-Modus."
-
-msgid "Top products added to cart via chat"
-msgstr "Top-Produkte über Chat in den Warenkorb gelegt"
-
-msgid "Top products via chat"
-msgstr "Top-Produkte über Chat"
-
-msgid "Top signals"
-msgstr "Top-Signale"
-
-msgid "Total conversations:"
-msgstr "Gespräche gesamt:"
-
-msgid "Total products"
-msgstr "Produkte gesamt"
-
-msgid "Total products:"
-msgstr "Produkte gesamt:"
-
-msgid "Total tokens"
-msgstr "Tokens gesamt"
-
-msgid "Total:"
-msgstr "Gesamt:"
-
-msgid "Toys"
-msgstr "Spielzeug"
-
-msgid "Track conversions and collect customer contacts"
-msgstr "Konversionen verfolgen und Kundenkontakte sammeln"
-
-msgid "Transients in cache"
-msgstr "Transients im Cache"
-
-msgid "Unknown error"
-msgstr "Unbekannter Fehler"
-
-msgid "Unknown error."
-msgstr "Unbekannter Fehler."
-
-msgid "Upload"
-msgstr "Hochladen"
-
-msgid "Use emoji in responses"
-msgstr "Emojis in Antworten verwenden"
-
-msgid "Vector index (RAG)"
-msgstr "Vektorindex (RAG)"
-
-msgid "Vector index cleared."
-msgstr "Vektorindex geleert."
-
-msgid "View all →"
-msgstr "Alle anzeigen →"
-
-msgid "Visibility"
-msgstr "Sichtbarkeit"
-
-msgid "W."
-msgstr "W."
-
-msgid "We'll set up your chatbot in 4 steps."
-msgstr "Wir richten Ihren Chatbot in 4 Schritten ein."
-
-msgid "Welcome message"
-msgstr "Begrüßungsnachricht"
-
-msgid "Welcome to Sellia AI"
-msgstr "Willkommen bei Sellia AI"
-
-msgid "Widget language"
-msgstr "Widget-Sprache"
-
-msgid "Window size"
-msgstr "Fenstergröße"
-
-msgid "Wishlist saves"
-msgstr "Wunschlisten-Speicherungen"
-
-msgid "WooCommerce version"
-msgstr "WooCommerce-Version"
-
-msgid "WordPress max upload size"
-msgstr "WordPress max. Upload-Größe"
-
-msgid "WordPress memory limit"
-msgstr "WordPress-Speicherlimit"
-
-msgid "WordPress version"
-msgstr "WordPress-Version"
-
-msgid "Write a message…"
-msgstr "Nachricht schreiben…"
-
-msgid "You need an API key from %s."
-msgstr "Sie benötigen einen API-Schlüssel von %s."
-
-msgid "active"
-msgstr "aktiv"
-
-msgid "all"
-msgstr "alle"
-
-msgid "and is encrypted in the WP database."
-msgstr "und ist in der WP-Datenbank verschlüsselt."
-
-msgid "candidates"
-msgstr "Kandidaten"
-
-msgid "candidates / "
-msgstr "Kandidaten / "
-
-msgid "confidence:"
-msgstr "Konfidenz:"
-
-msgid "days"
-msgstr "Tage"
-
-msgid "disabled"
-msgstr "deaktiviert"
-
-msgid "entries"
-msgstr "Einträge"
-
-msgid "increases CPU and storage usage."
-msgstr "erhöht CPU- und Speichernutzung."
-
-msgid "invalid key"
-msgstr "ungültiger Schlüssel"
-
-msgid "leads total"
-msgstr "Leads gesamt"
-
-msgid "now."
-msgstr "jetzt."
-
-msgid "price:"
-msgstr "Preis:"
-
-msgid "seconds"
-msgstr "Sekunden"
-
-msgid "selected"
-msgstr "ausgewählt"
-
-msgid "total leads captured via chatbot"
-msgstr "insgesamt über Chatbot erfasste Leads"
-
-msgid "turns"
-msgstr "Runden"
-
-msgid "type:"
-msgstr "Typ:"
-
-msgid "unknown"
-msgstr "unbekannt"
-
-msgid "— (not detected)"
-msgstr "— (nicht erkannt)"
-
-msgid "— No template —"
-msgstr "— Keine Vorlage —"
-
-msgid "— all —"
-msgstr "— alle —"
-
-msgid "tokens"
-msgstr "Token"
-
-msgid "Embeddings"
-msgstr "Embeddings"
-
-msgid "What kind of store do you run?"
-msgstr "Was für einen Shop betreiben Sie?"
-
-msgid "We'll pre-configure the chatbot for your industry. You can change everything later."
-msgstr "Wir konfigurieren den Chatbot für Ihre Branche vor. Sie können alles später ändern."
-
-msgid "Skip — I'll configure manually"
-msgstr "Überspringen — ich konfiguriere manuell"
-
-msgid "Sell.AI uses your OpenAI API key to generate responses."
-msgstr "Sell.AI verwendet Ihren OpenAI API-Schlüssel zur Antwortgenerierung."
-
-msgid "Go to %s"
-msgstr "Gehen Sie zu %s"
-
-msgid "Click \"Create new secret key\" and copy it"
-msgstr "Klicken Sie auf \"Neuen geheimen Schlüssel erstellen\" und kopieren Sie ihn"
-
-msgid "Paste it below and click Test"
-msgstr "Fügen Sie ihn unten ein und klicken Sie auf Testen"
-
-msgid "Typical cost: $5–15/month. You pay OpenAI directly — Sell.AI never charges for API usage."
-msgstr "Typische Kosten: $5–15/Monat. Sie zahlen direkt an OpenAI — Sell.AI berechnet niemals API-Nutzungsgebühren."
-
-msgid "See chatbot on your store →"
-msgstr "Chatbot in Ihrem Shop ansehen →"
-
-msgid "Open dashboard"
-msgstr "Dashboard öffnen"
-
-msgid "Fashion & Apparel"
-msgstr "Mode & Bekleidung"
-
-msgid "Electronics & Tech"
-msgstr "Elektronik & Technik"
-
-msgid "Home & Furniture"
-msgstr "Haus & Möbel"
-
-msgid "Sports & Outdoors"
-msgstr "Sport & Outdoor"
-
-msgid "Beauty & Personal Care"
-msgstr "Beauty & Körperpflege"
-
-msgid "Food & Drink"
-msgstr "Lebensmittel & Getränke"
-
-msgid "Pet Supplies"
-msgstr "Tierbedarf"
-
-msgid "Toys & Kids"
-msgstr "Spielzeug & Kinder"
-
-msgid "Books & Media"
-msgstr "Bücher & Medien"
-
-msgid "Health & Wellness"
-msgstr "Gesundheit & Wellness"
-
-msgid "Automotive Parts"
-msgstr "Fahrzeugteile"
-
-msgid "Jewelry & Accessories"
-msgstr "Schmuck & Accessoires"
-
-msgid "Hi! I'm your personal style advisor. Tell me what you're looking for — occasion, style, size — and I'll find the perfect match."
-msgstr "Hallo! Ich bin Ihr persönlicher Stilberater. Sagen Sie mir, was Sie suchen — Anlass, Stil, Größe — und ich finde die perfekte Auswahl."
-
-msgid "Hello! I'm your tech advisor. Describe what you need — budget, use case, features — and I'll help you find the right product."
-msgstr "Hallo! Ich bin Ihr Technik-Berater. Beschreiben Sie, was Sie brauchen — Budget, Verwendungszweck, Funktionen — und ich helfe Ihnen, das richtige Produkt zu finden."
-
-msgid "Welcome! I can help you find the perfect furniture and home décor. Tell me about your space and style."
-msgstr "Willkommen! Ich kann Ihnen helfen, die perfekten Möbel und Wohnaccessoires zu finden. Erzählen Sie mir von Ihrem Raum und Stil."
-
-msgid "Hey! Ready to gear up? Tell me your sport, activity level, or what you need and I'll find the right equipment."
-msgstr "Hey! Bereit zum Ausrüsten? Sagen Sie mir Ihre Sportart, Ihr Aktivitätsniveau oder was Sie brauchen, und ich finde die richtige Ausrüstung."
-
-msgid "Hi! I'm your beauty consultant. Share your skin type, concerns, or what you're looking for and I'll recommend the perfect products."
-msgstr "Hallo! Ich bin Ihre Beauty-Beraterin. Teilen Sie mir Ihren Hauttyp, Ihre Anliegen oder was Sie suchen mit, und ich empfehle die perfekten Produkte."
-
-msgid "Welcome! Let me help you discover amazing products. Tell me what you're craving or looking for."
-msgstr "Willkommen! Lassen Sie mich Ihnen helfen, tolle Produkte zu entdecken. Sagen Sie mir, wonach Sie sich sehnen oder suchen."
-
-msgid "Hello, pet parent! Tell me about your furry friend — species, breed, age — and I'll help you find everything they need."
-msgstr "Hallo, Tierbesitzer! Erzählen Sie mir von Ihrem Liebling — Art, Rasse, Alter — und ich helfe Ihnen, alles zu finden, was er braucht."
-
-msgid "Hi there! I can help you find the perfect toy. Tell me the child's age and interests and I'll suggest something they'll love."
-msgstr "Hallo! Ich kann Ihnen helfen, das perfekte Spielzeug zu finden. Nennen Sie mir das Alter und die Interessen des Kindes, und ich schlage etwas vor, das es lieben wird."
-
-msgid "Welcome to the store! Tell me what genre, author, or topic interests you and I'll help you find your next great read."
-msgstr "Willkommen im Shop! Sagen Sie mir, welches Genre, welcher Autor oder welches Thema Sie interessiert, und ich helfe Ihnen, Ihre nächste tolle Lektüre zu finden."
-
-msgid "Hello! I'm here to help you find the right health and wellness products. What are your health goals?"
-msgstr "Hallo! Ich bin hier, um Ihnen zu helfen, die richtigen Gesundheits- und Wellnessprodukte zu finden. Was sind Ihre Gesundheitsziele?"
-
-msgid "Hi! To find the right part, tell me your vehicle's make, model, and year, and what you're looking for."
-msgstr "Hallo! Um das richtige Teil zu finden, teilen Sie mir Marke, Modell und Baujahr Ihres Fahrzeugs mit und was Sie suchen."
-
-msgid "Welcome! Let me help you find something special. Tell me the occasion, who it's for, and your budget."
-msgstr "Willkommen! Lassen Sie mich Ihnen helfen, etwas Besonderes zu finden. Nennen Sie mir den Anlass, für wen es ist, und Ihr Budget."
-
-msgid "What are your newest arrivals?"
-msgstr "Was sind Ihre neuesten Neuheiten?"
-
-msgid "Show me dresses under $100"
-msgstr "Zeigen Sie mir Kleider unter 100 $"
-
-msgid "Do you have free returns?"
-msgstr "Haben Sie kostenlose Rückgaben?"
-
-msgid "What's the best laptop for under $800?"
-msgstr "Was ist der beste Laptop für unter 800 $?"
-
-msgid "Do you have wireless earbuds?"
-msgstr "Haben Sie kabellose Ohrhörer?"
-
-msgid "What's your warranty policy?"
-msgstr "Was ist Ihre Garantiepolitik?"
-
-msgid "Show me sofas for a small apartment"
-msgstr "Zeigen Sie mir Sofas für eine kleine Wohnung"
-
-msgid "What dining tables do you have?"
-msgstr "Welche Esstische haben Sie?"
-
-msgid "Do you offer assembly services?"
-msgstr "Bieten Sie Montageservices an?"
-
-msgid "What running shoes do you recommend?"
-msgstr "Welche Laufschuhe empfehlen Sie?"
-
-msgid "Do you have camping gear?"
-msgstr "Haben Sie Campingausrüstung?"
-
-msgid "Show me gym equipment"
-msgstr "Zeigen Sie mir Fitnessgeräte"
-
-msgid "What moisturizers do you have for dry skin?"
-msgstr "Welche Feuchtigkeitscremes haben Sie für trockene Haut?"
-
-msgid "Do you carry cruelty-free brands?"
-msgstr "Führen Sie tierversuchsfreie Marken?"
-
-msgid "What are your bestselling serums?"
-msgstr "Was sind Ihre meistverkauften Seren?"
-
-msgid "What are your bestselling products?"
-msgstr "Was sind Ihre meistverkauften Produkte?"
-
-msgid "Do you have organic options?"
-msgstr "Haben Sie Bio-Optionen?"
-
-msgid "How long does delivery take?"
-msgstr "Wie lange dauert die Lieferung?"
-
-msgid "What food do you recommend for senior dogs?"
-msgstr "Welches Futter empfehlen Sie für ältere Hunde?"
-
-msgid "Do you have cat toys?"
-msgstr "Haben Sie Katzenspielzeug?"
-
-msgid "Show me dog beds"
-msgstr "Zeigen Sie mir Hundebetten"
-
-msgid "What toys are suitable for a 3-year-old?"
-msgstr "Welches Spielzeug ist für ein 3-jähriges Kind geeignet?"
-
-msgid "Do you have educational toys?"
-msgstr "Haben Sie Lernspielzeug?"
-
-msgid "What are your bestselling gifts?"
-msgstr "Was sind Ihre meistverkauften Geschenke?"
-
-msgid "Recommend a thriller novel"
-msgstr "Empfehlen Sie einen Thriller"
-
-msgid "Do you have audiobooks?"
-msgstr "Haben Sie Hörbücher?"
-
-msgid "What are your bestselling books this month?"
-msgstr "Was sind Ihre meistverkauften Bücher diesen Monat?"
-
-msgid "What vitamins do you recommend for energy?"
-msgstr "Welche Vitamine empfehlen Sie für mehr Energie?"
-
-msgid "Do you have protein supplements?"
-msgstr "Haben Sie Protein-Supplemente?"
-
-msgid "Show me sleep aids"
-msgstr "Zeigen Sie mir Schlafmittel"
-
-msgid "I need brake pads for a 2019 Toyota Camry"
-msgstr "Ich brauche Bremsbeläge für einen Toyota Camry 2019"
-
-msgid "Do you have engine oil filters?"
-msgstr "Haben Sie Motorölfilter?"
-
-msgid "What's your return policy on electrical parts?"
-msgstr "Was ist Ihre Rückgaberichtlinie für elektrische Teile?"
-
-msgid "Show me engagement rings under $1000"
-msgstr "Zeigen Sie mir Verlobungsringe unter 1000 $"
-
-msgid "Do you offer engraving?"
-msgstr "Bieten Sie Gravuren an?"
-
-msgid "What are your most popular necklaces?"
-msgstr "Was sind Ihre beliebtesten Halsketten?"
-
-msgid "Free returns within 30 days.\nStandard shipping: 3–5 business days.\nExpress shipping available at checkout."
-msgstr "Kostenlose Rücksendungen innerhalb von 30 Tagen.\nStandardversand: 3–5 Werktage.\nExpressversand an der Kasse verfügbar."
-
-msgid "1-year warranty on all electronics.\nFree shipping on orders over $50.\n30-day returns for unopened items."
-msgstr "1 Jahr Garantie auf alle Elektronik.\nKostenloser Versand ab 50 $.\n30-Tage-Rückgabe für ungeöffnete Artikel."
-
-msgid "Free delivery on orders over $100.\nAssembly service available for $49.\n30-day hassle-free returns."
-msgstr "Kostenlose Lieferung ab 100 $.\nMontagedienst für 49 $ verfügbar.\n30-tägige problemlose Rückgabe."
-
-msgid "Free shipping on orders over $75.\n60-day returns on unused items.\nExpert advice available via chat."
-msgstr "Kostenloser Versand ab 75 $.\n60-Tage-Rückgabe für unbenutzte Artikel.\nExpertenwissen über Chat verfügbar."
-
-msgid "Free samples with orders over $40.\nStandard shipping: 3–5 business days.\nReturns accepted within 30 days."
-msgstr "Kostenlose Proben bei Bestellungen über 40 $.\nStandardversand: 3–5 Werktage.\nRücksendungen innerhalb von 30 Tagen akzeptiert."
-
-msgid "All perishables ship with ice packs for freshness.\nNext-day delivery available in most areas."
-msgstr "Alle verderblichen Waren werden mit Kühlpacks für Frische geliefert.\nLieferung am nächsten Tag in den meisten Gebieten verfügbar."
-
-msgid "Free shipping on auto-ship orders.\n30-day returns.\nAll food products are vet-formulated."
-msgstr "Kostenloser Versand bei Abo-Bestellungen.\n30-Tage-Rückgabe.\nAlle Futterprodukte sind von Tierärzten formuliert."
-
-msgid "All toys meet safety standards.\nGift wrapping available at checkout.\nFree shipping on orders over $35."
-msgstr "Alle Spielzeuge erfüllen Sicherheitsstandards.\nGeschenkverpackung an der Kasse verfügbar.\nKostenloser Versand ab 35 $."
-
-msgid "Standard shipping: 2–4 business days.\nE-books available for instant download.\nReturns accepted on undamaged physical books."
-msgstr "Standardversand: 2–4 Werktage.\nE-Books zum sofortigen Download verfügbar.\nRücksendungen für unbeschädigte physische Bücher akzeptiert."
-
-msgid "All supplements are third-party tested.\nFree shipping on orders over $50.\nConsult your doctor before use."
-msgstr "Alle Nahrungsergänzungsmittel werden von Dritten getestet.\nKostenloser Versand ab 50 $.\nKonsultieren Sie vor der Einnahme Ihren Arzt."
-
-msgid "Parts are compatible with listed vehicles.\n90-day returns on unused parts.\nFree shipping on orders over $100."
-msgstr "Teile sind mit aufgelisteten Fahrzeugen kompatibel.\n90-Tage-Rückgabe für unbenutzte Teile.\nKostenloser Versand ab 100 $."
-
-msgid "Free gift box with every order.\nResizing available for rings.\n30-day returns on unworn items."
-msgstr "Kostenlose Geschenkbox bei jeder Bestellung.\nGrößenanpassung für Ringe verfügbar.\n30-Tage-Rückgabe für nicht getragene Artikel."
-
-msgid "Customers rate this product %s/5."
-msgstr "Kunden bewerten dieses Produkt mit %s/5."
-
-msgid "AI will read this page and use it to answer customer questions about shipping, returns, etc. Click \"Fetch content\" after saving the URL to download and index the page."
-msgstr "KI liest diese Seite und beantwortet damit Kundenfragen zu Versand, Rücksendungen usw. Klicken Sie nach dem Speichern der URL auf \"Inhalt abrufen\", um die Seite herunterzuladen und zu indexieren."
-
-msgid "Admin panel language"
-msgstr "Admin-Panel-Sprache"
-
-msgid "After N messages â show form after a number of user messages"
-msgstr "Nach N Nachrichten â Formular nach einer Anzahl von Benutzernachrichten anzeigen"
-
-msgid "Button icon"
-msgstr "SchaltflÃ¤chensymbol"
-
-msgid "Chat bubble"
-msgstr "Chat-Blase"
-
-msgid "Clear index"
-msgstr "Index leeren"
-
-msgid "Collect customer emails via the chatbot"
-msgstr "Kunden-E-Mails Ã¼ber den Chatbot sammeln"
-
-msgid "Custom image"
-msgstr "Eigenes Bild"
-
-msgid "Debug mode is <strong style=\"color:#16a34a\">active</strong>. Every search saves a full report: tokens, candidate sources, detailed product scoring."
-msgstr "Debug-Modus ist <strong style=\"color:#16a34a\">aktiv</strong>. Jede Suche speichert einen vollstÃ¤ndigen Bericht: Tokens, Kandidatenquellen, detailliertes Produkt-Scoring."
-
-msgid "Debug mode is <strong>disabled</strong>. Enable it in <a href=\"%s\">Settings â Advanced</a> to log detailed reports for every search."
-msgstr "Debug-Modus ist <strong>deaktiviert</strong>. Aktivieren Sie ihn unter <a href=\"%s\">Einstellungen â Erweitert</a>, um detaillierte Berichte fÃ¼r jede Suche zu protokollieren."
-
-msgid "Decide how the chatbot will behave."
-msgstr "Legen Sie fest, wie sich der Chatbot verhÃ¤lt."
-
-msgid "Delete content"
-msgstr "Inhalt lÃ¶schen"
-
-msgid "Delete the indexed FAQ content?"
-msgstr "Indizierten FAQ-Inhalt lÃ¶schen?"
-
-msgid "Done! Indexed"
-msgstr "Fertig! Indiziert"
-
-msgid "Done! Processed"
-msgstr "Fertig! Verarbeitet"
-
-msgid "Email notification"
-msgstr "E-Mail-Benachrichtigung"
-
-msgid "Enable it in <a href=\"%s\">Settings â Advanced</a> to record search reports."
-msgstr "Aktivieren Sie ihn unter <a href=\"%s\">Einstellungen â Erweitert</a>, um Suchberichte aufzuzeichnen."
-
-msgid "Enable lead capture"
-msgstr "Lead-Erfassung aktivieren"
-
-msgid "Enter FAQ URL first."
-msgstr "Bitte zuerst die FAQ-URL eingeben."
-
-msgid "Error starting:"
-msgstr "Fehler beim Starten:"
-
-msgid "Estimate based on logged output tokens + 50%% estimated input tokens per current pricing for %s. Actual costs may vary. Input tokens include the system prompt (~600â1200 tokens per message depending on catalog size). To reduce costs: lower %s in Behaviour settings or switch to %s in General settings."
-msgstr "SchÃ¤tzung basierend auf protokollierten Ausgabe-Tokens + 50 %% geschÃ¤tzten Eingabe-Tokens nach aktuellem Preis fÃ¼r %s. TatsÃ¤chliche Kosten kÃ¶nnen abweichen. Eingabe-Tokens umfassen den System-Prompt (~600â1200 Tokens pro Nachricht je nach Katalogumfang). Zur Kostensenkung: %s in den Verhaltenseinstellungen reduzieren oder in den allgemeinen Einstellungen auf %s wechseln."
-
-msgid "FAQ page"
-msgstr "FAQ-Seite"
-
-msgid "FAQ page URL"
-msgstr "FAQ-Seiten-URL"
-
-msgid "Fast B-tree index replacing slow LIKE queries on large catalogs. Rebuild after every bulk enrichment or product import."
-msgstr "Schneller B-Tree-Index ersetzt langsame LIKE-Abfragen bei groÃen Katalogen. Nach jeder Massenanreicherung oder Produktimport neu erstellen."
-
-msgid "Fast B-tree index. Rebuild after bulk enrichment or product import."
-msgstr "Schneller B-Tree-Index. Nach Massenanreicherung oder Produktimport neu erstellen."
-
-msgid "Fetch content"
-msgstr "Inhalt abrufen"
-
-msgid "Fetchingâ¦"
-msgstr "Abrufenâ¦"
-
-msgid "Found saved progress: processed"
-msgstr "Gespeicherter Fortschritt gefunden: verarbeitet"
-
-msgid "GPT-3.5 Turbo â cheapest"
-msgstr "GPT-3.5 Turbo â gÃ¼nstigste Option"
-
-msgid "Generate"
-msgstr "Generieren"
-
-msgid "Heart"
-msgstr "Herz"
-
-msgid "Hi! How can I help you?"
-msgstr "Hallo! Wie kann ich Ihnen helfen?"
-
-msgid "How does it work?"
-msgstr "Wie funktioniert es?"
-
-msgid "Indexed"
-msgstr "Indiziert"
-
-msgid "Language for admin panel UI elements, notifications and error messages."
-msgstr "Sprache fÃ¼r UI-Elemente des Admin-Panels, Benachrichtigungen und Fehlermeldungen."
-
-msgid "Lead Capture"
-msgstr "Lead-Erfassung"
-
-msgid "Lightning"
-msgstr "Blitz"
-
-msgid "Max"
-msgstr "Max"
-
-msgid "Max messages from the same IP address within 24 hours. Catches slow bots that stay under the hourly limit."
-msgstr "Max. Nachrichten von derselben IP-Adresse innerhalb von 24 Stunden. Erkennt langsame Bots, die unter dem stÃ¼ndlichen Limit bleiben."
-
-msgid "Max messages from the same IP address within one hour. Effective against simple bots."
-msgstr "Max. Nachrichten von derselben IP-Adresse innerhalb einer Stunde. Wirksam gegen einfache Bots."
-
-msgid "Max messages per single chat session. Resets when the customer clears the chat."
-msgstr "Max. Nachrichten pro Chat-Sitzung. Wird zurÃ¼ckgesetzt, wenn der Kunde den Chat lÃ¶scht."
-
-msgid "Messages before form"
-msgstr "Nachrichten vor dem Formular"
-
-msgid "Min"
-msgstr "Min"
-
-msgid "Min â minimum cards shown per response (0 = no minimum). Max â hard cap on cards per response (1â20)."
-msgstr "Min â Mindestanzahl der Karten pro Antwort (0 = kein Minimum). Max â maximale Anzahl der Karten pro Antwort (1â20)."
-
-msgid "None"
-msgstr "Keines"
-
-msgid "Notify admin by email when a new lead is captured"
-msgstr "Administrator per E-Mail benachrichtigen, wenn ein neuer Lead erfasst wird"
-
-msgid "Number of user messages before the lead form appears automatically."
-msgstr "Anzahl der Benutzernachrichten, bevor das Lead-Formular automatisch erscheint."
-
-msgid "OpenAI API â estimated cost â %d days"
-msgstr "OpenAI API â geschÃ¤tzte Kosten â %d Tage"
-
-msgid "OpenAI embeddings for more accurate results"
-msgstr "OpenAI-Embeddings fÃ¼r genauere Ergebnisse"
-
-msgid "Out of stock â show form when product is unavailable"
-msgstr "Nicht vorrÃ¤tig â Formular anzeigen, wenn Produkt nicht verfÃ¼gbar ist"
-
-msgid "Page %1$d of %2$d"
-msgstr "Seite %1$d von %2$d"
-
-msgid "Page indexed (%d characters)"
-msgstr "Seite indiziert (%d Zeichen)"
-
-msgid "Per IP / day"
-msgstr "Pro IP / Tag"
-
-msgid "Per IP / hour"
-msgstr "Pro IP / Stunde"
-
-msgid "Per session"
-msgstr "Pro Sitzung"
-
-msgid "Permission denied."
-msgstr "Zugriff verweigert."
-
-msgid "Privacy Policy &amp; Terms"
-msgstr "Datenschutz &amp; AGB"
-
-msgid "Proactive â AI decides when to ask for email"
-msgstr "Proaktiv â KI entscheidet, wann sie nach der E-Mail fragt"
-
-msgid "Processed"
-msgstr "Verarbeitet"
-
-msgid "Product cards shown"
-msgstr "Angezeigte Produktkarten"
-
-msgid "Rate limiting (anti-bot)"
-msgstr "Rate-Limiting (Anti-Bot)"
-
-msgid "Re-generates"
-msgstr "Regeneriert"
-
-msgid "Rebuild index"
-msgstr "Index neu erstellen"
-
-msgid "Rebuilds the index, recalibrating BM25 field-length normalization. Recommended after bulk changes to product descriptions."
-msgstr "Erstellt den Index neu und kalibriert die BM25-FeldlÃ¤ngennormalisierung neu. Empfohlen nach MassenÃ¤nderungen an Produktbeschreibungen."
-
-msgid "Reindex all"
-msgstr "Alle neu indizieren"
-
-msgid "Removes all"
-msgstr "Entfernt alle"
-
-msgid "Results available in the history below (last %s queries)."
-msgstr "Ergebnisse im Verlauf unten verfÃ¼gbar (letzte %s Abfragen)."
-
-msgid "Robot"
-msgstr "Roboter"
-
-msgid "Semantic product vectors (OpenAI text-embedding-3-small). Enable semantic search â e.g. \"lightweight laptop backpack\" will find the right product even without keyword matching."
-msgstr "Semantische Produktvektoren (OpenAI text-embedding-3-small). Semantische Suche aktivieren â z. B. findet \"leichter Laptop-Rucksack\" das richtige Produkt auch ohne Keyword-Ãbereinstimmung."
-
-msgid "Sparkles"
-msgstr "Glitzer"
-
-msgid "Star"
-msgstr "Stern"
-
-msgid "Synchronize"
-msgstr "Synchronisieren"
-
-msgid "Synonym expansion:"
-msgstr "Synonym-Erweiterung:"
-
-msgid "Token search index"
-msgstr "Token-Suchindex"
-
-msgid "Trigger mode"
-msgstr "AuslÃ¶semodus"
-
-msgid "URL of a custom icon image (PNG, SVG, WebP). Recommended size: 40Ã40 px."
-msgstr "URL eines benutzerdefinierten Symbolbilds (PNG, SVG, WebP). Empfohlene GrÃ¶Ãe: 40Ã40 px."
-
-msgid "Welcome to Sell.AI"
-msgstr "Willkommen bei Sell.AI"
-
-msgid "When done, go to the Embeddings tab and perform re-indexing."
-msgstr "Wechseln Sie nach Abschluss zur Registerkarte Embeddings und fÃ¼hren Sie eine Neuindizierung durch."
-
-msgid "When enabled, every query logs a full scoring breakdown for all candidates."
-msgstr "Wenn aktiviert, protokolliert jede Abfrage eine vollstÃ¤ndige BewertungsaufschlÃ¼sselung fÃ¼r alle Kandidaten."
-
-msgid "When enabled, the chatbot can show a lead capture form to collect customer contact information."
-msgstr "Wenn aktiviert, kann der Chatbot ein Lead-Erfassungsformular anzeigen, um Kundenkontaktdaten zu sammeln."
-
-msgid "Whitelist (only these)"
-msgstr "Whitelist (nur diese)"
-
-msgid "You can also edit fields manually â open any product in WooCommerce â Products and scroll to the \"AI Sales Assistant â Enrichment\" section."
-msgstr "Sie kÃ¶nnen Felder auch manuell bearbeiten â Ã¶ffnen Sie ein Produkt in WooCommerce â Produkte und scrollen Sie zum Abschnitt \"KI-Verkaufsassistent â Anreicherung\"."
-
-msgid "ago"
-msgstr "vor"
-
-msgid "candidates /"
-msgstr "Kandidaten /"
-
-msgid "e.g. flash drive, usb drive, thumb drive"
-msgstr "z. B. Flash-Laufwerk, USB-Stick, Thumb-Drive"
-
-msgid "e.g. pendrive"
-msgstr "z. B. USB-Stick"
-
-msgid "each search saves a full report."
-msgstr "Jede Suche speichert einen vollstÃ¤ndigen Bericht."
-
-msgid "https://â¦/icon.png"
-msgstr "https://â¦/icon.png"
-
-msgid "messages (0 = unlimited)"
-msgstr "Nachrichten (0 = unbegrenzt)"
-
-msgid "meta for all products. Useful when product descriptions have been changed."
-msgstr "Meta fÃ¼r alle Produkte. NÃ¼tzlich, wenn Produktbeschreibungen geÃ¤ndert wurden."
-
-msgid "products."
-msgstr "Produkte."
-
-msgid "products. You can resume."
-msgstr "Produkte. Sie kÃ¶nnen fortsetzen."
-
-msgid "transients and resets runtime caches (synonyms, ranker, query analyzer). Safe operation."
-msgstr "Transients und setzt Laufzeit-Caches zurÃ¼ck (Synonyme, Ranker, Abfrageanalysator). Sichere Operation."
-
-msgid "â Active"
-msgstr "â Aktiv"
-
-msgid "â Configured"
-msgstr "â Konfiguriert"
-
-msgid "â Disabled"
-msgstr "â Deaktiviert"
-
-msgid "â Missing"
-msgstr "â Fehlt"
-
-msgid "â  Note:"
-msgstr "â  Hinweis:"
-
-msgid "Upgrade to Pro →"
-msgstr "Auf Pro upgraden →"
-
-
+#: admin/class-sellai-admin.php:162 admin/class-sellai-admin.php:163 admin/views/dashboard.php:124 admin/views/data.php:9
+msgid "Analytics"
+msgstr "Analysen"
+
+#: admin/class-sellai-admin.php:164 admin/views/dashboard.php:136 admin/views/search-ai.php:9
 msgid "Search & AI"
 msgstr "Suche & KI"
 
-msgid "A/B Testing"
-msgstr "A/B-Tests"
+#: admin/class-sellai-admin.php:165 admin/views/dashboard.php:86 admin/views/system.php:9
+msgid "System"
+msgstr "System"
 
-msgid "AI Persona"
-msgstr "KI-Persona"
+#: admin/class-sellai-admin.php:299
+msgid "Conversations"
+msgstr "Gespräche"
 
-msgid "AI Synonym Auto-generate"
-msgstr "KI-Synonym-Autogenerierung"
+#: admin/class-sellai-admin.php:300 admin/views/dashboard.php:130 admin/views/system.php:129
+msgid "Leads"
+msgstr "Leads"
 
-msgid "Advanced positioning"
-msgstr "Erweiterte Positionierung"
+#: admin/class-sellai-admin.php:404 admin/views/dashboard.php:139
+msgid "Diagnostics"
+msgstr "Diagnose"
 
-msgid "Affects backend logic: product count limits, CTA enforcement, and response tone."
-msgstr "Beeinflusst die Backend-Logik: Produktanzahllimits, CTA-Erzwingung und Antwortton."
-
-msgid "Answers questions and helps customers find products"
-msgstr "Beantwortet Fragen und hilft Kunden, Produkte zu finden"
-
-msgid "Comma-separated search keywords and synonyms for this product (e.g. colloquial names, common misspellings). Used by the chatbot search to match customer queries that don't use the exact product title."
-msgstr "Durch Kommas getrennte Suchschlüsselwörter und Synonyme für dieses Produkt (z. B. umgangssprachliche Bezeichnungen, häufige Tippfehler). Wird von der Chatbot-Suche verwendet, um Kundenanfragen zuzuordnen, die nicht den genauen Produkttitel verwenden."
-
-msgid "Content sources (FAQ, Privacy Policy, Terms)"
-msgstr "Inhaltsquellen (FAQ, Datenschutzerklärung, AGB)"
-
-msgid "Currently active: keyword search only."
-msgstr "Derzeit aktiv: nur Stichwortsuche."
-
-msgid "Daily Digest Email"
-msgstr "Tägliche Zusammenfassungs-E-Mail"
-
-msgid "Data removal (uninstall behaviour)"
-msgstr "Datenlöschung (Verhalten bei Deinstallation)"
-
-msgid "Debug mode is <strong>disabled</strong>. Enable it in <a href=\"%s\">Settings → Advanced</a> to log detailed reports for every search."
-msgstr "Der Debug-Modus ist <strong>deaktiviert</strong>. Aktivieren Sie ihn unter <a href=\"%s\">Einstellungen → Erweitert</a>, um detaillierte Berichte für jede Suche zu protokollieren."
-
-msgid "Electrical"
-msgstr "Elektro"
-
-msgid "Enable it in <a href=\"%s\">Settings → Advanced</a> to record search reports."
-msgstr "Aktivieren Sie ihn unter <a href=\"%s\">Einstellungen → Erweitert</a>, um Suchberichte aufzuzeichnen."
-
-msgid "Enrich my catalog →"
-msgstr "Meinen Katalog anreichern →"
-
-msgid "GPT-3.5 Turbo — cheapest"
-msgstr "GPT-3.5 Turbo — am günstigsten"
-
-msgid "GPT-4o (recommended)"
-msgstr "GPT-4o (empfohlen)"
-
-msgid "How much does shipping cost?"
-msgstr "Wie viel kostet der Versand?"
-
-msgid "Industry"
-msgstr "Branche"
-
-msgid "Keyword search only returns exact matches. Semantic Search understands intent: \"something warm for winter\" finds jackets, sweaters, fleeces — even if those words never appear in the query. Works on every conversation, no extra setup required."
-msgstr "Die Stichwortsuche liefert nur exakte Treffer. Die semantische Suche versteht die Absicht: „etwas Warmes für den Winter\" findet Jacken, Pullover, Fleecejacken — selbst wenn diese Wörter in der Anfrage nie vorkommen. Funktioniert bei jeder Unterhaltung, ohne zusätzliche Einrichtung."
-
-msgid "Look"
-msgstr "Aussehen"
-
-msgid "Medical"
-msgstr "Medizinisch"
-
-msgid "Min — minimum cards shown per response (0 = no minimum). Max — hard cap on cards per response (1–20)."
-msgstr "Min — Mindestanzahl der pro Antwort angezeigten Karten (0 = kein Minimum). Max — feste Obergrenze der Karten pro Antwort (1–20)."
-
-msgid "OpenAI embeddings understand intent, not just keywords"
-msgstr "OpenAI-Embeddings verstehen die Absicht, nicht nur Schlüsselwörter"
-
-msgid "Pro Analytics"
-msgstr "Pro-Analytics"
-
-msgid "Pro auto-generates SEO keywords, long-tail search terms, and rich descriptions for your entire catalog — in minutes, no manual work."
-msgstr "Pro generiert automatisch SEO-Schlüsselwörter, Long-Tail-Suchbegriffe und ausführliche Beschreibungen für Ihren gesamten Katalog — in wenigen Minuten, ohne manuellen Aufwand."
-
-msgid "Pro scans your catalog and suggests hundreds of synonym pairs automatically — regional names, slang, abbreviations — so customers always find what they're looking for."
-msgstr "Pro durchsucht Ihren Katalog und schlägt automatisch Hunderte von Synonympaaren vor — regionale Bezeichnungen, Slang, Abkürzungen — damit Kunden immer finden, wonach sie suchen."
-
-msgid "Pro sends you a daily email with yesterday's conversations, new leads, and revenue — so you stay informed without logging in to WordPress every day."
-msgstr "Pro sendet Ihnen täglich eine E-Mail mit den gestrigen Gesprächen, neuen Leads und dem Umsatz — so bleiben Sie informiert, ohne sich jeden Tag bei WordPress anmelden zu müssen."
-
-msgid "Save your full configuration as a JSON file and restore it on any site in one click — perfect for staging-to-production workflows or managing multiple stores."
-msgstr "Speichern Sie Ihre gesamte Konfiguration als JSON-Datei und stellen Sie sie mit einem Klick auf jeder beliebigen Website wieder her — ideal für Staging-zu-Produktion-Workflows oder die Verwaltung mehrerer Shops."
-
+#: admin/class-sellai-admin.php:451
 msgid "Search Index"
 msgstr "Suchindex"
 
-msgid "See conversion rates, top products by click-through, revenue attributed to the chatbot, and API cost over time — as charts."
-msgstr "Sehen Sie Konversionsraten, Top-Produkte nach Klickrate, dem Chatbot zugeschriebenen Umsatz und API-Kosten im Zeitverlauf — als Diagramme."
+#: admin/class-sellai-admin.php:452 admin/views/search-ai.php:122
+msgid "Synonyms"
+msgstr "Synonyme"
 
-msgid "See conversion rates, top products, revenue attribution, and API cost over time — as charts, updated daily."
-msgstr "Sehen Sie Konversionsraten, Top-Produkte, Umsatzzuordnung und API-Kosten im Zeitverlauf — als täglich aktualisierte Diagramme."
+#: admin/class-sellai-admin.php:463 sell-ai.php:92
+msgid "Upgrade to Pro →"
+msgstr "Auf Pro upgraden →"
 
+#: admin/class-sellai-admin.php:479
+msgid "Sell.AI: the last request to OpenAI failed."
+msgstr "Sell.AI: Die letzte Anfrage an OpenAI ist fehlgeschlagen."
+
+#. translators: 1: date and time of the error, 2: HTTP status code (0 = connection error)
+#: admin/class-sellai-admin.php:481
+#, php-format
+msgid "Time: %1$s, HTTP status: %2$d. Visitors saw a generic error message. Use \"Test\" on the API settings tab to verify the key."
+msgstr "Zeitpunkt: %1$s, HTTP-Status: %2$d. Besucher haben eine allgemeine Fehlermeldung gesehen. Verwenden Sie \"Testen\" im Tab mit den API-Einstellungen, um den Schlüssel zu überprüfen."
+
+#: admin/class-sellai-product-keywords.php:29
 msgid "Sell.AI Search Keywords"
 msgstr "Sell.AI-Suchschlüsselwörter"
 
-msgid "Sell.AI requires PHP 8.0 or higher. Your server is running PHP "
-msgstr "Sell.AI erfordert PHP 8.0 oder höher. Ihr Server verwendet PHP "
+#: admin/class-sellai-product-keywords.php:42
+msgid "Comma-separated search keywords and synonyms for this product (e.g. colloquial names, common misspellings). Used by the chatbot search to match customer queries that don't use the exact product title."
+msgstr "Durch Kommas getrennte Suchschlüsselwörter und Synonyme für dieses Produkt (z. B. umgangssprachliche Bezeichnungen, häufige Tippfehler). Wird von der Chatbot-Suche verwendet, um Kundenanfragen zuzuordnen, die nicht den genauen Produkttitel verwenden."
 
-msgid "Semantic Search (RAG)"
-msgstr "Semantische Suche (RAG)"
-
-msgid "Settings Export / Import"
-msgstr "Einstellungen exportieren/importieren"
-
-msgid "Test two different welcome messages or AI personalities against each other. Pro tracks which version gets more conversations, clicks, and conversions — and shows you the winner."
-msgstr "Testen Sie zwei verschiedene Begrüßungsnachrichten oder KI-Persönlichkeiten gegeneinander. Pro verfolgt, welche Version mehr Gespräche, Klicks und Conversions erzielt — und zeigt Ihnen den Gewinner."
-
-msgid "This field can also be filled automatically for all products via Sell.AI → Search & AI → AI Enrichment."
-msgstr "Dieses Feld kann auch automatisch für alle Produkte über Sell.AI → Suche & KI → AI Enrichment ausgefüllt werden."
-
-msgid "URL of a custom icon image (PNG, SVG, WebP). Recommended size: 40×40 px."
-msgstr "URL eines benutzerdefinierten Icon-Bilds (PNG, SVG, WebP). Empfohlene Größe: 40×40 px."
-
-msgid "Unlock analytics →"
-msgstr "Analytics freischalten →"
-
-msgid "Upgrade for semantic search →"
-msgstr "Upgrade für semantische Suche →"
-
-msgid "We'll set up your AI sales chatbot in 5 steps."
-msgstr "Wir richten Ihren KI-Verkaufschatbot in 5 Schritten ein."
-
-msgid "What are your bestsellers?"
-msgstr "Was sind eure Bestseller?"
-
-msgid "What are your bestsellers?\nHow much does shipping cost?"
-msgstr "Was sind eure Bestseller?\nWie viel kostet der Versand?"
-
-msgid "What is the delivery time?|Shipping takes 1-3 days.\nHow to return a product?|You have 14 days to return."
-msgstr "Wie lange dauert die Lieferung?|Der Versand dauert 1-3 Tage.\nWie kann ich ein Produkt zurückgeben?|Sie haben 14 Tage Zeit für die Rückgabe."
-
-msgid "What's your return policy?"
-msgstr "Wie lautet eure Rückgaberichtlinie?"
-
-msgid "WooCommerce AI Sales Assistant"
-msgstr "WooCommerce KI-Verkaufsassistent"
-
-msgid "WordPress default"
-msgstr "WordPress-Standard"
-
+#: admin/class-sellai-product-keywords.php:44
 msgid "e.g. pendrive, flash drive, usb stick"
 msgstr "z. B. USB-Stick, Flash-Laufwerk"
 
-msgid "https://…/icon.png"
-msgstr "https://…/icon.png"
+#: admin/class-sellai-product-keywords.php:47
+msgid "This field can also be filled automatically for all products via Sell.AI → Search & AI → AI Enrichment."
+msgstr "Dieses Feld kann auch automatisch für alle Produkte über Sell.AI → Suche & KI → AI Enrichment ausgefüllt werden."
 
-msgid "msg"
-msgstr "Nachr."
+#: admin/views/dashboard.php:13
+msgid "Chatbot status updated."
+msgstr "Chatbot-Status aktualisiert."
 
-msgid "requires WooCommerce to be active."
-msgstr "erfordert, dass WooCommerce aktiv ist."
+#: admin/views/dashboard.php:29
+msgid "Disable chatbot"
+msgstr "Chatbot deaktivieren"
 
-msgid "● Active"
-msgstr "● Aktiv"
+#: admin/views/dashboard.php:29
+msgid "Enable chatbot"
+msgstr "Chatbot aktivieren"
 
+#: admin/views/dashboard.php:42
+msgid "OpenAI API key missing"
+msgstr "OpenAI-API-Schlüssel fehlt"
+
+#: admin/views/dashboard.php:43
+msgid "The chatbot will not work."
+msgstr "Der Chatbot wird nicht funktionieren."
+
+#: admin/views/dashboard.php:43
+msgid "Add API key →"
+msgstr "API-Schlüssel hinzufügen →"
+
+#: admin/views/dashboard.php:47
+msgid "Run setup wizard"
+msgstr "Setup-Assistent ausführen"
+
+#: admin/views/dashboard.php:56
+msgid "Conversations today"
+msgstr "Gespräche heute"
+
+#: admin/views/dashboard.php:60 includes/class-sellai-privacy.php:182
+msgid "Messages"
+msgstr "Nachrichten"
+
+#: admin/views/dashboard.php:64
+msgid "New leads"
+msgstr "Neue Leads"
+
+#: admin/views/dashboard.php:68
+msgid "Revenue"
+msgstr "Umsatz"
+
+#: admin/views/dashboard.php:74 admin/views/data.php:27
+msgid "Pro Analytics"
+msgstr "Pro-Analytics"
+
+#: admin/views/dashboard.php:75
+msgid "See conversion rates, top products, revenue attribution, and API cost over time — as charts."
+msgstr "Sehen Sie Konversionsraten, Top-Produkte, Umsatzzuordnung und API-Kosten im Zeitverlauf — als Diagramme."
+
+#: admin/views/dashboard.php:77 admin/views/data.php:30
+msgid "Unlock analytics →"
+msgstr "Analytics freischalten →"
+
+#: admin/views/dashboard.php:89 admin/views/settings.php:52 admin/views/setup-wizard.php:111
+msgid "API Key"
+msgstr "API-Schlüssel"
+
+#: admin/views/dashboard.php:91
 msgid "● Configured"
 msgstr "● Konfiguriert"
 
+#: admin/views/dashboard.php:93
+msgid "● Missing"
+msgstr "● Fehlt"
+
+#: admin/views/dashboard.php:98
+msgid "Chatbot"
+msgstr "Chatbot"
+
+#: admin/views/dashboard.php:100
+msgid "● Active"
+msgstr "● Aktiv"
+
+#: admin/views/dashboard.php:102
 msgid "● Disabled"
 msgstr "● Deaktiviert"
 
-msgid "● Missing"
-msgstr "● Fehlt"
+#: admin/views/dashboard.php:107
+msgid "Last activity"
+msgstr "Letzte Aktivität"
+
+#: admin/views/dashboard.php:111
+msgid "No data"
+msgstr "Keine Daten"
+
+#: admin/views/dashboard.php:118
+msgid "Navigation"
+msgstr "Navigation"
+
+#: admin/views/dashboard.php:127
+msgid "Logs"
+msgstr "Protokolle"
+
+#: admin/views/dashboard.php:142
+msgid "Setup Wizard"
+msgstr "Einrichtungsassistent"
+
+#: admin/views/dashboard.php:155
+msgid "Recent conversations"
+msgstr "Aktuelle Gespräche"
+
+#: admin/views/dashboard.php:156 admin/views/dashboard.php:180
+msgid "View all →"
+msgstr "Alle anzeigen →"
+
+#: admin/views/dashboard.php:171 admin/views/data.php:70
+msgid "No conversations yet."
+msgstr "Noch keine Gespräche."
+
+#: admin/views/dashboard.php:179
+msgid "Recent leads"
+msgstr "Aktuelle Leads"
+
+#: admin/views/dashboard.php:198 admin/views/data.php:158
+msgid "No leads yet."
+msgstr "Noch keine Leads."
+
+#: admin/views/data.php:28
+msgid "See conversion rates, top products by click-through, revenue attributed to the chatbot, and API cost over time — as charts."
+msgstr "Sehen Sie Konversionsraten, Top-Produkte nach Klickrate, dem Chatbot zugeschriebenen Umsatz und API-Kosten im Zeitverlauf — als Diagramme."
+
+#: admin/views/data.php:41 includes/class-sellai-privacy.php:157
+msgid "Role"
+msgstr "Rolle"
+
+#: admin/views/data.php:43
+msgid "all"
+msgstr "alle"
+
+#: admin/views/data.php:44 admin/views/data.php:127
+msgid "Customer"
+msgstr "Kunde"
+
+#: admin/views/data.php:49
+msgid "From"
+msgstr "Von"
+
+#: admin/views/data.php:53
+msgid "To"
+msgstr "An"
+
+#: admin/views/data.php:57 includes/class-sellai-privacy.php:225
+msgid "Search"
+msgstr "Suche"
+
+#: admin/views/data.php:59
+msgid "Search in messages…"
+msgstr "In Nachrichten suchen…"
+
+#: admin/views/data.php:63
+msgid "Filter"
+msgstr "Filtern"
+
+#: admin/views/data.php:64
+msgid "Clear"
+msgstr "Löschen"
+
+#: admin/views/data.php:74
+msgid "Total:"
+msgstr "Gesamt:"
+
+#: admin/views/data.php:74
+msgid "entries"
+msgstr "Einträge"
+
+#. translators: 1: current page number, 2: total pages
+#: admin/views/data.php:75
+#, php-format
+msgid "Page %1$d of %2$d"
+msgstr "Seite %1$d von %2$d"
+
+#: admin/views/data.php:103
+msgid "msg"
+msgstr "Nachr."
+
+#: admin/views/data.php:149
+msgid "leads total"
+msgstr "Leads gesamt"
+
+#: admin/views/data.php:152
+msgid "Export CSV"
+msgstr "CSV exportieren"
+
+#: admin/views/data.php:164 includes/class-sellai-privacy.php:132
+msgid "Email"
+msgstr "E-Mail"
+
+#: admin/views/data.php:165 admin/views/setup-wizard.php:155 includes/class-sellai-privacy.php:133
+msgid "Name"
+msgstr "Name"
+
+#: admin/views/data.php:166 includes/class-sellai-privacy.php:134
+msgid "Context"
+msgstr "Kontext"
+
+#: admin/views/data.php:167 admin/views/system.php:121 includes/class-sellai-privacy.php:135
+msgid "Status"
+msgstr "Status"
+
+#: admin/views/data.php:168 includes/class-sellai-privacy.php:137 includes/class-sellai-privacy.php:159 includes/class-sellai-privacy.php:205 includes/class-sellai-privacy.php:228 includes/class-sellai-privacy.php:252
+msgid "Date"
+msgstr "Datum"
+
+#: admin/views/search-ai.php:34 admin/views/system.php:130
+msgid "Search index"
+msgstr "Suchindex"
+
+#: admin/views/search-ai.php:36
+msgid "Fast B-tree index. Rebuild after bulk enrichment or product import."
+msgstr "Schneller B-Tree-Index. Nach Massenanreicherung oder Produktimport neu erstellen."
+
+#: admin/views/search-ai.php:41
+msgid "Products in index"
+msgstr "Produkte im Index"
+
+#: admin/views/search-ai.php:43
+msgid "Tokens"
+msgstr "Tokens"
+
+#: admin/views/search-ai.php:45
+msgid "To synchronize"
+msgstr "Zu synchronisieren"
+
+#: admin/views/search-ai.php:49
+msgid "Check status"
+msgstr "Status prüfen"
+
+#: admin/views/search-ai.php:55
+msgid "Rebuild index"
+msgstr "Index neu erstellen"
+
+#: admin/views/search-ai.php:58
+msgid "Synchronize"
+msgstr "Synchronisieren"
+
+#: admin/views/search-ai.php:61
+msgid "Clear lock"
+msgstr "Sperre aufheben"
+
+#: admin/views/search-ai.php:70
+msgid "Semantic Search (RAG)"
+msgstr "Semantische Suche (RAG)"
+
+#: admin/views/search-ai.php:71
+msgid "Keyword search only returns exact matches. Semantic Search understands intent: \"something warm for winter\" finds jackets, sweaters, fleeces — even if those words never appear in the query. Works on every conversation, no extra setup required."
+msgstr "Die Stichwortsuche liefert nur exakte Treffer. Die semantische Suche versteht die Absicht: „etwas Warmes für den Winter\" findet Jacken, Pullover, Fleecejacken — selbst wenn diese Wörter in der Anfrage nie vorkommen. Funktioniert bei jeder Unterhaltung, ohne zusätzliche Einrichtung."
+
+#: admin/views/search-ai.php:72
+msgid "Currently active: keyword search only."
+msgstr "Derzeit aktiv: nur Stichwortsuche."
+
+#: admin/views/search-ai.php:73
+msgid "Upgrade for semantic search →"
+msgstr "Upgrade für semantische Suche →"
+
+#: admin/views/search-ai.php:85
+msgid "Search synonyms"
+msgstr "Synonyme suchen"
+
+#: admin/views/search-ai.php:87
+msgid "Synonym pairs expanding queries. E.g. \"pendrive\" → \"flash drive, usb drive\"."
+msgstr "Synonympaare, die Abfragen erweitern. Z.B. \"USB-Stick\" → \"Flash-Drive, USB-Drive\"."
+
+#: admin/views/search-ai.php:91
+msgid "AI Synonym Auto-generate"
+msgstr "KI-Synonym-Autogenerierung"
+
+#: admin/views/search-ai.php:92
+msgid "Pro scans your catalog and suggests hundreds of synonym pairs automatically — regional names, slang, abbreviations — so customers always find what they're looking for."
+msgstr "Pro durchsucht Ihren Katalog und schlägt automatisch Hunderte von Synonympaaren vor — regionale Bezeichnungen, Slang, Abkürzungen — damit Kunden immer finden, wonach sie suchen."
+
+#: admin/views/search-ai.php:98
+msgid "Main term (e.g. pendrive)"
+msgstr "Hauptbegriff (z.B. USB-Stick)"
+
+#: admin/views/search-ai.php:100
+msgid "Synonyms (comma-separated)"
+msgstr "Synonyme (kommagetrennt)"
+
+#: admin/views/search-ai.php:103
+msgid "All"
+msgstr "Alle"
+
+#: admin/views/search-ai.php:109
+msgid "+ Add"
+msgstr "+ Hinzufügen"
+
+#: admin/views/search-ai.php:110
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: admin/views/search-ai.php:115
+msgid "Load synonym list"
+msgstr "Synonymliste laden"
+
+#: admin/views/search-ai.php:121
+msgid "Term"
+msgstr "Begriff"
+
+#: admin/views/search-ai.php:123
+msgid "Language"
+msgstr "Sprache"
+
+#: admin/views/search-ai.php:124
+msgid "Actions"
+msgstr "Aktionen"
+
+#: admin/views/search-ai.php:129
+msgid "No synonyms."
+msgstr "Keine Synonyme."
+
+#: admin/views/search-ai.php:134
+msgid "AI Product Enrichment"
+msgstr "KI-Produktanreicherung"
+
+#: admin/views/search-ai.php:135
+msgid "Pro generates 8–15 search keywords for every product, in the product's own language, so the chatbot finds products by the words customers actually use — no manual work."
+msgstr "Pro erstellt für jedes Produkt 8–15 Suchbegriffe in der Sprache des Produkts, damit der Chatbot Produkte über die Wörter findet, die Kunden tatsächlich verwenden — ganz ohne manuellen Aufwand."
+
+#: admin/views/search-ai.php:137
+msgid "Enrich my catalog →"
+msgstr "Meinen Katalog anreichern →"
+
+#: admin/views/settings.php:20
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+#: admin/views/settings.php:49
+msgid "OpenAI Connection"
+msgstr "OpenAI-Verbindung"
+
+#: admin/views/settings.php:71 admin/views/setup-wizard.php:123 admin/views/system.php:86
+msgid "Test"
+msgstr "Testen"
+
+#: admin/views/settings.php:76
+msgid "A key is saved. Leave the field empty to keep it, or paste a new key to replace it."
+msgstr "Ein Schlüssel ist gespeichert. Lassen Sie das Feld leer, um ihn zu behalten, oder fügen Sie einen neuen Schlüssel ein, um ihn zu ersetzen."
+
+#: admin/views/settings.php:78
+msgid "Remove the saved API key"
+msgstr "Gespeicherten API-Schlüssel entfernen"
+
+#. translators: %s: URL link to platform.openai.com
+#: admin/views/settings.php:83
+#, php-format
+msgid "Get your key at %s."
+msgstr "Holen Sie Ihren Schlüssel bei %s."
+
+#: admin/views/settings.php:87 admin/views/setup-wizard.php:133
+msgid "Model"
+msgstr "Modell"
+
+#: admin/views/settings.php:91
+msgid "GPT-5 (recommended)"
+msgstr "GPT-5 (empfohlen)"
+
+#: admin/views/settings.php:92
+msgid "GPT-5 Mini — fast and cheap"
+msgstr "GPT-5 Mini — schnell und günstig"
+
+#: admin/views/settings.php:100
+msgid "Max tokens"
+msgstr "Max. Token"
+
+#: admin/views/settings.php:104
+msgid "Max response length (100–4000). Default: 600."
+msgstr "Max. Antwortlänge (100–4000). Standard: 600."
+
+#: admin/views/settings.php:108
+msgid "Temperature"
+msgstr "Temperatur"
+
+#: admin/views/settings.php:112
+msgid "Response creativity (0–1). Lower = more predictable."
+msgstr "Antwortkreativität (0–1). Niedriger = vorhersehbarer."
+
+#: admin/views/settings.php:119
+msgid "Chatbot status"
+msgstr "Chatbot-Status"
+
+#: admin/views/settings.php:126
+msgid "Chatbot active"
+msgstr "Chatbot aktiv"
+
+#: admin/views/settings.php:126
+msgid "Chatbot disabled"
+msgstr "Chatbot deaktiviert"
+
+#: admin/views/settings.php:127
+msgid "Quick enable/disable without changing settings."
+msgstr "Schnelles Aktivieren/Deaktivieren ohne Einstellungsänderung."
+
+#: admin/views/settings.php:132 admin/views/settings.php:397
+msgid "Online"
+msgstr "Online"
+
+#: admin/views/settings.php:132
+msgid "Offline"
+msgstr "Offline"
+
+#: admin/views/settings.php:135
+msgid "Disable"
+msgstr "Deaktivieren"
+
+#: admin/views/settings.php:135 admin/views/settings.php:365
+msgid "Enable"
+msgstr "Aktivieren"
+
+#: admin/views/settings.php:142
+msgid "Shortcodes"
+msgstr "Shortcodes"
+
+#: admin/views/settings.php:146
+msgid "Embedded chat"
+msgstr "Eingebetteter Chat"
+
+#: admin/views/settings.php:148
+msgid "Embeds the chat widget in page content."
+msgstr "Bettet das Chat-Widget in den Seiteninhalt ein."
+
+#: admin/views/settings.php:151
+msgid "Full screen"
+msgstr "Vollbild"
+
+#: admin/views/settings.php:153
+msgid "Full page dedicated to chat."
+msgstr "Ganze Seite für Chat."
+
+#: admin/views/settings.php:165
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+#: admin/views/settings.php:168
+msgid "Chatbot name"
+msgstr "Chatbot-Name"
+
+#: admin/views/settings.php:173 admin/views/setup-wizard.php:170
+msgid "Welcome message"
+msgstr "Begrüßungsnachricht"
+
+#: admin/views/settings.php:178
+msgid "Message input placeholder"
+msgstr "Nachrichteneingabe-Platzhalter"
+
+#: admin/views/settings.php:183 admin/views/setup-wizard.php:160
+msgid "Accent color"
+msgstr "Akzentfarbe"
+
+#: admin/views/settings.php:190
+msgid "Button icon"
+msgstr "Schaltflächensymbol"
+
+#: admin/views/settings.php:195
+msgid "Chat bubble"
+msgstr "Chat-Blase"
+
+#: admin/views/settings.php:196
+msgid "Robot"
+msgstr "Roboter"
+
+#: admin/views/settings.php:197
+msgid "Star"
+msgstr "Stern"
+
+#: admin/views/settings.php:198
+msgid "Lightning"
+msgstr "Blitz"
+
+#: admin/views/settings.php:199
+msgid "Heart"
+msgstr "Herz"
+
+#: admin/views/settings.php:200
+msgid "Sparkles"
+msgstr "Glitzer"
+
+#: admin/views/settings.php:201
+msgid "Custom image"
+msgstr "Eigenes Bild"
+
+#: admin/views/settings.php:233
+msgid "https://…/icon.png"
+msgstr "https://…/icon.png"
+
+#: admin/views/settings.php:234
+msgid "URL of a custom icon image (PNG, SVG, WebP). Recommended size: 40×40 px."
+msgstr "URL eines benutzerdefinierten Icon-Bilds (PNG, SVG, WebP). Empfohlene Größe: 40×40 px."
+
+#: admin/views/settings.php:239 admin/views/setup-wizard.php:175
+msgid "Button position"
+msgstr "Button-Position"
+
+#: admin/views/settings.php:251
+msgid "Advanced positioning"
+msgstr "Erweiterte Positionierung"
+
+#: admin/views/settings.php:255
+msgid "Button offset"
+msgstr "Schaltflächen-Abstand"
+
+#: admin/views/settings.php:259
+msgid "Side"
+msgstr "Seite"
+
+#: admin/views/settings.php:265
+msgid "Bottom"
+msgstr "Unten"
+
+#: admin/views/settings.php:271
+msgid "Distance of the button from the screen edge (in pixels)."
+msgstr "Abstand der Schaltfläche vom Bildschirmrand (in Pixeln)."
+
+#: admin/views/settings.php:275
+msgid "Window size"
+msgstr "Fenstergröße"
+
+#: admin/views/settings.php:278
+msgid "W."
+msgstr "W."
+
+#: admin/views/settings.php:285
+msgid "H."
+msgstr "H."
+
+#: admin/views/settings.php:298 admin/views/setup-wizard.php:31 admin/views/setup-wizard.php:191
+msgid "Behaviour"
+msgstr "Verhalten"
+
+#: admin/views/settings.php:301
+msgid "Visibility"
+msgstr "Sichtbarkeit"
+
+#: admin/views/settings.php:304
+msgid "Show on mobile devices"
+msgstr "Auf Mobilgeräten anzeigen"
+
+#: admin/views/settings.php:308 admin/views/setup-wizard.php:214
+msgid "Auto-open"
+msgstr "Automatisch öffnen"
+
+#: admin/views/settings.php:311
+msgid "Open automatically after"
+msgstr "Automatisch öffnen nach"
+
+#: admin/views/settings.php:314
+msgid "seconds"
+msgstr "Sekunden"
+
+#: admin/views/settings.php:318
+msgid "Product cards"
+msgstr "Produktkarten"
+
+#: admin/views/settings.php:321
+msgid "Display products as cards"
+msgstr "Produkte als Karten anzeigen"
+
+#: admin/views/settings.php:323
+msgid "\"Add to cart\" button in cards"
+msgstr "\"In den Warenkorb\" Schaltfläche in Karten"
+
+#: admin/views/settings.php:330
+msgid "Products in context"
+msgstr "Produkte im Kontext"
+
+#: admin/views/settings.php:334
+msgid "How many products AI considers per response (5–100)."
+msgstr "Wie viele Produkte KI pro Antwort berücksichtigt (5–100)."
+
+#: admin/views/settings.php:338
+msgid "Product cards shown"
+msgstr "Angezeigte Produktkarten"
+
+#: admin/views/settings.php:342
+msgid "Min"
+msgstr "Min"
+
+#: admin/views/settings.php:348
+msgid "Max"
+msgstr "Max"
+
+#: admin/views/settings.php:354
+msgid "Min — minimum cards shown per response (0 = no minimum). Max — hard cap on cards per response (1–20)."
+msgstr "Min — Mindestanzahl der pro Antwort angezeigten Karten (0 = kein Minimum). Max — feste Obergrenze der Karten pro Antwort (1–20)."
+
+#: admin/views/settings.php:361
+msgid "Quick actions"
+msgstr "Schnellaktionen"
+
+#: admin/views/settings.php:367
+msgid "Show quick action buttons below message input"
+msgstr "Schnellaktionsschaltflächen unter der Nachrichteneingabe anzeigen"
+
+#. translators: %d: action number
+#: admin/views/settings.php:371
+#, php-format
+msgid "Action %d"
+msgstr "Aktion %d"
+
+#: admin/views/settings.php:375
+msgid "Label"
+msgstr "Bezeichnung"
+
+#: admin/views/settings.php:378
+msgid "Message to send"
+msgstr "Zu sendende Nachricht"
+
+#: admin/views/settings.php:390
+msgid "Live preview"
+msgstr "Live-Vorschau"
+
+#: admin/views/settings.php:404
+msgid "Write a message…"
+msgstr "Nachricht schreiben…"
+
+#: admin/views/settings.php:502
+msgid "Store FAQ"
+msgstr "Shop-FAQ"
+
+#: admin/views/settings.php:505
+msgid "Info about shipping, returns, etc. — AI will use this."
+msgstr "Informationen über Versand, Rückgaben usw. — KI wird dies nutzen."
+
+#: admin/views/settings.php:508
+msgid "Custom instructions"
+msgstr "Benutzerdefinierte Anweisungen"
+
+#: admin/views/settings.php:511
+msgid "Additional instructions appended to every system prompt."
+msgstr "Zusätzliche Anweisungen, die jedem System-Prompt angehängt werden."
+
+#: admin/views/settings.php:514
+msgid "Forbidden topics"
+msgstr "Verbotene Themen"
+
+#: admin/views/settings.php:519
+msgid "Options"
+msgstr "Optionen"
+
+#: admin/views/settings.php:521
+msgid "Use emoji in responses"
+msgstr "Emojis in Antworten verwenden"
+
+#: admin/views/settings.php:522
+msgid "Conversation memory:"
+msgstr "Gesprächsspeicher:"
+
+#: admin/views/settings.php:524
+msgid "turns"
+msgstr "Runden"
+
+#: admin/views/settings.php:536
+msgid "Rate limiting (anti-bot)"
+msgstr "Rate-Limiting (Anti-Bot)"
+
+#: admin/views/settings.php:540
+msgid "Per session"
+msgstr "Pro Sitzung"
+
+#: admin/views/settings.php:545 admin/views/settings.php:555 admin/views/settings.php:569
+msgid "messages (0 = unlimited)"
+msgstr "Nachrichten (0 = unbegrenzt)"
+
+#: admin/views/settings.php:546
+msgid "Max messages per single chat session. Resets when the customer clears the chat."
+msgstr "Max. Nachrichten pro Chat-Sitzung. Wird zurückgesetzt, wenn der Kunde den Chat löscht."
+
+#: admin/views/settings.php:550
+msgid "Per IP / hour"
+msgstr "Pro IP / Stunde"
+
+#: admin/views/settings.php:556
+msgid "Max messages from the same IP address within one hour. Effective against simple bots."
+msgstr "Max. Nachrichten von derselben IP-Adresse innerhalb einer Stunde. Wirksam gegen einfache Bots."
+
+#. translators: %s: filter name
+#: admin/views/settings.php:559
+#, php-format
+msgid "Behind Cloudflare, a load balancer or another proxy all visitors may share one IP address — provide the real visitor IP with the %s filter."
+msgstr "Hinter Cloudflare, einem Load Balancer oder einem anderen Proxy teilen sich möglicherweise alle Besucher eine IP-Adresse — übergeben Sie die echte Besucher-IP mit dem Filter %s."
+
+#: admin/views/settings.php:564
+msgid "Per IP / day"
+msgstr "Pro IP / Tag"
+
+#: admin/views/settings.php:570
+msgid "Max messages from the same IP address within 24 hours. Catches slow bots that stay under the hourly limit."
+msgstr "Max. Nachrichten von derselben IP-Adresse innerhalb von 24 Stunden. Erkennt langsame Bots, die unter dem stündlichen Limit bleiben."
+
+#: admin/views/settings.php:574
+msgid "Site-wide daily limit"
+msgstr "Websiteweites Tageslimit"
+
+#: admin/views/settings.php:579
+msgid "AI requests per day (0 = unlimited)"
+msgstr "KI-Anfragen pro Tag (0 = unbegrenzt)"
+
+#: admin/views/settings.php:580
+msgid "Cost safety net for the whole store. When reached, the chat shows a \"temporarily unavailable\" message until the next day (UTC) and no OpenAI requests are made."
+msgstr "Kostenschutz für den gesamten Shop. Ist das Limit erreicht, zeigt der Chat bis zum nächsten Tag (UTC) die Meldung \"vorübergehend nicht verfügbar\" an, und es werden keine Anfragen an OpenAI gesendet."
+
+#: admin/views/settings.php:588
+msgid "Logs & Data"
+msgstr "Protokolle & Daten"
+
+#: admin/views/settings.php:591
+msgid "Logging"
+msgstr "Protokollierung"
+
+#: admin/views/settings.php:593
+msgid "Save all conversations to the database"
+msgstr "Alle Gespräche in der Datenbank speichern"
+
+#: admin/views/settings.php:596
+msgid "Log retention"
+msgstr "Protokollaufbewahrung"
+
+#: admin/views/settings.php:599
+msgid "days"
+msgstr "Tage"
+
+#: admin/views/settings.php:602
+msgid "Lead retention"
+msgstr "Lead-Aufbewahrung"
+
+#: admin/views/settings.php:605 admin/views/settings.php:612
+msgid "days (0 = keep forever)"
+msgstr "Tage (0 = unbegrenzt aufbewahren)"
+
+#: admin/views/settings.php:606
+msgid "Captured email leads older than this are deleted automatically."
+msgstr "Erfasste E-Mail-Leads, die älter als dieser Zeitraum sind, werden automatisch gelöscht."
+
+#: admin/views/settings.php:609
+msgid "Conversation history retention"
+msgstr "Aufbewahrung des Gesprächsverlaufs"
+
+#: admin/views/settings.php:613
+msgid "Conversation summaries and viewed-product history older than this are deleted automatically."
+msgstr "Gesprächszusammenfassungen und der Verlauf angesehener Produkte, die älter als dieser Zeitraum sind, werden automatisch gelöscht."
+
+#: admin/views/settings.php:616
+msgid "Email Reports"
+msgstr "E-Mail-Berichte"
+
+#: admin/views/settings.php:617
+msgid "Pro emails you a daily or weekly report with conversations, new leads, chat-assisted orders and revenue — so you stay informed without logging in to WordPress."
+msgstr "Pro sendet Ihnen täglich oder wöchentlich einen Bericht per E-Mail mit Gesprächen, neuen Leads, durch den Chat unterstützten Bestellungen und Umsatz — so bleiben Sie informiert, ohne sich bei WordPress anmelden zu müssen."
+
+#: admin/views/settings.php:623
+msgid "Product filtering"
+msgstr "Produktfilterung"
+
+#: admin/views/settings.php:627
+msgid "Blacklist (exclude)"
+msgstr "Blacklist (ausschließen)"
+
+#: admin/views/settings.php:629
+msgid "Product IDs separated by commas"
+msgstr "Produkt-IDs durch Kommas getrennt"
+
+#: admin/views/settings.php:632
+msgid "Whitelist (only these)"
+msgstr "Whitelist (nur diese)"
+
+#: admin/views/settings.php:634
+msgid "Empty = all products"
+msgstr "Leer = alle Produkte"
+
+#: admin/views/settings.php:637
+msgid "Hide on pages"
+msgstr "Auf Seiten ausblenden"
+
+#: admin/views/settings.php:639
+msgid "e.g. 42, checkout, my-account/orders"
+msgstr "z. B. 42, checkout, my-account/orders"
+
+#: admin/views/settings.php:640
+msgid "Page/post IDs, slugs or URL paths, separated by commas or new lines. A path also hides the chat on its sub-pages."
+msgstr "Seiten-/Beitrags-IDs, Slugs oder URL-Pfade, getrennt durch Kommas oder Zeilenumbrüche. Ein Pfad blendet den Chat auch auf den zugehörigen Unterseiten aus."
+
+#: admin/views/settings.php:647
+msgid "Content sources (FAQ, Privacy Policy, Terms)"
+msgstr "Inhaltsquellen (FAQ, Datenschutzerklärung, AGB)"
+
+#: admin/views/settings.php:649
+msgid "FAQ page"
+msgstr "FAQ-Seite"
+
+#: admin/views/settings.php:652
+msgid "FAQ page URL"
+msgstr "FAQ-Seiten-URL"
+
+#: admin/views/settings.php:660
+msgid "Fetch content"
+msgstr "Inhalt abrufen"
+
+#: admin/views/settings.php:664
+msgid "AI will read this page and use it to answer customer questions about shipping, returns, etc. Click \"Fetch content\" after saving the URL to download and index the page."
+msgstr "KI liest diese Seite und beantwortet damit Kundenfragen zu Versand, Rücksendungen usw. Klicken Sie nach dem Speichern der URL auf \"Inhalt abrufen\", um die Seite herunterzuladen und zu indexieren."
+
+#. translators: %d: character count
+#: admin/views/settings.php:671
+#, php-format
+msgid "Page indexed (%d characters)"
+msgstr "Seite indiziert (%d Zeichen)"
+
+#: admin/views/settings.php:673
+msgid "Delete the indexed FAQ content?"
+msgstr "Indizierten FAQ-Inhalt löschen?"
+
+#: admin/views/settings.php:674
+msgid "Delete content"
+msgstr "Inhalt löschen"
+
+#: admin/views/settings.php:682
+msgid "Privacy Policy &amp; Terms"
+msgstr "Datenschutz &amp; AGB"
+
+#: admin/views/settings.php:685
+msgid "Privacy policy URL"
+msgstr "Datenschutzrichtlinien-URL"
+
+#: admin/views/settings.php:690
+msgid "If provided, AI will direct customers to this page for GDPR/privacy questions."
+msgstr "Wenn angegeben, leitet KI Kunden für DSGVO-/Datenschutzfragen auf diese Seite."
+
+#: admin/views/settings.php:695 admin/views/settings.php:726
+msgid "PDF/DOCX document uploaded"
+msgstr "PDF/DOCX-Dokument hochgeladen"
+
+#: admin/views/settings.php:697
+msgid "Delete the uploaded privacy policy document?"
+msgstr "Das hochgeladene Datenschutzdokument löschen?"
+
+#: admin/views/settings.php:698 admin/views/settings.php:729
+msgid "Delete document"
+msgstr "Dokument löschen"
+
+#: admin/views/settings.php:704
+msgid "Or upload a PDF/DOCX/TXT file (content will be read by AI):"
+msgstr "Oder PDF/DOCX/TXT-Datei hochladen (Inhalt wird von KI gelesen):"
+
+#: admin/views/settings.php:708 admin/views/settings.php:739
+msgid "Upload"
+msgstr "Hochladen"
+
+#: admin/views/settings.php:716
+msgid "Terms of service URL"
+msgstr "AGB-URL"
+
+#: admin/views/settings.php:721
+msgid "If provided, AI will direct customers to this page for returns/purchase conditions questions."
+msgstr "Wenn angegeben, leitet KI Kunden für Rückgabe-/Kaufbedingungsfragen auf diese Seite."
+
+#: admin/views/settings.php:728
+msgid "Delete the uploaded terms document?"
+msgstr "Das hochgeladene AGB-Dokument löschen?"
+
+#: admin/views/settings.php:735
+msgid "Or upload a PDF/DOCX/TXT file:"
+msgstr "Oder PDF/DOCX/TXT-Datei hochladen:"
+
+#: admin/views/settings.php:748
+msgid "FAQ auto-replies"
+msgstr "FAQ-Autoantworten"
+
+#: admin/views/settings.php:751
+msgid "Question|Answer pairs"
+msgstr "Frage|Antwort-Paare"
+
+#: admin/views/settings.php:753
+msgid ""
+"What is the delivery time?|Shipping takes 1-3 days.\n"
+"How to return a product?|You have 14 days to return."
+msgstr ""
+"Wie lange dauert die Lieferung?|Der Versand dauert 1-3 Tage.\n"
+"Wie kann ich ein Produkt zurückgeben?|Sie haben 14 Tage Zeit für die Rückgabe."
+
+#. translators: %s: format example code
+#: admin/views/settings.php:754
+#, php-format
+msgid "Format: %s — one pair per line. Answered without calling the OpenAI API."
+msgstr "Format: %s — ein Paar pro Zeile. Beantwortet ohne OpenAI-API-Aufruf."
+
+#: admin/views/settings.php:761
+msgid "Lead Capture"
+msgstr "Lead-Erfassung"
+
+#: admin/views/settings.php:764
+msgid "Enable lead capture"
+msgstr "Lead-Erfassung aktivieren"
+
+#: admin/views/settings.php:768
+msgid "Collect customer emails via the chatbot"
+msgstr "Kunden-E-Mails über den Chatbot sammeln"
+
+#: admin/views/settings.php:769
+msgid "When enabled, the chatbot can show a lead capture form to collect customer contact information."
+msgstr "Wenn aktiviert, kann der Chatbot ein Lead-Erfassungsformular anzeigen, um Kundenkontaktdaten zu sammeln."
+
+#: admin/views/settings.php:773
+msgid "Trigger mode"
+msgstr "Auslösemodus"
+
+#: admin/views/settings.php:783
+msgid "Messages before form"
+msgstr "Nachrichten vor dem Formular"
+
+#: admin/views/settings.php:788
+msgid "Number of user messages before the lead form appears automatically."
+msgstr "Anzahl der Benutzernachrichten, bevor das Lead-Formular automatisch erscheint."
+
+#: admin/views/settings.php:792
+msgid "Email notification"
+msgstr "E-Mail-Benachrichtigung"
+
+#: admin/views/settings.php:796
+msgid "Notify admin by email when a new lead is captured"
+msgstr "Administrator per E-Mail benachrichtigen, wenn ein neuer Lead erfasst wird"
+
+#: admin/views/settings.php:803
+msgid "A/B Testing"
+msgstr "A/B-Tests"
+
+#: admin/views/settings.php:804
+msgid "Test two or three versions of the welcome message or the AI persona on real visitors. Pro shows which version brings more add-to-carts, orders or leads — and whether the difference is significant."
+msgstr "Testen Sie zwei oder drei Versionen der Begrüßungsnachricht oder der KI-Persona mit echten Besuchern. Pro zeigt, welche Version mehr Warenkorb-Hinzufügungen, Bestellungen oder Leads bringt — und ob der Unterschied signifikant ist."
+
+#: admin/views/settings.php:808
+msgid "Settings Export / Import"
+msgstr "Einstellungen exportieren/importieren"
+
+#: admin/views/settings.php:809
+msgid "Save your full configuration as a JSON file and restore it on any site in one click — perfect for staging-to-production workflows or managing multiple stores."
+msgstr "Speichern Sie Ihre gesamte Konfiguration als JSON-Datei und stellen Sie sie mit einem Klick auf jeder beliebigen Website wieder her — ideal für Staging-zu-Produktion-Workflows oder die Verwaltung mehrerer Shops."
+
+#: admin/views/settings.php:813
+msgid "Data removal (uninstall behaviour)"
+msgstr "Datenlöschung (Verhalten bei Deinstallation)"
+
+#: admin/views/settings.php:817
+msgid "On uninstall"
+msgstr "Bei Deinstallation"
+
+#: admin/views/settings.php:821
+msgid "Delete all data when plugin is removed"
+msgstr "Alle Daten beim Entfernen des Plugins löschen"
+
+#: admin/views/settings.php:823
+msgid "Permanently deletes all tables, settings and logs. Cannot be undone."
+msgstr "Löscht dauerhaft alle Tabellen, Einstellungen und Protokolle. Kann nicht rückgängig gemacht werden."
+
+#: admin/views/settings.php:860
+msgid "Save settings"
+msgstr "Einstellungen speichern"
+
+#: admin/views/setup-wizard.php:18
+msgid "Skip setup? You can run it again from the dashboard."
+msgstr "Setup überspringen? Sie können es erneut über das Dashboard ausführen."
+
+#: admin/views/setup-wizard.php:19
+msgid "Skip"
+msgstr "Überspringen"
+
+#: admin/views/setup-wizard.php:27
+msgid "Start"
+msgstr "Start"
+
+#: admin/views/setup-wizard.php:29
+msgid "API"
+msgstr "API"
+
+#: admin/views/setup-wizard.php:30
+msgid "Look"
+msgstr "Aussehen"
+
+#: admin/views/setup-wizard.php:32
+msgid "Done"
+msgstr "Fertig"
+
+#: admin/views/setup-wizard.php:50
+msgid "Welcome to Sell.AI"
+msgstr "Willkommen bei Sell.AI"
+
+#: admin/views/setup-wizard.php:51
+msgid "We'll set up your AI sales chatbot in 5 steps."
+msgstr "Wir richten Ihren KI-Verkaufschatbot in 5 Schritten ein."
+
+#: admin/views/setup-wizard.php:56
+msgid "24/7 sales assistant"
+msgstr "24/7 Verkaufsassistent"
+
+#: admin/views/setup-wizard.php:57
+msgid "Answers questions and helps customers find products"
+msgstr "Beantwortet Fragen und hilft Kunden, Produkte zu finden"
+
+#: admin/views/setup-wizard.php:63
+msgid "Smart product search"
+msgstr "Intelligente Produktsuche"
+
+#: admin/views/setup-wizard.php:64
+msgid "Finds products by name, SKU, category and synonyms, and shows them as cards with Add to Cart"
+msgstr "Findet Produkte nach Name, SKU, Kategorie und Synonymen und zeigt sie als Karten mit „In den Warenkorb“"
+
+#: admin/views/setup-wizard.php:70
+msgid "Analytics and leads"
+msgstr "Analysen und Leads"
+
+#: admin/views/setup-wizard.php:71
+msgid "Track conversions and collect customer contacts"
+msgstr "Konversionen verfolgen und Kundenkontakte sammeln"
+
+#: admin/views/setup-wizard.php:92
+msgid "Connect with OpenAI"
+msgstr "Mit OpenAI verbinden"
+
+#: admin/views/setup-wizard.php:93
+msgid "Sell.AI uses your OpenAI API key to generate responses."
+msgstr "Sell.AI verwendet Ihren OpenAI API-Schlüssel zur Antwortgenerierung."
+
+#. translators: %s: link to platform.openai.com/api-keys
+#: admin/views/setup-wizard.php:98
+#, php-format
+msgid "Go to %s"
+msgstr "Gehen Sie zu %s"
+
+#: admin/views/setup-wizard.php:102
+msgid "Click \"Create new secret key\" and copy it"
+msgstr "Klicken Sie auf \"Neuen geheimen Schlüssel erstellen\" und kopieren Sie ihn"
+
+#: admin/views/setup-wizard.php:106
+msgid "Paste it below and click Test"
+msgstr "Fügen Sie ihn unten ein und klicken Sie auf Testen"
+
+#: admin/views/setup-wizard.php:126
+msgid "Key starts with"
+msgstr "Schlüssel beginnt mit"
+
+#: admin/views/setup-wizard.php:126
+msgid "and is stored in your WordPress database; it is never displayed again after saving."
+msgstr "und wird in Ihrer WordPress-Datenbank gespeichert; nach dem Speichern wird er nie wieder angezeigt."
+
+#: admin/views/setup-wizard.php:136
+msgid "GPT-5 — best quality (recommended)"
+msgstr "GPT-5 — beste Qualität (empfohlen)"
+
+#: admin/views/setup-wizard.php:137
+msgid "GPT-5 Mini — fast and economical"
+msgstr "GPT-5 Mini — schnell und wirtschaftlich"
+
+#: admin/views/setup-wizard.php:144
+msgid "Typical cost: $5–15/month. You pay OpenAI directly — Sell.AI never charges for API usage."
+msgstr "Typische Kosten: $5–15/Monat. Sie zahlen direkt an OpenAI — Sell.AI berechnet niemals API-Nutzungsgebühren."
+
+#: admin/views/setup-wizard.php:150
+msgid "Chatbot appearance"
+msgstr "Chatbot-Erscheinungsbild"
+
+#: admin/views/setup-wizard.php:151
+msgid "Customize to match your store."
+msgstr "Anpassen, um Ihrem Shop zu entsprechen."
+
+#: admin/views/setup-wizard.php:157
+msgid "Store assistant"
+msgstr "Shop-Assistent"
+
+#: admin/views/setup-wizard.php:171
+msgid "Hi! How can I help you?"
+msgstr "Hallo! Wie kann ich Ihnen helfen?"
+
+#: admin/views/setup-wizard.php:179
+msgid "Bottom right"
+msgstr "Unten rechts"
+
+#: admin/views/setup-wizard.php:183
+msgid "Bottom left"
+msgstr "Unten links"
+
+#: admin/views/setup-wizard.php:192
+msgid "Decide how the chatbot will behave."
+msgstr "Legen Sie fest, wie sich der Chatbot verhält."
+
+#: admin/views/setup-wizard.php:198
+msgid "What are your bestsellers?"
+msgstr "Was sind eure Bestseller?"
+
+#: admin/views/setup-wizard.php:199
+msgid "How much does shipping cost?"
+msgstr "Wie viel kostet der Versand?"
+
+#: admin/views/setup-wizard.php:200
+msgid "What's your return policy?"
+msgstr "Wie lautet eure Rückgaberichtlinie?"
+
+#: admin/views/setup-wizard.php:205
+msgid "Suggested questions"
+msgstr "Vorgeschlagene Fragen"
+
+#: admin/views/setup-wizard.php:207
+msgid ""
+"What are your bestsellers?\n"
+"How much does shipping cost?"
+msgstr ""
+"Was sind eure Bestseller?\n"
+"Wie viel kostet der Versand?"
+
+#: admin/views/setup-wizard.php:208
+msgid "One question per line. Will appear as buttons when chat opens."
+msgstr "Eine Frage pro Zeile. Erscheint als Schaltflächen, wenn der Chat öffnet."
+
+#: admin/views/setup-wizard.php:215
+msgid "Chat opens a few seconds after visiting the page"
+msgstr "Chat öffnet sich einige Sekunden nach dem Seitenbesuch"
+
+#: admin/views/setup-wizard.php:224
+msgid "Product carousel"
+msgstr "Produktkarussell"
+
+#: admin/views/setup-wizard.php:225
+msgid "Shows products as cards with a \"Buy now\" button"
+msgstr "Zeigt Produkte als Karten mit einer \"Jetzt kaufen\"-Schaltfläche"
+
+#: admin/views/setup-wizard.php:234
+msgid "Lead capture"
+msgstr "Lead-Erfassung"
+
+#: admin/views/setup-wizard.php:235
+msgid "Asks for email after the conversation ends"
+msgstr "Fragt nach E-Mail nach dem Gesprächsende"
+
+#: admin/views/setup-wizard.php:248
+msgid "Done!"
+msgstr "Fertig!"
+
+#: admin/views/setup-wizard.php:249
+msgid "The AI chatbot is active in your store."
+msgstr "Der KI-Chatbot ist in Ihrem Shop aktiv."
+
+#: admin/views/setup-wizard.php:252
+msgid "API Key:"
+msgstr "API-Schlüssel:"
+
+#: admin/views/setup-wizard.php:253
+msgid "Name:"
+msgstr "Name:"
+
+#: admin/views/setup-wizard.php:254
+msgid "Color:"
+msgstr "Farbe:"
+
+#: admin/views/setup-wizard.php:261
+msgid "See chatbot on your store →"
+msgstr "Chatbot in Ihrem Shop ansehen →"
+
+#: admin/views/setup-wizard.php:265
+msgid "Open dashboard"
+msgstr "Dashboard öffnen"
+
+#: admin/views/setup-wizard.php:270
+msgid "Advanced settings"
+msgstr "Erweiterte Einstellungen"
+
+#: admin/views/setup-wizard.php:279
+msgid "Back"
+msgstr "Zurück"
+
+#: admin/views/setup-wizard.php:282
+msgid "Saving…"
+msgstr "Speichere…"
+
+#: admin/views/setup-wizard.php:284
+msgid "Next →"
+msgstr "Weiter →"
+
+#: admin/views/system.php:42
+msgid "Environment"
+msgstr "Umgebung"
+
+#: admin/views/system.php:46 admin/views/system.php:153
+msgid "OK"
+msgstr "OK"
+
+#: admin/views/system.php:46
+msgid "Required ≥ 8.0"
+msgstr "Erforderlich ≥ 8.0"
+
+#: admin/views/system.php:54
+msgid "— (not detected)"
+msgstr "— (nicht erkannt)"
+
+#: admin/views/system.php:57
+msgid "Plugin"
+msgstr "Plugin"
+
+#: admin/views/system.php:61
+msgid "Memory limit"
+msgstr "Speicherlimit"
+
+#: admin/views/system.php:65
+msgid "Max. execution time"
+msgstr "Max. Ausführungszeit"
+
+#: admin/views/system.php:69
+msgid "Max. upload"
+msgstr "Max. Upload"
+
+#: admin/views/system.php:76
+msgid "Plugin status"
+msgstr "Plugin-Status"
+
+#: admin/views/system.php:79
+msgid "OpenAI API key"
+msgstr "OpenAI-API-Schlüssel"
+
+#: admin/views/system.php:80
+msgid "Configured"
+msgstr "Konfiguriert"
+
+#: admin/views/system.php:80
+msgid "Missing"
+msgstr "Fehlend"
+
+#: admin/views/system.php:83
+msgid "Connection test"
+msgstr "Verbindungstest"
+
+#: admin/views/system.php:92
+msgid "Enabled"
+msgstr "Aktiviert"
+
+#: admin/views/system.php:92
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+#: admin/views/system.php:95
+msgid "AI model"
+msgstr "KI-Modell"
+
+#: admin/views/system.php:99
+msgid "Cron: logs"
+msgstr "Cron: Protokolle"
+
+#: admin/views/system.php:102
+msgid "Scheduled"
+msgstr "Geplant"
+
+#: admin/views/system.php:105
+msgid "Not scheduled"
+msgstr "Nicht geplant"
+
+#: admin/views/system.php:114
+msgid "Database tables"
+msgstr "Datenbanktabellen"
+
+#: admin/views/system.php:118
+msgid "Table"
+msgstr "Tabelle"
+
+#: admin/views/system.php:119
+msgid "Rows"
+msgstr "Zeilen"
+
+#: admin/views/system.php:120
+msgid "Size"
+msgstr "Größe"
+
+#: admin/views/system.php:127
+msgid "Chat logs"
+msgstr "Chat-Protokolle"
+
+#: admin/views/system.php:128
+msgid "Conversions"
+msgstr "Konversionen"
+
+#: admin/views/system.php:131
+msgid "Knowledge base"
+msgstr "Wissensdatenbank"
+
+#: admin/views/system.php:153
+msgid "Table missing"
+msgstr "Tabelle fehlt"
+
+#: admin/views/system.php:164
+msgid "Search debug reports"
+msgstr "Such-Debug-Berichte"
+
+#. translators: %s: URL to settings page
+#: admin/views/system.php:167
+#, php-format
+msgid "Enable it in <a href=\"%s\">Settings → Advanced</a> to record search reports."
+msgstr "Aktivieren Sie ihn unter <a href=\"%s\">Einstellungen → Erweitert</a>, um Suchberichte aufzuzeichnen."
+
+#: admin/views/system.php:171
+msgid "Debug mode"
+msgstr "Debug-Modus"
+
+#: admin/views/system.php:171
+msgid "active"
+msgstr "aktiv"
+
+#: admin/views/system.php:171
+msgid "each search saves a full report."
+msgstr "Jede Suche speichert einen vollständigen Bericht."
+
+#: admin/views/system.php:173
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+#: admin/views/system.php:176
+msgid "Click \"Refresh\" to load recent reports."
+msgstr "Klicken Sie auf \"Aktualisieren\", um aktuelle Berichte zu laden."
+
+#. translators: %s: product rating e.g. "4.5"
+#: includes/class-sellai-ajax.php:1639
+#, php-format
+msgid "Customers rate this product %s/5."
+msgstr "Kunden bewerten dieses Produkt mit %s/5."
+
+#: includes/class-sellai-i18n.php:4428
+msgid "WordPress default"
+msgstr "WordPress-Standard"
+
+#: includes/class-sellai-leads.php:71
+msgid "Lead capture is disabled."
+msgstr "Die Lead-Erfassung ist deaktiviert."
+
+#: includes/class-sellai-privacy.php:53 includes/class-sellai-privacy.php:110
+msgid "Sell.AI chatbot leads"
+msgstr "Sell.AI-Chatbot-Leads"
+
+#: includes/class-sellai-privacy.php:57 includes/class-sellai-privacy.php:90
+msgid "Sell.AI chat messages"
+msgstr "Sell.AI-Chatnachrichten"
+
+#: includes/class-sellai-privacy.php:61 includes/class-sellai-privacy.php:106
+msgid "Sell.AI conversation summaries"
+msgstr "Sell.AI-Gesprächszusammenfassungen"
+
+#: includes/class-sellai-privacy.php:65 includes/class-sellai-privacy.php:94
+msgid "Sell.AI viewed products"
+msgstr "Sell.AI: angesehene Produkte"
+
+#: includes/class-sellai-privacy.php:69 includes/class-sellai-privacy.php:98
+msgid "Sell.AI chatbot searches"
+msgstr "Sell.AI-Chatbot-Suchanfragen"
+
+#: includes/class-sellai-privacy.php:73 includes/class-sellai-privacy.php:102
+msgid "Sell.AI chatbot product clicks and orders"
+msgstr "Sell.AI-Chatbot: Produktklicks und Bestellungen"
+
+#: includes/class-sellai-privacy.php:131
+msgid "Chatbot leads"
+msgstr "Chatbot-Leads"
+
+#: includes/class-sellai-privacy.php:136
+msgid "Consent"
+msgstr "Einwilligung"
+
+#: includes/class-sellai-privacy.php:155
+msgid "Chatbot messages"
+msgstr "Chatbot-Nachrichten"
+
+#: includes/class-sellai-privacy.php:156 includes/class-sellai-privacy.php:178 includes/class-sellai-privacy.php:202 includes/class-sellai-privacy.php:224 includes/class-sellai-privacy.php:247 includes/class-sellai-privacy.php:267
+msgid "Session"
+msgstr "Sitzung"
+
+#: includes/class-sellai-privacy.php:158
+msgid "Message"
+msgstr "Nachricht"
+
+#: includes/class-sellai-privacy.php:177
+msgid "Chatbot conversation summaries"
+msgstr "Chatbot-Gesprächszusammenfassungen"
+
+#: includes/class-sellai-privacy.php:179
+msgid "Summary"
+msgstr "Zusammenfassung"
+
+#: includes/class-sellai-privacy.php:180
+msgid "Intent"
+msgstr "Absicht"
+
+#: includes/class-sellai-privacy.php:181
+msgid "Products shown"
+msgstr "Angezeigte Produkte"
+
+#: includes/class-sellai-privacy.php:183
+msgid "Last message"
+msgstr "Letzte Nachricht"
+
+#: includes/class-sellai-privacy.php:201
+msgid "Chatbot viewed products"
+msgstr "Im Chatbot angesehene Produkte"
+
+#: includes/class-sellai-privacy.php:203 includes/class-sellai-privacy.php:226 includes/class-sellai-privacy.php:249
+msgid "Product ID"
+msgstr "Produkt-ID"
+
+#: includes/class-sellai-privacy.php:204
+msgid "Interaction"
+msgstr "Interaktion"
+
+#: includes/class-sellai-privacy.php:223
+msgid "Chatbot searches"
+msgstr "Chatbot-Suchanfragen"
+
+#: includes/class-sellai-privacy.php:227
+msgid "Action"
+msgstr "Aktion"
+
+#: includes/class-sellai-privacy.php:246
+msgid "Chatbot product clicks and orders"
+msgstr "Chatbot-Produktklicks und -Bestellungen"
+
+#: includes/class-sellai-privacy.php:248
+msgid "Event"
+msgstr "Ereignis"
+
+#: includes/class-sellai-privacy.php:250 includes/class-sellai-privacy.php:266
+msgid "Order ID"
+msgstr "Bestell-ID"
+
+#: includes/class-sellai-privacy.php:251
+msgid "Order value"
+msgstr "Bestellwert"
+
+#: includes/class-sellai-privacy.php:378
+msgid "Suggested text for stores that use the Sell.AI chatbot. Adjust it to your configuration (logging, lead capture, retention periods)."
+msgstr "Vorgeschlagener Text für Shops, die den Sell.AI-Chatbot verwenden. Passen Sie ihn an Ihre Konfiguration an (Protokollierung, Lead-Erfassung, Aufbewahrungsfristen)."
+
+#: includes/class-sellai-privacy.php:379
+msgid "Suggested text:"
+msgstr "Vorgeschlagener Text:"
+
+#: includes/class-sellai-privacy.php:380
+msgid "Our store uses an AI shopping assistant (chatbot). When you use it, the messages you type are processed to answer your questions and to recommend products."
+msgstr "Unser Shop verwendet einen KI-Einkaufsassistenten (Chatbot). Wenn Sie ihn nutzen, werden die von Ihnen eingegebenen Nachrichten verarbeitet, um Ihre Fragen zu beantworten und Ihnen Produkte zu empfehlen."
+
+#: includes/class-sellai-privacy.php:381
+msgid "To generate answers we send the following data to OpenAI (OpenAI, L.L.C., USA) acting as our processor: your chat messages, information about our products, the contents of your shopping cart and, if you are logged in, short summaries of your previous chat sessions. We do not send your name or email address to OpenAI."
+msgstr "Um Antworten zu generieren, übermitteln wir folgende Daten an OpenAI (OpenAI, L.L.C., USA), das als unser Auftragsverarbeiter tätig ist: Ihre Chatnachrichten, Informationen über unsere Produkte, den Inhalt Ihres Warenkorbs und, wenn Sie angemeldet sind, kurze Zusammenfassungen Ihrer früheren Chat-Sitzungen. Ihren Namen und Ihre E-Mail-Adresse übermitteln wir nicht an OpenAI."
+
+#. translators: %d: cookie lifetime in days
+#: includes/class-sellai-privacy.php:384
+#, php-format
+msgid "We store on our server: a random chat session identifier in a cookie (sellai_session, %d days), chat messages (if conversation logging is enabled), the products shown to you, and — for logged-in customers — conversation summaries linked to your account. If you leave your email address in the chat form (with your consent), we store it together with your name, the product context and the time of consent to contact you about your request."
+msgstr "Auf unserem Server speichern wir: eine zufällige Chat-Sitzungskennung in einem Cookie (sellai_session, %d Tage), Chatnachrichten (sofern die Gesprächsprotokollierung aktiviert ist), die Ihnen angezeigten Produkte sowie — bei angemeldeten Kunden — mit Ihrem Konto verknüpfte Gesprächszusammenfassungen. Wenn Sie Ihre E-Mail-Adresse (mit Ihrer Einwilligung) im Chatformular hinterlassen, speichern wir sie zusammen mit Ihrem Namen, dem Produktkontext und dem Zeitpunkt der Einwilligung, um Sie zu Ihrer Anfrage zu kontaktieren."
+
+#. translators: %d: number of days
+#: includes/class-sellai-privacy.php:394
+#, php-format
+msgid "If you place an order within %d days after chatting, the chat session identifier is saved with your order (order attribution). It is a random identifier: no name, email address or message text is added to the order."
+msgstr "Wenn Sie innerhalb von %d Tagen nach dem Chat eine Bestellung aufgeben, wird die Chat-Sitzungskennung mit Ihrer Bestellung gespeichert (Bestellzuordnung). Es handelt sich um eine zufällige Kennung: Weder Name noch E-Mail-Adresse noch Nachrichtentext werden der Bestellung hinzugefügt."
+
+#. translators: %d: cookie lifetime in days
+#: includes/class-sellai-privacy.php:408
+#, php-format
+msgid "When we test two or three versions of the assistant (A/B test), a cookie (sellai_ab, at most %d days, until the test ends) remembers which version your browser was shown. It holds only the test number and a letter (for example \"3:B\") and no personal data. Chats, add-to-cart clicks, leads and chat-assisted orders are counted per version through the chat session identifier, and how often each version was shown is counted per day without any identifier."
+msgstr "Wenn wir zwei oder drei Versionen des Assistenten testen (A/B-Test), speichert ein Cookie (sellai_ab, höchstens %d Tage, bis zum Ende des Tests), welche Version Ihrem Browser angezeigt wurde. Es enthält nur die Testnummer und einen Buchstaben (zum Beispiel \"3:B\") und keine personenbezogenen Daten. Chats, Klicks auf \"In den Warenkorb\", Leads und durch den Chat unterstützte Bestellungen werden über die Chat-Sitzungskennung pro Version gezählt; wie oft jede Version angezeigt wurde, wird pro Tag ohne jede Kennung gezählt."
+
+#: includes/class-sellai-prompt-presets.php:137
+msgid "Fashion"
+msgstr "Mode"
+
+#: includes/class-sellai-prompt-presets.php:138
+msgid "Electronics"
+msgstr "Elektronik"
+
+#: includes/class-sellai-prompt-presets.php:139
+msgid "Home & Garden"
+msgstr "Haus & Garten"
+
+#: includes/class-sellai-prompt-presets.php:140
+msgid "Sports"
+msgstr "Sport"
+
+#: includes/class-sellai-prompt-presets.php:141
+msgid "Pet shop"
+msgstr "Zoofachhandel"
+
+#: includes/class-sellai-prompt-presets.php:142
+msgid "Construction"
+msgstr "Bauwesen"
+
+#: includes/class-sellai-prompt-presets.php:143
+msgid "Cosmetics"
+msgstr "Kosmetik"
+
+#: includes/class-sellai-prompt-presets.php:144
+msgid "Food"
+msgstr "Lebensmittel"
+
+#: includes/class-sellai-prompt-presets.php:145
+msgid "Toys"
+msgstr "Spielzeug"
+
+#: includes/class-sellai-prompt-presets.php:146
+msgid "Automotive"
+msgstr "Kfz"
+
+#: includes/class-sellai-prompt-presets.php:147
+msgid "Electrical"
+msgstr "Elektro"
+
+#: includes/class-sellai-prompt-presets.php:148
+msgid "Medical"
+msgstr "Medizinisch"
+
+#: includes/class-sellai-prompt-presets.php:149
+msgid "Books & Media"
+msgstr "Bücher & Medien"
+
+#: includes/class-sellai-prompt-presets.php:150
+msgid "Jewelry & Accessories"
+msgstr "Schmuck & Accessoires"
+
+#: public/views/chatbot-widget.php:77
+msgid "Products"
+msgstr "Produkte"
+
+#: sell-ai.php:159
+msgid "requires WooCommerce to be active."
+msgstr "erfordert, dass WooCommerce aktiv ist."
+
+#: sell-ai.php:338
+msgid "Sell.AI requires PHP 8.0 or higher. Your server is running PHP "
+msgstr "Sell.AI erfordert PHP 8.0 oder höher. Ihr Server verwendet PHP "
+
+#: includes/class-sellai-privacy.php:77 includes/class-sellai-privacy.php:114
+msgid "Sell.AI chat sessions of orders"
+msgstr "Sell.AI-Chatbot: Chat-Sitzungen von Bestellungen"
+
+#: includes/class-sellai-privacy.php:265
+msgid "Chatbot sessions of orders"
+msgstr "Chat-Sitzungen von Bestellungen"
+
+#. translators: %d: number of days
+#: includes/class-sellai-privacy.php:389
+#, php-format
+msgid "To measure how the assistant helps, we record, together with the chat session identifier, the search terms you type in the chat (as normalised text) and which products you view, click or add to your cart. These records are kept for %d days for statistics, also when conversation logging is turned off."
+msgstr "Um zu messen, wie der Assistent hilft, erfassen wir zusammen mit der Chat-Sitzungskennung die Suchbegriffe, die Sie im Chat eingeben (als normalisierten Text), und welche Produkte Sie ansehen, anklicken oder in den Warenkorb legen. Diese Daten werden %d Tage lang für Statistiken aufbewahrt, auch wenn die Gesprächsprotokollierung ausgeschaltet ist."
+
+#: includes/class-sellai-privacy.php:413
+msgid "You can request an export or erasure of this data using the contact details in this policy."
+msgstr "Sie können über die in dieser Datenschutzerklärung angegebenen Kontaktdaten einen Export oder die Löschung dieser Daten anfordern."
+
+#. translators: %d: number of days
+#: includes/class-sellai-privacy.php:428
+#, php-format
+msgid "Chat messages are deleted automatically after %d days."
+msgstr "Chatnachrichten werden nach %d Tagen automatisch gelöscht."
+
+#. translators: %d: number of days
+#: includes/class-sellai-privacy.php:435
+#, php-format
+msgid "Email addresses left in the chat form are deleted automatically after %d days."
+msgstr "Im Chatformular hinterlassene E-Mail-Adressen werden nach %d Tagen automatisch gelöscht."
+
+#: includes/class-sellai-privacy.php:437
+msgid "Email addresses left in the chat form are kept until they are deleted."
+msgstr "Im Chatformular hinterlassene E-Mail-Adressen werden aufbewahrt, bis sie gelöscht werden."
+
+#. translators: %d: number of days
+#: includes/class-sellai-privacy.php:442
+#, php-format
+msgid "Conversation summaries and the products shown to you are deleted automatically after %d days."
+msgstr "Gesprächszusammenfassungen und die Ihnen angezeigten Produkte werden nach %d Tagen automatisch gelöscht."
+
+#: includes/class-sellai-privacy.php:444
+msgid "Conversation summaries and the products shown to you are kept until they are deleted."
+msgstr "Gesprächszusammenfassungen und die Ihnen angezeigten Produkte werden aufbewahrt, bis sie gelöscht werden."

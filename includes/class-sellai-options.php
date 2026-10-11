@@ -1,6 +1,9 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+// Persona / industry prompt texts (legacy values, see legacy_prompt_value()).
+require_once __DIR__ . '/class-sellai-prompt-presets.php';
+
 class SellAI_Options {
 
     const OPTION_KEY = 'sellai_settings';
@@ -11,6 +14,16 @@ class SellAI_Options {
 
     /** Pending "new settings in 1.4.6" admin notice (existing installs only). */
     const UPGRADE_146_NOTICE_OPTION = 'sellai_146_notice';
+
+    /** Set once the 1.5.0 settings upgrade ran: 'fresh' (new install) or 'existing'. */
+    const UPGRADE_150_OPTION = 'sellai_150_settings';
+
+    /**
+     * Persona / industry template values saved before 1.5.0 that the free
+     * plugin keeps applying (see legacy_prompt_value()). Array with the keys
+     * 'ai_persona' and/or 'industry_template'; empty for new installs.
+     */
+    const LEGACY_PROMPT_OPTION = 'sellai_legacy_prompt';
 
     /** Industry keys saved by the 1.4.5 setup wizard => current template keys. */
     const LEGACY_INDUSTRY_KEYS = [
@@ -24,6 +37,7 @@ class SellAI_Options {
         // No register_setting needed — we use direct update_option via AJAX per tab.
         // This avoids the "missing checkbox = 0" bug when saving a single tab.
         self::maybe_upgrade_146();
+        self::maybe_upgrade_150();
     }
 
     /**
@@ -53,6 +67,8 @@ class SellAI_Options {
      */
     public static function mark_fresh_install(): void {
         update_option( self::UPGRADE_146_OPTION, 'fresh' );
+        update_option( self::UPGRADE_150_OPTION, 'fresh' );
+        update_option( self::LEGACY_PROMPT_OPTION, [], false );
     }
 
     /**
@@ -113,35 +129,177 @@ class SellAI_Options {
     }
 
     /**
+     * One-time 1.5.0 upgrade. The AI persona and the industry templates became
+     * Sell.AI Pro features in 1.5.0, but nothing an existing site already had
+     * may change by itself: a persona or industry template saved before 1.5.0
+     * (the 1.4.x setup wizard saved an industry template) is recorded here and
+     * keeps being applied by the free plugin. New installs record nothing.
+     */
+    private static function maybe_upgrade_150(): void {
+        if ( get_option( self::UPGRADE_150_OPTION ) ) return;
+
+        if ( self::is_fresh_install() ) {
+            self::mark_fresh_install();
+            return;
+        }
+
+        $stored = get_option( self::OPTION_KEY, [] );
+        $stored = is_array( $stored ) ? $stored : [];
+        $legacy = [];
+
+        $industry = (string) ( $stored['industry_template'] ?? '' );
+        if ( SellAI_Prompt_Presets::is_industry( $industry ) ) {
+            $legacy['industry_template'] = $industry;
+        }
+        $persona = (string) ( $stored['ai_persona'] ?? '' );
+        if ( $persona !== SellAI_Prompt_Presets::DEFAULT_PERSONA && SellAI_Prompt_Presets::is_persona( $persona ) ) {
+            $legacy['ai_persona'] = $persona;
+        }
+
+        update_option( self::LEGACY_PROMPT_OPTION, $legacy, false );
+        update_option( self::UPGRADE_150_OPTION, 'existing' );
+    }
+
+    /**
+     * Persona or industry template the free plugin applies on its own:
+     * the value saved before 1.5.0, as long as it is still the saved value.
+     * Anything else (new installs, or a value later chosen in Sell.AI Pro)
+     * returns the neutral default, so it only applies through Pro.
+     *
+     * @param string $key 'ai_persona' or 'industry_template'.
+     */
+    public static function legacy_prompt_value( string $key ): string {
+        $default = $key === 'ai_persona' ? SellAI_Prompt_Presets::DEFAULT_PERSONA : '';
+        $legacy  = get_option( self::LEGACY_PROMPT_OPTION, [] );
+        if ( ! is_array( $legacy ) || ! isset( $legacy[ $key ] ) ) {
+            return $default;
+        }
+        $saved = (string) self::get( $key, $default );
+        return $saved === (string) $legacy[ $key ] ? $saved : $default;
+    }
+
+    /**
+     * Legacy persona / industry template values the free plugin currently
+     * applies (see legacy_prompt_value()); empty when it uses the neutral prompt.
+     *
+     * @return array<string, string> Subset of 'persona' / 'industry' => saved value.
+     */
+    public static function applied_legacy_prompt(): array {
+        $applied = [];
+        $persona = self::legacy_prompt_value( 'ai_persona' );
+        if ( $persona !== SellAI_Prompt_Presets::DEFAULT_PERSONA ) {
+            $applied['persona'] = $persona;
+        }
+        $industry = self::legacy_prompt_value( 'industry_template' );
+        if ( $industry !== '' ) {
+            $applied['industry'] = $industry;
+        }
+        return $applied;
+    }
+
+    /**
+     * Stop applying the persona / industry template saved before 1.5.0: the
+     * free plugin uses the neutral prompt from now on. The values stay in the
+     * settings (Sell.AI Pro shows them as its current choice).
+     */
+    public static function clear_legacy_prompt(): void {
+        update_option( self::LEGACY_PROMPT_OPTION, [], false );
+    }
+
+    /**
      * Industry prompt templates: key => label.
-     * Single source of truth for the settings screen, the setup wizard and
-     * SellAI_Product_Context::get_industry_template().
+     *
+     * @deprecated 1.5.0 Use SellAI_Prompt_Presets::industry_templates().
      */
     public static function industry_templates(): array {
-        return [
-            'fashion'      => __( 'Fashion', 'sell-ai-chatbot-for-woocommerce' ),
-            'electronics'  => __( 'Electronics', 'sell-ai-chatbot-for-woocommerce' ),
-            'home_garden'  => __( 'Home & Garden', 'sell-ai-chatbot-for-woocommerce' ),
-            'sports'       => __( 'Sports', 'sell-ai-chatbot-for-woocommerce' ),
-            'petshop'      => __( 'Pet shop', 'sell-ai-chatbot-for-woocommerce' ),
-            'construction' => __( 'Construction', 'sell-ai-chatbot-for-woocommerce' ),
-            'cosmetics'    => __( 'Cosmetics', 'sell-ai-chatbot-for-woocommerce' ),
-            'food'         => __( 'Food', 'sell-ai-chatbot-for-woocommerce' ),
-            'toys'         => __( 'Toys', 'sell-ai-chatbot-for-woocommerce' ),
-            'automotive'   => __( 'Automotive', 'sell-ai-chatbot-for-woocommerce' ),
-            'electrical'   => __( 'Electrical', 'sell-ai-chatbot-for-woocommerce' ),
-            'medical'      => __( 'Medical', 'sell-ai-chatbot-for-woocommerce' ),
-            'books'        => __( 'Books & Media', 'sell-ai-chatbot-for-woocommerce' ),
-            'jewelry'      => __( 'Jewelry & Accessories', 'sell-ai-chatbot-for-woocommerce' ),
-        ];
+        return SellAI_Prompt_Presets::industry_templates();
+    }
+
+    /**
+     * Checkbox settings (every tab). An unchecked box is not submitted, so a
+     * missing checkbox means 0 — but only on a tab that renders it (see
+     * TAB_CHECKBOXES). Every other setting missing from a submitted tab keeps
+     * its stored value (see sanitize_tab()).
+     */
+    const CHECKBOX_KEYS = [
+        'quick_actions_enabled', 'global_enabled', 'show_on_mobile', 'auto_open', 'show_product_cards',
+        'enable_cart_add', 'enable_wishlist', 'enable_upsell', 'enable_crosssell', 'use_emoji',
+        'enable_logging', 'search_debug', 'delete_data_on_uninstall', 'lead_capture_enabled', 'lead_notify_admin',
+    ];
+
+    /**
+     * Checkboxes each Settings tab renders (admin/views/settings.php; the
+     * Advanced tab is saved as 'advanced_all'). Only these are reset to 0 when
+     * missing from a save of that tab; a checkbox sanitized by a tab that does
+     * not render it changes only when it is submitted (e.g. settings import).
+     * The pre-1.5 tabs (general, appearance, behaviour, prompt, advanced) are
+     * no longer rendered, so they reset nothing.
+     */
+    const TAB_CHECKBOXES = [
+        'api'          => [],
+        'design'       => [ 'show_on_mobile', 'auto_open', 'show_product_cards', 'enable_cart_add', 'enable_wishlist', 'quick_actions_enabled' ],
+        'advanced_all' => [ 'use_emoji', 'enable_logging', 'lead_capture_enabled', 'lead_notify_admin', 'delete_data_on_uninstall' ],
+    ];
+
+    /**
+     * A submitted select value if it is one of $allowed, else $default
+     * (also when the field was not submitted at all).
+     */
+    private static function choice( array $in, string $key, array $allowed, string $default ): string {
+        $value = $in[ $key ] ?? null;
+        return in_array( $value, $allowed, true ) ? (string) $value : $default;
+    }
+
+    /** Tab names handled by sanitize_tab() itself; add-on tabs cannot reuse them. */
+    const CORE_SETTINGS_TABS = [ 'general', 'appearance', 'behaviour', 'prompt', 'advanced', 'advanced_all', 'api', 'design' ];
+
+    /**
+     * Extra tabs of the Settings page registered by add-ons: slug => label.
+     */
+    public static function extra_settings_tabs(): array {
+        /**
+         * Filters the extra tabs of the Settings page.
+         *
+         * A tab is rendered by the sellai_settings_render_tab action inside the
+         * settings form (nonce, Save button and AJAX save are provided). On save,
+         * the submitted sellai_settings[...] fields reach the sellai_sanitize_settings
+         * filter with $tab = the tab slug; only keys returned there are stored.
+         *
+         * @since 1.5.0
+         *
+         * @param array<string,string> $tabs Tab slug => label. Empty by default.
+         */
+        $tabs = apply_filters( 'sellai_settings_tabs', [] );
+        $out  = [];
+        foreach ( is_array( $tabs ) ? $tabs : [] as $slug => $label ) {
+            $slug = sanitize_key( (string) $slug );
+            if ( $slug !== '' && ! in_array( $slug, self::CORE_SETTINGS_TABS, true ) ) {
+                $out[ $slug ] = (string) $label;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Whether the current user may set, replace or remove the OpenAI API key:
+     * administrators only (manage_options). Shop Managers can use the rest of
+     * the settings; their key changes are ignored.
+     */
+    public static function can_change_api_key(): bool {
+        return current_user_can( 'manage_options' );
     }
 
     /**
      * Resolve the API key submitted from an admin form.
      * A newly typed key always wins; otherwise the "remove" checkbox clears the
-     * stored key, and an empty field keeps it.
+     * stored key, and an empty field keeps it. Without manage_options the
+     * stored key is kept whatever was submitted.
      */
     private static function sanitize_api_key( array $in ): string {
+        if ( ! self::can_change_api_key() ) {
+            $stored = (array) get_option( self::OPTION_KEY, [] );
+            return (string) ( $stored['openai_api_key'] ?? '' );
+        }
         $submitted = is_string( $in['openai_api_key'] ?? null ) ? trim( sanitize_text_field( $in['openai_api_key'] ) ) : '';
         if ( $submitted !== '' ) {
             return $submitted;
@@ -153,16 +311,25 @@ class SellAI_Options {
         return (string) ( $stored['openai_api_key'] ?? '' );
     }
 
+    /**
+     * Saved settings without null values. Up to 1.4.6 saving the Advanced tab
+     * could store null for fields the form did not submit (e.g. 'sales_mode',
+     * 'ai_persona'); such keys fall back to their default.
+     */
+    private static function stored(): array {
+        return array_filter( (array) get_option( self::OPTION_KEY, [] ), static fn( $v ) => $v !== null );
+    }
+
     public static function get( $key = null, $default = '' ) {
         if ( self::$cache === null ) {
-            self::$cache = array_merge( self::defaults(), (array) get_option( self::OPTION_KEY, [] ) );
+            self::$cache = array_merge( self::defaults(), self::stored() );
         }
         if ( $key === null ) return self::$cache;
         return isset( self::$cache[ $key ] ) ? self::$cache[ $key ] : $default;
     }
 
     public static function save_tab( string $tab, array $in ): bool {
-        $current = array_merge( self::defaults(), (array) get_option( self::OPTION_KEY, [] ) );
+        $current = array_merge( self::defaults(), self::stored() );
         $updates = self::sanitize_tab( $tab, $in );
         $merged  = array_merge( $current, $updates );
         $result  = update_option( self::OPTION_KEY, $merged );
@@ -284,22 +451,19 @@ class SellAI_Options {
 
             case 'general':
                 $out['openai_api_key']  = self::sanitize_api_key( $in );
-                $out['openai_model']    = in_array( $in['openai_model'] ?? '', [ 'gpt-5', 'gpt-5-mini', 'gpt-4o', 'gpt-4o-mini' ], true )
-                                          ? $in['openai_model'] : 'gpt-5';
+                $out['openai_model']    = self::choice( $in, 'openai_model', [ 'gpt-5', 'gpt-5-mini', 'gpt-4o', 'gpt-4o-mini' ], 'gpt-5' );
                 $out['max_tokens']      = (int) max( 100, min( 4000, $in['max_tokens']   ?? 600 ) );
                 $out['temperature']     = (float) max( 0,  min( 1,   $in['temperature']  ?? 0.7 ) );
                 break;
 
             case 'appearance':
                 $out['chat_title']       = sanitize_text_field( $in['chat_title']     ?? $d['chat_title'] );
-                $out['chat_icon']        = in_array( $in['chat_icon'] ?? 'chat', [ 'chat', 'robot', 'star', 'lightning', 'heart', 'sparkles', 'custom' ], true )
-                                           ? $in['chat_icon'] : 'chat';
+                $out['chat_icon']        = self::choice( $in, 'chat_icon', [ 'chat', 'robot', 'star', 'lightning', 'heart', 'sparkles', 'custom' ], 'chat' );
                 $out['chat_icon_url']    = esc_url_raw( $in['chat_icon_url'] ?? '' );
                 $out['welcome_message']  = self::encode_emoji( wp_kses( $in['welcome_message'] ?? $d['welcome_message'], [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] ) );
                 $out['placeholder_text'] = sanitize_text_field( $in['placeholder_text']     ?? $d['placeholder_text'] );
                 $out['primary_color']    = sanitize_hex_color( $in['primary_color'] ?? '#7c3aed' ) ?: '#7c3aed';
-                $out['position']         = in_array( $in['position'] ?? 'bottom-right', [ 'bottom-right', 'bottom-left' ], true )
-                                           ? $in['position'] : 'bottom-right';
+                $out['position']         = self::choice( $in, 'position', [ 'bottom-right', 'bottom-left' ], 'bottom-right' );
                 $out['offset_x']         = max( 0, min( 500, (int) ( $in['offset_x'] ?? 24 ) ) );
                 $out['offset_y']         = max( 0, min( 500, (int) ( $in['offset_y'] ?? 24 ) ) );
                 $out['chat_width']       = (string) max( 280, min( 900, (int) ( $in['chat_width']  ?? 380 ) ) );
@@ -328,22 +492,18 @@ class SellAI_Options {
                 break;
 
             case 'prompt':
-                $valid_templates = array_keys( self::industry_templates() );
-                $out['industry_template'] = in_array( $in['industry_template'] ?? '', $valid_templates, true )
-                                            ? $in['industry_template'] : '';
+                // ai_persona / industry_template are not saved by the free plugin
+                // since 1.5.0 (Sell.AI Pro feature, see SellAI_Prompt_Presets).
                 $out['store_language']    = sanitize_text_field( $in['store_language'] ?? 'auto' );
                 $out['promotions']        = sanitize_textarea_field( $in['promotions'] ?? '' );
                 $out['msg_limit_session'] = max( 0, (int) ( $in['msg_limit_session'] ?? 0 ) );
                 $out['msg_limit_hour']    = max( 0, (int) ( $in['msg_limit_hour']    ?? 0 ) );
                 $out['msg_limit_day']     = max( 0, (int) ( $in['msg_limit_day']     ?? 0 ) );
                 $valid_modes = [ 'passive', 'active', 'aggressive' ];
-                $out['sales_mode'] = in_array( $in['sales_mode'] ?? 'active', $valid_modes, true ) ? $in['sales_mode'] : 'active';
-                $out['ai_persona'] = in_array( $in['ai_persona'] ?? 'helpful', [ 'expert', 'stylist', 'sales', 'helpful' ], true ) ? $in['ai_persona'] : 'helpful';
+                $out['sales_mode'] = self::choice( $in, 'sales_mode', $valid_modes, 'active' );
                 $out['store_faq']         = sanitize_textarea_field( $in['store_faq']        ?? '' );
-                $out['response_tone']     = in_array( $in['response_tone'] ?? '', [ 'formal', 'friendly', 'casual' ], true )
-                                            ? $in['response_tone'] : 'friendly';
-                $out['response_length']   = in_array( $in['response_length'] ?? '', [ 'concise', 'balanced', 'detailed' ], true )
-                                            ? $in['response_length'] : 'balanced';
+                $out['response_tone']     = self::choice( $in, 'response_tone', [ 'formal', 'friendly', 'casual' ], 'friendly' );
+                $out['response_length']   = self::choice( $in, 'response_length', [ 'concise', 'balanced', 'detailed' ], 'balanced' );
                 $out['use_emoji']         = ! empty( $in['use_emoji']   ) ? 1 : 0;
                 $out['forbidden_topics']  = sanitize_textarea_field( $in['forbidden_topics'] ?? '' );
                 $out['system_prompt']     = sanitize_textarea_field( $in['system_prompt']    ?? '' );
@@ -365,23 +525,25 @@ class SellAI_Options {
             /* ── New consolidated tabs ── */
             case 'api':
                 $out['openai_api_key'] = self::sanitize_api_key( $in );
-                $out['openai_model']   = in_array( $in['openai_model'] ?? '', [ 'gpt-5', 'gpt-5-mini', 'gpt-4o', 'gpt-4o-mini' ], true )
-                                         ? $in['openai_model'] : 'gpt-5';
+                $out['openai_model']   = self::choice( $in, 'openai_model', [ 'gpt-5', 'gpt-5-mini', 'gpt-4o', 'gpt-4o-mini' ], 'gpt-5' );
                 $out['max_tokens']     = (int) max( 100, min( 4000, $in['max_tokens']  ?? 600 ) );
                 $out['temperature']    = (float) max( 0,  min( 1,   $in['temperature'] ?? 0.7 ) );
-                $out['global_enabled'] = ! empty( $in['global_enabled'] ) ? 1 : 0;
+                // The API tab has no on/off field (the status card uses its own
+                // toggle link): only an explicitly submitted value (settings
+                // import) changes it, so saving the tab never switches the chat off.
+                if ( array_key_exists( 'global_enabled', $in ) ) {
+                    $out['global_enabled'] = ! empty( $in['global_enabled'] ) ? 1 : 0;
+                }
                 break;
 
             case 'design':
                 $out['chat_title']       = sanitize_text_field( $in['chat_title']     ?? $d['chat_title'] );
-                $out['chat_icon']        = in_array( $in['chat_icon'] ?? 'chat', [ 'chat', 'robot', 'star', 'lightning', 'heart', 'sparkles', 'custom' ], true )
-                                           ? $in['chat_icon'] : 'chat';
+                $out['chat_icon']        = self::choice( $in, 'chat_icon', [ 'chat', 'robot', 'star', 'lightning', 'heart', 'sparkles', 'custom' ], 'chat' );
                 $out['chat_icon_url']    = esc_url_raw( $in['chat_icon_url'] ?? '' );
                 $out['welcome_message']  = self::encode_emoji( wp_kses( $in['welcome_message'] ?? $d['welcome_message'], [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] ) );
                 $out['placeholder_text'] = sanitize_text_field( $in['placeholder_text']     ?? $d['placeholder_text'] );
                 $out['primary_color']    = sanitize_hex_color( $in['primary_color'] ?? '#7c3aed' ) ?: '#7c3aed';
-                $out['position']         = in_array( $in['position'] ?? 'bottom-right', [ 'bottom-right', 'bottom-left' ], true )
-                                           ? $in['position'] : 'bottom-right';
+                $out['position']         = self::choice( $in, 'position', [ 'bottom-right', 'bottom-left' ], 'bottom-right' );
                 $out['offset_x']         = max( 0, min( 500, (int) ( $in['offset_x'] ?? 24 ) ) );
                 $out['offset_y']         = max( 0, min( 500, (int) ( $in['offset_y'] ?? 24 ) ) );
                 $out['chat_width']       = (string) max( 280, min( 900, (int) ( $in['chat_width']  ?? 380 ) ) );
@@ -403,24 +565,23 @@ class SellAI_Options {
                 break;
 
             case 'advanced_all':
-                // Everything not in api/design: prompt + behaviour extras + logging + embeddings + export
-                $valid_templates = array_keys( self::industry_templates() );
-                $out['industry_template'] = in_array( $in['industry_template'] ?? '', $valid_templates, true ) ? $in['industry_template'] : '';
+                // Everything not in api/design: prompt + behaviour extras + logging + embeddings + export.
+                // ai_persona / industry_template are left untouched (Sell.AI Pro feature since 1.5.0).
                 $out['store_language']    = sanitize_text_field( $in['store_language'] ?? 'auto' );
                 $out['system_prompt']     = sanitize_textarea_field( $in['system_prompt']    ?? '' );
                 $out['store_faq']         = sanitize_textarea_field( $in['store_faq']        ?? '' );
                 $out['promotions']        = sanitize_textarea_field( $in['promotions']       ?? '' );
                 $out['forbidden_topics']  = sanitize_textarea_field( $in['forbidden_topics'] ?? '' );
-                $out['response_tone']     = in_array( $in['response_tone'] ?? '', [ 'formal', 'friendly', 'casual' ], true ) ? $in['response_tone'] : 'friendly';
-                $out['response_length']   = in_array( $in['response_length'] ?? '', [ 'concise', 'balanced', 'detailed' ], true ) ? $in['response_length'] : 'balanced';
-                $out['sales_mode']        = in_array( $in['sales_mode'] ?? 'active', [ 'passive', 'active', 'aggressive' ], true ) ? $in['sales_mode'] : 'active';
-                $out['ai_persona']        = in_array( $in['ai_persona'] ?? 'helpful', [ 'expert', 'stylist', 'sales', 'helpful' ], true ) ? $in['ai_persona'] : 'helpful';
+                $out['response_tone']     = self::choice( $in, 'response_tone', [ 'formal', 'friendly', 'casual' ], 'friendly' );
+                $out['response_length']   = self::choice( $in, 'response_length', [ 'concise', 'balanced', 'detailed' ], 'balanced' );
+                $out['sales_mode']        = self::choice( $in, 'sales_mode', [ 'passive', 'active', 'aggressive' ], 'active' );
                 $out['use_emoji']         = ! empty( $in['use_emoji'] ) ? 1 : 0;
                 $out['history_turns']     = (int) max( 1, min( 30, $in['history_turns'] ?? 10 ) );
                 $out['msg_limit_session'] = max( 0, (int) ( $in['msg_limit_session'] ?? 0 ) );
                 $out['msg_limit_hour']    = max( 0, (int) ( $in['msg_limit_hour']    ?? 0 ) );
                 $out['msg_limit_day']     = max( 0, (int) ( $in['msg_limit_day']     ?? 0 ) );
                 $out['daily_request_limit'] = max( 0, min( 1000000, (int) ( $in['daily_request_limit'] ?? $d['daily_request_limit'] ) ) );
+                // Not rendered on the tab: changed only when submitted (settings import).
                 $out['enable_upsell']     = ! empty( $in['enable_upsell'] ) ? 1 : 0;
                 $out['enable_crosssell']  = ! empty( $in['enable_crosssell'] ) ? 1 : 0;
                 $out['hide_on_pages']     = sanitize_textarea_field( $in['hide_on_pages'] ?? '' );
@@ -432,8 +593,7 @@ class SellAI_Options {
                 $out['lead_retention_days']    = max( 0, min( 3650, (int) ( $in['lead_retention_days'] ?? $d['lead_retention_days'] ) ) );
                 $out['history_retention_days'] = max( 0, min( 3650, (int) ( $in['history_retention_days'] ?? $d['history_retention_days'] ) ) );
                 $valid_admin_locales = [ '', 'en', 'pl_PL', 'de_DE', 'fr_FR', 'es_ES', 'it_IT' ];
-                $out['admin_locale']       = in_array( $in['admin_locale'] ?? '', $valid_admin_locales, true )
-                    ? $in['admin_locale'] : '';
+                $out['admin_locale']       = self::choice( $in, 'admin_locale', $valid_admin_locales, '' );
                 $out['widget_locale']      = sanitize_text_field( $in['widget_locale'] ?? 'auto' );
                 $out['alert_email']        = sanitize_email( $in['alert_email'] ?? '' );
                 $out['product_blacklist']  = sanitize_textarea_field( $in['product_blacklist'] ?? '' );
@@ -442,17 +602,27 @@ class SellAI_Options {
                 $out['privacy_url']        = esc_url_raw( $in['privacy_url'] ?? '' );
                 $out['terms_url']          = esc_url_raw( $in['terms_url']   ?? '' );
                 $out['faq_url']            = esc_url_raw( $in['faq_url']     ?? '' );
+                // search_debug is switched on the System page; changed here only when submitted.
                 $out['search_debug']             = ! empty( $in['search_debug'] ) ? 1 : 0;
                 $out['delete_data_on_uninstall'] = ! empty( $in['delete_data_on_uninstall'] ) ? 1 : 0;
                 $out['lead_capture_enabled'] = ! empty( $in['lead_capture_enabled'] ) ? 1 : 0;
-                $out['lead_capture_trigger'] = in_array( $in['lead_capture_trigger'] ?? 'out_of_stock',
-                    [ 'out_of_stock', 'after_n_messages', 'proactive' ], true )
-                    ? $in['lead_capture_trigger'] : 'out_of_stock';
+                $out['lead_capture_trigger'] = self::choice( $in, 'lead_capture_trigger', [ 'out_of_stock', 'after_n_messages', 'proactive' ], 'out_of_stock' );
                 $out['lead_capture_delay']   = (int) max( 1, min( 20, $in['lead_capture_delay'] ?? 3 ) );
                 $out['lead_notify_admin']    = ! empty( $in['lead_notify_admin'] ) ? 1 : 0;
-                // Wishlist (also saved via design tab, kept here for advanced_all completeness)
+                // Wishlist is rendered on the Design tab; changed here only when submitted (settings import).
                 $out['enable_wishlist']        = ! empty( $in['enable_wishlist'] ) ? 1 : 0;
                 break;
+        }
+
+        // A field missing from the submitted form (not rendered, or disabled in
+        // the browser) keeps its stored value instead of being reset to a
+        // default. Checkboxes the tab renders are the exception: unchecked
+        // boxes are not submitted, so missing means 0.
+        $rendered = self::TAB_CHECKBOXES[ $tab ] ?? [];
+        foreach ( array_keys( $out ) as $key ) {
+            if ( ! array_key_exists( $key, $in ) && ! in_array( $key, $rendered, true ) ) {
+                unset( $out[ $key ] );
+            }
         }
 
         // Extension point (E2): Pro can whitelist/sanitize its own keys on the

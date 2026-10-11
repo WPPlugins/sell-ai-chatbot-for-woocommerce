@@ -368,18 +368,6 @@ details.sa-card > .sa-details-body > .form-table:first-child { margin-top: 0; }
 .sa-wiz-spinner { width: 14px; height: 14px; border: 2px solid var(--sa-border); border-top-color: var(--sa-accent); border-radius: 50%; animation: spin .6s linear infinite; display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ── Wizard: industry grid ───────────────────────────────────── */
-.sa-wiz-industry-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
-.sa-wiz-industry-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 12px; border: 1.5px solid var(--sa-border-soft); border-radius: var(--sa-r); cursor: pointer; text-align: center; transition: all .15s; background: var(--sa-surface); }
-.sa-wiz-industry-tile:hover { border-color: var(--sa-accent); background: var(--sa-accent-bg); }
-.sa-wiz-industry-tile.sel { border-color: var(--sa-accent); background: var(--sa-accent-bg); box-shadow: 0 0 0 3px rgba(212,133,94,.15); }
-.sa-wiz-industry-icon { font-size: 24px; line-height: 1; }
-.sa-wiz-industry-name { font-size: 11px; font-weight: 500; color: var(--sa-text-2); line-height: 1.3; }
-.sa-wiz-industry-tile.sel .sa-wiz-industry-name { color: var(--sa-accent); }
-.sa-wiz-industry-skip { text-align: center; margin-top: 4px; }
-.sa-wiz-industry-skip a { font-size: 12px; color: var(--sa-text-3); text-decoration: none; }
-.sa-wiz-industry-skip a:hover { color: var(--sa-text-2); }
-
 /* ── Wizard: API key steps guide ─────────────────────────────── */
 .sa-wiz-api-steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
 .sa-wiz-api-step { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--sa-text-2); }
@@ -392,7 +380,6 @@ details.sa-card > .sa-details-body > .form-table:first-child { margin-top: 0; }
     .sa-wiz-header, .sa-wiz-steps, .sa-wiz-footer { padding-left: 18px; padding-right: 18px; }
     .sa-wiz-step-name { display: none; }
     .sa-wiz-field-row { flex-direction: column; }
-    .sa-wiz-industry-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
 }
 
 /* ── Plan badge in topbar ── */
@@ -420,42 +407,6 @@ details.sa-card > .sa-details-body > .form-table:first-child { margin-top: 0; }
     margin-left: 8px;
 }
 .sa-upgrade-link:hover { color: #d97706; text-decoration: underline; }
-
-/* ── Locked feature overlay ── */
-.sa-feature-locked {
-    position: relative;
-}
-.sa-feature-locked .sa-locked-overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(255,255,255,.78);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    border-radius: 4px;
-    z-index: 2;
-    pointer-events: none;
-}
-.sa-locked-overlay .sa-lock-icon { font-size: 18px; }
-.sa-locked-overlay .sa-lock-msg {
-    font-size: 13px;
-    color: #555;
-    pointer-events: auto;
-}
-.sa-locked-overlay .sa-lock-msg a {
-    color: #f59e0b;
-    font-weight: 600;
-    text-decoration: none;
-}
-.sa-locked-overlay .sa-lock-msg a:hover { text-decoration: underline; }
-
-/* Dim underlying content when a row is locked */
-.sa-field-locked {
-    opacity: .4;
-    pointer-events: none;
-    user-select: none;
-}
 
 /* ── Dashicons in nav grid ── */
 .sa-nav-icon .dashicons {
@@ -657,16 +608,3 @@ details.sa-card > .sa-details-body > .form-table:first-child { margin-top: 0; }
 .sellai-maintenance .sellai-notice-success { background:#d1fae5; border-left:4px solid #10b981; padding:10px 14px; border-radius:6px; color:#065f46; font-size:13px; }
 .sellai-maintenance .sellai-notice-error   { background:#fee2e2; border-left:4px solid #ef4444; padding:10px 14px; border-radius:6px; color:#991b1b; font-size:13px; }
 
-/* ── Pro locked fields (Settings › Advanced) ────────────────────────── */
-/* Individual row lock */
-.sellai-pro-row { opacity: .4; pointer-events: none; user-select: none; }
-/* Pro badge inline next to label */
-.sellai-pro-badge { display: inline-flex; align-items: center; background: #7c3aed; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .05em; padding: 2px 6px; border-radius: 4px; vertical-align: middle; margin-left: 6px; text-transform: uppercase; line-height: 1.4; }
-/* Whole-card lock (Smart Triggers) */
-.sellai-pro-block { position: relative; }
-.sellai-pro-block-content { opacity: .3; pointer-events: none; user-select: none; }
-.sellai-pro-block-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5; }
-.sellai-pro-block-cta { background: #fff; border: 1px solid #ddd6fe; border-radius: 10px; padding: 14px 24px; text-align: center; font-size: 13px; line-height: 1.5; box-shadow: 0 4px 20px rgba(109,40,217,.15); }
-.sellai-pro-block-cta strong { display: block; margin-bottom: 4px; }
-.sellai-pro-block-cta a { color: #6d28d9; font-weight: 600; text-decoration: none; }
-.sellai-pro-block-cta a:hover { text-decoration: underline; }

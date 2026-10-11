@@ -13,10 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) exit; ?>
 
 <!-- Tab nav -->
 <div class="sa-tab-nav">
-    <?php foreach ( [
-        'logs'  => __( 'Conversations', 'sell-ai-chatbot-for-woocommerce' ),
-        'leads' => __( 'Leads', 'sell-ai-chatbot-for-woocommerce' ),
-    ] as $slug => $label ) : ?>
+    <?php foreach ( $tabs as $slug => $label ) : ?>
     <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-data&tab=' . $slug ) ); ?>"
        class="<?php echo esc_attr( $tab === $slug ? 'active' : '' ); ?>">
         <?php echo esc_html( $label ); ?>
@@ -203,6 +200,17 @@ foreach ( $sessions as $session_id => $rows ) :
 </div>
 <?php endif; ?>
 <?php endif; ?>
+
+<?php /* ═══════════ EXTRA TABS (e.g. Sell.AI Pro analytics) ═══════════ */ else : ?>
+
+<?php
+/**
+ * Render a tab registered through the 'sellai_data_tabs' filter.
+ *
+ * @param string $tab Active tab slug.
+ */
+do_action( 'sellai_data_render_tab', $tab );
+?>
 
 <?php endif; ?>
 

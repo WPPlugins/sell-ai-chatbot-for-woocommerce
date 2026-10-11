@@ -219,7 +219,7 @@ class SellAI_Ajax {
         if ( $system === '' ) {
             // Not a comparison, or fewer than two comparable (public) products.
             $compare_ids = [];
-            $system      = SellAI_Product_Context::build_system_prompt( $current_product_id, $rag_query, $shown_product_ids, $session_price, $session_sort, $has_image );
+            $system      = SellAI_Product_Context::build_system_prompt( $current_product_id, $rag_query, $shown_product_ids, $session_price, $session_sort, $has_image, $session_id );
         }
         // Inject cart context + history context
         $system = SellAI_Conversations::get_cart_context_text()
@@ -261,10 +261,14 @@ class SellAI_Ajax {
         $raw_reply = $result['content'];
         $tokens    = $result['tokens'];
 
+        // Purchase stage + quick replies (only while an add-on enables them)
+        $signals = self::reply_signals( $session_id, $raw_reply, ! empty( $compare_ids ) );
+
         // ── Enforcement layer: auto-append missing social proof / cart ref / CTA ──
+        // (not to a clarifying question — see is_clarifying_question())
         $enforce_catalog_ids  = SellAI_Product_Context::get_last_catalog_ids();
         $enforce_cart_nonempty = ( ! is_null( WC()->cart ) && ! WC()->cart->is_empty() );
-        $enforcement_text     = self::enforce_response_quality( $raw_reply, $enforce_catalog_ids, $enforce_cart_nonempty, $php_intent );
+        $enforcement_text     = self::is_clarifying_question( $signals ) ? '' : self::enforce_response_quality( $raw_reply, $enforce_catalog_ids, $enforce_cart_nonempty, $php_intent );
         if ( $enforcement_text ) {
             $raw_reply .= $enforcement_text;
         }
@@ -327,9 +331,10 @@ class SellAI_Ajax {
         // automatically generate cards from catalog products. This prevents "empty cards"
         // when GPT writes natural text instead of the required directive format.
         // SKIP fallback when: intent is faq, passive sales mode, or no catalog was loaded.
+        // Also skipped for a clarifying question with quick replies (guided selling).
         $is_faq_intent    = ( $intent_tag['found'] && $intent_tag['value'] === 'faq' );
         $is_passive_mode  = ( SellAI_Options::get( 'sales_mode', 'active' ) === 'passive' );
-        if ( empty( $recs ) && ! $is_faq_intent && ! $is_passive_mode ) {
+        if ( empty( $recs ) && ! $is_faq_intent && ! $is_passive_mode && empty( $signals['quick_replies'] ) ) {
             $catalog_ids = SellAI_Product_Context::get_last_catalog_ids();
             // Exclude previously shown products — only show new results
             $new_catalog_ids = array_values( array_diff( $catalog_ids, array_map( 'intval', $shown_product_ids ) ) );
@@ -374,16 +379,14 @@ class SellAI_Ajax {
                 $card = SellAI_Product_Context::get_product_card_data( $pid );
                 if ( $card ) { $card['reason'] = ''; $product_cards[] = $card; $all_shown_ids[] = $pid; }
             }
-            // Apply max_product_cards cap
-            $max_cards = (int) SellAI_Options::get( 'max_product_cards', 6 );
+            // Apply max_product_cards cap — lowered by a persona with a hard cap
+            // (e.g. 'sales' → 1 card), except for comparison requests.
+            $max_cards = empty( $compare_ids )
+                ? SellAI_Product_Context::product_card_limit( 'response', [ 'session_id' => $session_id, 'product_id' => $current_product_id ] )
+                : (int) SellAI_Options::get( 'max_product_cards', 6 );
             if ( $max_cards > 0 && count( $product_cards ) > $max_cards ) {
                 $product_cards = array_slice( $product_cards, 0, $max_cards );
                 $all_shown_ids = array_slice( $all_shown_ids, 0, $max_cards );
-            }
-            // Persona 'sales': hard-limit to 1 product card — skip for comparison requests
-            if ( empty( $compare_ids ) && SellAI_Options::get( 'ai_persona', 'helpful' ) === 'sales' && count( $product_cards ) > 1 ) {
-                $product_cards = array_slice( $product_cards, 0, 1 );
-                $all_shown_ids = array_slice( $all_shown_ids, 0, 1 );
             }
         }
 
@@ -399,6 +402,7 @@ class SellAI_Ajax {
             SellAI_Conversations::track_products( $session_id, [ $pid ], 'wishlist' );
         }
         SellAI_Conversations::upsert_conversation( $session_id, $all_shown_ids, 1 );
+        self::record_reply_signals( $session_id, $signals );
 
         $wants_lead_capture = self::wants_lead_capture( $raw_reply, $is_first_answer );
 
@@ -413,7 +417,7 @@ class SellAI_Ajax {
             }
         }
 
-        wp_send_json_success( [
+        $response = [
             'message'             => $clean_reply,
             'product_cards'       => $product_cards,
             'total_found'         => count( $recs ?? [] ),
@@ -423,7 +427,11 @@ class SellAI_Ajax {
             'tokens'              => $tokens,
             'lead_capture'        => $wants_lead_capture,
             'debug'               => $debug_report, // null for non-admins
-        ] );
+        ];
+        if ( $signals['quick_replies'] ) {
+            $response['quick_replies'] = $signals['quick_replies']; // plain text, validated
+        }
+        wp_send_json_success( $response );
     }
 
     /**
@@ -604,7 +612,7 @@ class SellAI_Ajax {
         if ( $system === '' ) {
             // Not a comparison, or fewer than two comparable (public) products.
             $compare_ids = [];
-            $system      = SellAI_Product_Context::build_system_prompt( $current_product_id, $rag_query, $shown_product_ids, $session_price, $session_sort, false );
+            $system      = SellAI_Product_Context::build_system_prompt( $current_product_id, $rag_query, $shown_product_ids, $session_price, $session_sort, false, $session_id );
         }
         $system = SellAI_Conversations::get_cart_context_text()
                 . SellAI_Conversations::get_history_context_text( get_current_user_id() )
@@ -652,10 +660,14 @@ class SellAI_Ajax {
             if ( ob_get_level() ) ob_flush(); flush();
         }
 
+        // Purchase stage + quick replies (only while an add-on enables them)
+        $signals = self::reply_signals( $session_id, $raw_reply, ! empty( $compare_ids ) );
+
         // ── Enforcement layer: auto-append missing social proof / cart ref / CTA ──
+        // (not to a clarifying question — see is_clarifying_question())
         $enforce_catalog_ids   = SellAI_Product_Context::get_last_catalog_ids();
         $enforce_cart_nonempty = ( ! is_null( WC()->cart ) && ! WC()->cart->is_empty() );
-        $enforcement_text      = self::enforce_response_quality( $raw_reply, $enforce_catalog_ids, $enforce_cart_nonempty, $php_intent );
+        $enforcement_text      = self::is_clarifying_question( $signals ) ? '' : self::enforce_response_quality( $raw_reply, $enforce_catalog_ids, $enforce_cart_nonempty, $php_intent );
         if ( $enforcement_text ) {
             $raw_reply   .= $enforcement_text;
             $clean_reply .= $enforcement_text;
@@ -700,9 +712,10 @@ class SellAI_Ajax {
         // ── FALLBACK: If GPT didn't output PRODUCT:[ID:xxx] tags but catalog had products,
         // automatically generate cards from catalog products.
         // SKIP fallback when: intent is faq, passive sales mode, or no catalog was loaded.
+        // Also skipped for a clarifying question with quick replies (guided selling).
         $is_faq_intent   = ( $intent_tag['found'] && $intent_tag['value'] === 'faq' );
         $is_passive_mode = ( SellAI_Options::get( 'sales_mode', 'active' ) === 'passive' );
-        if ( empty( $recs ) && ! $is_faq_intent && ! $is_passive_mode ) {
+        if ( empty( $recs ) && ! $is_faq_intent && ! $is_passive_mode && empty( $signals['quick_replies'] ) ) {
             $catalog_ids = SellAI_Product_Context::get_last_catalog_ids();
             $new_catalog_ids = array_values( array_diff( $catalog_ids, array_map( 'intval', $shown_product_ids ) ) );
             $fallback_ids = array_slice( $new_catalog_ids, 0, 6 );
@@ -743,16 +756,14 @@ class SellAI_Ajax {
                 $card = SellAI_Product_Context::get_product_card_data( $pid );
                 if ( $card ) { $card['reason'] = ''; $card['qty'] = 1; $product_cards[] = $card; $all_shown_ids[] = $pid; }
             }
-            // Apply max_product_cards cap
-            $max_cards = (int) SellAI_Options::get( 'max_product_cards', 6 );
+            // Apply max_product_cards cap — lowered by a persona with a hard cap
+            // (e.g. 'sales' → 1 card), except for comparison requests.
+            $max_cards = empty( $compare_ids )
+                ? SellAI_Product_Context::product_card_limit( 'response', [ 'session_id' => $session_id, 'product_id' => $current_product_id ] )
+                : (int) SellAI_Options::get( 'max_product_cards', 6 );
             if ( $max_cards > 0 && count( $product_cards ) > $max_cards ) {
                 $product_cards = array_slice( $product_cards, 0, $max_cards );
                 $all_shown_ids = array_slice( $all_shown_ids, 0, $max_cards );
-            }
-            // Persona 'sales': hard-limit to 1 product card — skip for comparison requests
-            if ( empty( $compare_ids ) && SellAI_Options::get( 'ai_persona', 'helpful' ) === 'sales' && count( $product_cards ) > 1 ) {
-                $product_cards = array_slice( $product_cards, 0, 1 );
-                $all_shown_ids = array_slice( $all_shown_ids, 0, 1 );
             }
         }
 
@@ -764,6 +775,7 @@ class SellAI_Ajax {
         foreach ( $cart_product_ids as $item ) SellAI_Conversations::track_products( $session_id, [ $item['id'] ], 'cart' );
         foreach ( $wishlist_product_ids as $pid ) SellAI_Conversations::track_products( $session_id, [ $pid ], 'wishlist' );
         SellAI_Conversations::upsert_conversation( $session_id, $all_shown_ids, 1 );
+        self::record_reply_signals( $session_id, $signals );
 
         $wants_lead_capture = self::wants_lead_capture( $raw_reply, $is_first_answer );
 
@@ -779,7 +791,7 @@ class SellAI_Ajax {
         }
 
         // Final metadata chunk — JS uses this to render cards, handle directives
-        echo 'data: ' . wp_json_encode( [
+        $final = [
             'done'          => true,
             'product_cards' => $product_cards,
             'total_found'   => count( $recs ?? [] ),
@@ -788,7 +800,11 @@ class SellAI_Ajax {
             'lead_capture'  => $wants_lead_capture,
             'is_comparison' => ! empty( $compare_ids ),
             'debug'         => $stream_debug, // null for non-admins
-        ] ) . "\n\n";
+        ];
+        if ( $signals['quick_replies'] ) {
+            $final['quick_replies'] = $signals['quick_replies']; // plain text, validated
+        }
+        echo 'data: ' . wp_json_encode( $final ) . "\n\n";
         flush();
         exit;
     }
@@ -801,6 +817,7 @@ class SellAI_Ajax {
         SellAI_Session::clear_price_filter( $session_id );
         SellAI_Session::clear_sort( $session_id );
         SellAI_Session::clear_intent( $session_id );
+        SellAI_Session::clear_signals( $session_id );
         wp_send_json_success();
     }
 
@@ -1058,7 +1075,9 @@ class SellAI_Ajax {
                         $entry['cards'][] = $card;
                     }
                 }
-                // Clean directives from display text
+            }
+            // Clean directives from display text (also without product cards)
+            if ( $role === 'assistant' ) {
                 $entry['content'] = SellAI_Product_Context::clean_message( $content );
             }
 
@@ -1179,7 +1198,7 @@ class SellAI_Ajax {
         }
 
         $tab   = sanitize_key( wp_unslash( $_POST['tab'] ?? '' ) );
-        $valid = [ 'general', 'appearance', 'behaviour', 'prompt', 'advanced', 'advanced_all', 'api', 'design' ];
+        $valid = array_merge( SellAI_Options::CORE_SETTINGS_TABS, array_keys( SellAI_Options::extra_settings_tabs() ) );
         if ( ! in_array( $tab, $valid, true ) ) {
             wp_send_json_error( [ 'message' => 'Invalid tab.' ] );
         }
@@ -1276,6 +1295,99 @@ class SellAI_Ajax {
         echo 'data: ' . wp_json_encode( [ 'error' => $message ] ) . "\n\n";
         flush();
         exit;
+    }
+
+    /**
+     * Signals of an AI answer that add-ons can switch on (same API call, no
+     * extra request): the purchase stage (STAGE tag, see
+     * SellAI_Product_Context::stage_detection_enabled()) and the quick-reply
+     * options (QUICK_REPLIES tag, validated plain text).
+     *
+     * @param string $session_id    Chat session.
+     * @param string $raw_reply     Raw model output.
+     * @param bool   $is_comparison Comparison answer (its prompt has no STAGE tag → 'comparing').
+     * @return array{stage: string, quick_replies: string[], has_products: bool}
+     */
+    private static function reply_signals( string $session_id, string $raw_reply, bool $is_comparison ): array {
+        $out = [
+            'stage'         => '',
+            'quick_replies' => [],
+            'has_products'  => ! empty( SellAI_Product_Context::extract_product_recommendations( $raw_reply ) ),
+        ];
+        if ( SellAI_Product_Context::stage_detection_enabled() ) {
+            $stage        = SellAI_Product_Context::extract_stage( $raw_reply );
+            $out['stage'] = $stage !== '' ? $stage : ( $is_comparison ? 'comparing' : '' );
+        }
+        if ( SellAI_Product_Context::quick_replies_enabled() ) {
+            $options = SellAI_Product_Context::extract_quick_replies( $raw_reply );
+            if ( $options ) {
+                /**
+                 * Filters the quick-reply options of an answer (already validated;
+                 * validated again afterwards). Return [] to show none.
+                 *
+                 * @since 1.5.0
+                 *
+                 * @param string[] $options Options, plain text.
+                 * @param array    $context {
+                 *     @type string $session_id       Chat session.
+                 *     @type int    $guided_questions Clarifying questions asked before this answer.
+                 *     @type bool   $has_products     Whether the answer recommends products.
+                 * }
+                 */
+                $options = apply_filters( 'sellai_quick_replies', $options, [
+                    'session_id'       => $session_id,
+                    'guided_questions' => SellAI_Session::get_guided_questions( $session_id ),
+                    'has_products'     => $out['has_products'],
+                ] );
+                $out['quick_replies'] = SellAI_Product_Context::sanitize_quick_replies( $options );
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Whether an answer is a clarifying question (guided selling): it offers
+     * quick replies and recommends no products. Such an answer gets no
+     * catalog fallback cards and no appended social proof / CTA.
+     *
+     * @param array $signals From reply_signals().
+     */
+    private static function is_clarifying_question( array $signals ): bool {
+        return ! empty( $signals['quick_replies'] ) && empty( $signals['has_products'] );
+    }
+
+    /**
+     * Store the signals of an answer: the stage (session + conversation row)
+     * and a clarifying question — quick replies without recommended products.
+     * Call after SellAI_Conversations::upsert_conversation().
+     *
+     * @param string $session_id Chat session.
+     * @param array  $signals    From reply_signals().
+     */
+    private static function record_reply_signals( string $session_id, array $signals ): void {
+        $stage    = (string) ( $signals['stage'] ?? '' );
+        $question = self::is_clarifying_question( $signals );
+        if ( $question ) {
+            SellAI_Session::increment_guided_questions( $session_id );
+        }
+        $previous = '';
+        if ( $stage !== '' ) {
+            $previous = SellAI_Session::get_stage( $session_id );
+            SellAI_Session::save_stage( $session_id, $stage );
+        }
+        SellAI_Conversations::save_signals( $session_id, $stage, $question ? 1 : 0 );
+        if ( $stage !== '' ) {
+            /**
+             * Fires when an answer was classified with a purchase stage.
+             *
+             * @since 1.5.0
+             *
+             * @param string $stage      browsing | comparing | deciding | ready.
+             * @param string $session_id Chat session.
+             * @param string $previous   Stage of the previous answer ('' = none).
+             */
+            do_action( 'sellai_stage_detected', $stage, $session_id, $previous );
+        }
     }
 
     /**

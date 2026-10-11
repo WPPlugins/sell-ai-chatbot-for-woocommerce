@@ -24,10 +24,6 @@ class SellAI_Leads {
 
         add_action( 'wp_ajax_sellai_export_leads', [ __CLASS__, 'export_csv' ] );
         add_action( 'wp_ajax_sellai_update_lead_status', [ __CLASS__, 'handle_status_update' ] );
-
-        if ( (int) get_option( 'sellai_leads_schema', 0 ) < self::SCHEMA_VERSION && ! get_transient( 'sellai_leads_schema_retry' ) ) {
-            self::create_table();
-        }
     }
 
     // ---- Schema --------------------------------------------------------------
@@ -47,34 +43,19 @@ class SellAI_Leads {
             status      VARCHAR(20)  DEFAULT 'new',
             consent_at  DATETIME     NULL DEFAULT NULL,
             created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (id), UNIQUE KEY email (email), KEY status (status)
+            PRIMARY KEY (id), UNIQUE KEY email (email), KEY status (status), KEY created_at (created_at)
         ) $c;" );
 
-        // Existing installs: add the consent column (CREATE TABLE IF NOT EXISTS does not alter).
-        if ( self::add_column( $table, 'consent_at', 'DATETIME NULL DEFAULT NULL AFTER status' ) ) {
-            update_option( 'sellai_leads_schema', self::SCHEMA_VERSION );
-        } else {
-            // ALTER not possible right now (e.g. missing privileges) — retry later, not on every request.
-            set_transient( 'sellai_leads_schema_retry', 1, HOUR_IN_SECONDS );
-        }
+        // Columns / indexes of existing installs are added by SellAI_DB_Upgrade
+        // (wp-admin, cron or WP-CLI only, never on a visitor request).
     }
 
     /**
-     * Add a column unless it exists. Concurrent requests may both try the ALTER;
-     * the loser's "duplicate column" error is expected and silenced, and the
-     * column is checked again afterwards.
-     *
-     * @return bool Whether the column exists now.
+     * Whether the leads table has the consent_at column (schema 2). Set by
+     * SellAI_DB_Upgrade once the column exists.
      */
-    private static function add_column( string $table, string $column, string $definition ): bool {
-        global $wpdb;
-        if ( $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", $column ) ) ) {
-            return true;
-        }
-        $suppress = $wpdb->suppress_errors( true );
-        $wpdb->query( "ALTER TABLE {$table} ADD COLUMN {$column} {$definition}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- one-time column migration on a plugin-owned table.
-        $wpdb->suppress_errors( $suppress );
-        return (bool) $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", $column ) );
+    public static function has_consent_column(): bool {
+        return (int) get_option( 'sellai_leads_schema', 0 ) >= self::SCHEMA_VERSION;
     }
 
     // ---- Save lead -----------------------------------------------------------
@@ -120,16 +101,20 @@ class SellAI_Leads {
         $existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM `{$wpdb->prefix}sellai_leads` WHERE email = %s", $email ) );
 
         if ( ! $existing ) {
-            $now = current_time( 'mysql' );
-            $wpdb->insert( $wpdb->prefix . 'sellai_leads', [
+            $now  = current_time( 'mysql' );
+            $lead = [
                 'email'      => $email,
                 'name'       => $name,
                 'session_id' => $session_id,
                 'context'    => $context,
                 'status'     => 'new',
-                'consent_at' => $now,
                 'created_at' => $now,
-            ], [ '%s', '%s', '%s', '%s', '%s', '%s', '%s' ] );
+            ];
+            // Until the database upgrade added consent_at, the lead is stored without it.
+            if ( self::has_consent_column() ) {
+                $lead['consent_at'] = $now;
+            }
+            $wpdb->insert( $wpdb->prefix . 'sellai_leads', $lead, array_fill( 0, count( $lead ), '%s' ) );
 
             // Notify store owner
             if ( SellAI_Options::get( 'lead_notify_admin', 1 ) ) {
@@ -216,12 +201,12 @@ class SellAI_Leads {
         header( 'Content-Disposition: attachment; filename=sellai-leads-' . gmdate( 'Y-m-d' ) . '.csv' );
 
         $out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
-        fputcsv( $out, [ 'ID', 'Email', 'Name', 'Status', 'Context', 'Consent', 'Date' ] );
+        fputcsv( $out, [ 'ID', 'Email', 'Name', 'Status', 'Context', 'Consent', 'Date' ], ',', '"', '\\' );
         foreach ( $rows as $row ) {
             fputcsv( $out, array_map( 'sellai_csv_cell', [
                 $row['id'], $row['email'], $row['name'],
                 $row['status'], $row['context'], $row['consent_at'] ?? '', $row['created_at'],
-            ] ) );
+            ] ), ',', '"', '\\' );
         }
         fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
         exit;

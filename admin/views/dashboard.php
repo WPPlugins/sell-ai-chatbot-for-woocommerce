@@ -72,7 +72,7 @@ if ( isset( $_GET['toggled'] ) ) : // phpcs:ignore WordPress.Security.NonceVerif
 <?php
 sellai_upgrade_banner(
     __( 'Pro Analytics', 'sell-ai-chatbot-for-woocommerce' ),
-    __( 'See conversion rates, top products, revenue attribution, and API cost over time — as charts, updated daily.', 'sell-ai-chatbot-for-woocommerce' ),
+    __( 'See conversion rates, top products, revenue attribution, and API cost over time — as charts.', 'sell-ai-chatbot-for-woocommerce' ),
     '',
     __( 'Unlock analytics →', 'sell-ai-chatbot-for-woocommerce' )
 );
@@ -120,7 +120,7 @@ sellai_upgrade_banner(
             <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-settings' ) ); ?>" class="sa-nav-item">
                 <span class="sa-nav-icon"><span class="dashicons dashicons-admin-settings"></span></span><?php esc_html_e( 'Settings', 'sell-ai-chatbot-for-woocommerce' ); ?>
             </a>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-data&tab=analytics' ) ); ?>" class="sa-nav-item">
+            <a href="<?php echo esc_url( SellAI_Admin::analytics_url() ); ?>" class="sa-nav-item">
                 <span class="sa-nav-icon"><span class="dashicons dashicons-chart-bar"></span></span><?php esc_html_e( 'Analytics', 'sell-ai-chatbot-for-woocommerce' ); ?>
             </a>
             <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-data&tab=logs' ) ); ?>" class="sa-nav-item">

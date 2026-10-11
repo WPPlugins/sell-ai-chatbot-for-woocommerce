@@ -3,7 +3,7 @@
  * Plugin Name:       Sell.AI Chatbot for WooCommerce
  * Plugin URI:        https://trysellai.com
  * Description:       AI-powered sales chatbot for WooCommerce. Helps customers find products, answers questions and boosts conversions. Powered by OpenAI GPT-5.
- * Version:           1.4.6
+ * Version:           1.5.0
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            creatywniwsieci.pl
@@ -20,7 +20,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'SELLAI_VERSION',     '1.4.6' );
+define( 'SELLAI_VERSION',     '1.5.0' );
 define( 'SELLAI_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'SELLAI_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'SELLAI_PLUGIN_FILE', __FILE__ );
@@ -83,6 +83,9 @@ function sellai_csv_cell( $value ): string {
  * @param string $cta         Optional CTA link text (defaults to "Upgrade to Pro →").
  */
 function sellai_upgrade_banner( string $feature, string $description, string $stat = '', string $cta = '' ): void {
+    // Plain banners, only while Sell.AI Pro is not installed. With Pro installed
+    // but not licensed, Pro shows its own licence notice instead (no double prompt).
+    if ( class_exists( 'SellAI_Pro_Detector' ) && SellAI_Pro_Detector::is_installed() ) return;
     // Extension point (H): single seam that lets Pro hide ALL upgrade banners.
     // Default true = every banner renders exactly as before.
     if ( ! apply_filters( 'sellai_show_upgrade_banners', true ) ) return;
@@ -153,7 +156,7 @@ add_action( 'plugins_loaded', function () {
 
     if ( ! class_exists( 'WooCommerce' ) ) {
         add_action( 'admin_notices', function () {
-            echo wp_kses_post( '<div class="notice notice-error"><p><strong>' . esc_html__( 'WooCommerce AI Sales Assistant', 'sell-ai-chatbot-for-woocommerce' ) . '</strong> ' . esc_html__( 'requires WooCommerce to be active.', 'sell-ai-chatbot-for-woocommerce' ) . '</p></div>' );
+            echo wp_kses_post( '<div class="notice notice-error"><p><strong>' . esc_html__( 'Sell.AI Chatbot for WooCommerce', 'sell-ai-chatbot-for-woocommerce' ) . '</strong> ' . esc_html__( 'requires WooCommerce to be active.', 'sell-ai-chatbot-for-woocommerce' ) . '</p></div>' );
         } );
         return;
     }
@@ -169,6 +172,7 @@ add_action( 'plugins_loaded', function () {
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-conversion.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-leads.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-privacy.php';
+    require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-db-upgrade.php';
     require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-admin.php';
     require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-product-keywords.php';
     require_once SELLAI_PLUGIN_DIR . 'public/class-sellai-frontend.php';
@@ -249,6 +253,10 @@ add_action( 'plugins_loaded', function () {
     SellAI_Privacy::init();
     SellAI_Conversations::init();
 
+    // Database upgrades of existing installs: wp-admin / cron / WP-CLI only,
+    // under a lock; a visitor request only schedules a cron event.
+    SellAI_DB_Upgrade::init();
+
     // Register the plugin's public extension points (documentation / future registration).
     SellAI_Hook_Extension_Points::init();
 
@@ -275,18 +283,21 @@ function sellai_cleanup_expired_data() {
          WHERE created_at < DATE_SUB( NOW(), INTERVAL %d DAY )",
         $days
     ) );
-    // Also prune conversion events older than 1 year (keep analytics data longer)
+    // Analytics data (widget events + orders, search log) is kept for
+    // SellAI_Conversion::ANALYTICS_RETENTION_DAYS (365) days, whether
+    // conversation logging is on or off (stated in the privacy policy text).
+    $analytics_days = SellAI_Conversion::ANALYTICS_RETENTION_DAYS;
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- cron cleanup DELETE.
     $wpdb->query(
         $wpdb->prepare(
             "DELETE FROM {$wpdb->prefix}sellai_conversions
              WHERE created_at < DATE_SUB( NOW(), INTERVAL %d DAY )",
-            365
+            $analytics_days
         )
     );
-    // Prune search log entries older than 1 year
+    // Search log (search terms, product views / clicks from the chat).
     if ( class_exists( 'SellAI_Search_Log' ) ) {
-        SellAI_Search_Log::prune( 365 );
+        SellAI_Search_Log::prune( $analytics_days );
     }
     // Leads (email addresses) — lead_retention_days (0 = keep forever)
     $lead_days = (int) SellAI_Options::get( 'lead_retention_days', 0 );
@@ -341,49 +352,18 @@ function sellai_activate() {
         SellAI_Options::mark_fresh_install();
     }
 
-    global $wpdb;
-    $c = $wpdb->get_charset_collate();
-    require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-
-    dbDelta( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}sellai_chat_logs (
-        id          BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-        session_id  VARCHAR(64)  NOT NULL,
-        user_id     BIGINT(20)   UNSIGNED DEFAULT 0,
-        role        ENUM('user','assistant') NOT NULL,
-        message     LONGTEXT     NOT NULL,
-        tokens_used INT(11)      DEFAULT 0,
-        created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (id), KEY session_id (session_id), KEY created_at (created_at)
-    ) $c;" );
-
-    dbDelta( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}sellai_conversions (
-        id          BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-        session_id  VARCHAR(64)  NOT NULL,
-        event_type  VARCHAR(32)  NOT NULL,
-        product_id  BIGINT(20)   UNSIGNED DEFAULT 0,
-        order_id    BIGINT(20)   UNSIGNED DEFAULT 0,
-        order_value DECIMAL(10,2) DEFAULT 0,
-        created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (id),
-        KEY session_id (session_id),
-        KEY event_type (event_type),
-        KEY order_id (order_id),
-        KEY created_at (created_at)
-    ) $c;" );
-
-    SellAI_Leads::create_table();
+    if ( ! class_exists( 'SellAI_Conversion' ) )    require_once $dir . 'includes/class-sellai-conversion.php';
+    if ( ! class_exists( 'SellAI_DB_Upgrade' ) )    require_once $dir . 'includes/class-sellai-db-upgrade.php';
+    if ( ! class_exists( 'SellAI_Search_Log' ) )    require_once $dir . 'includes/class-sellai-search-log.php';
+    if ( ! class_exists( 'SellAI_Search_Indexer' ) ) require_once $dir . 'includes/class-sellai-search-indexer.php';
 
     add_option( 'sellai_version', SELLAI_VERSION );
     add_option( 'sellai_do_activation_redirect', true );
-    SellAI_Conversations::create_tables();
 
-    // Search log table for behavior learning
-    if ( ! class_exists( 'SellAI_Search_Log' ) ) require_once $dir . 'includes/class-sellai-search-log.php';
-    SellAI_Search_Log::create_table();
-
-    // v2.22.0 — token search index
-    if ( ! class_exists( 'SellAI_Search_Indexer' ) ) require_once $dir . 'includes/class-sellai-search-indexer.php';
-    SellAI_Search_Indexer::create_table();
+    // Create missing tables; on an existing install (re-activation) also add
+    // missing columns / indexes, under the same lock as the background upgrade.
+    SellAI_DB_Upgrade::create_tables();
+    SellAI_DB_Upgrade::run( true );
 
     // Reset stale progress data from previous installs
     delete_option( 'sellai_embeddings_progress' );
@@ -402,6 +382,8 @@ function sellai_activate() {
 
 function sellai_deactivate() {
     wp_clear_scheduled_hook( 'sellai_cleanup_old_logs' );
+    wp_clear_scheduled_hook( 'sellai_backfill_order_status' );
+    wp_clear_scheduled_hook( 'sellai_db_upgrade' );
 }
 
 add_action( 'plugins_loaded', function () {
@@ -423,16 +405,13 @@ add_action( 'plugins_loaded', function () {
             )
         );
 
-        // Run DB migrations on upgrade
-        if ( class_exists( 'SellAI_Conversations' ) ) {
-            SellAI_Conversations::create_tables();
-        }
-        if ( class_exists( 'SellAI_Search_Log' ) ) {
-            SellAI_Search_Log::create_table();
-        }
-        // v2.22.0 migrations
-        if ( class_exists( 'SellAI_Search_Indexer' ) ) {
-            SellAI_Search_Indexer::create_table();
+        // Database changes (tables, columns, indexes) are made by
+        // SellAI_DB_Upgrade in wp-admin / cron / WP-CLI, never here: this
+        // runs on whatever request comes first after the update.
+
+        // 1.5.0: search metrics moved into the search log table; drop the old per-day option.
+        if ( class_exists( 'SellAI_Search_Metrics' ) ) {
+            SellAI_Search_Metrics::delete_legacy_data();
         }
     }
 }, 20 );

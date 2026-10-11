@@ -18,6 +18,7 @@ class SellAI_Admin {
         add_action( 'sellai_cleanup_old_logs', [ __CLASS__, 'cleanup_old_logs' ] );
         add_action( 'admin_init',            [ __CLASS__, 'handle_global_toggle' ] );
         add_action( 'admin_init',            [ __CLASS__, 'handle_notice_dismiss' ] );
+        add_action( 'admin_post_sellai_use_neutral_prompt', [ __CLASS__, 'handle_use_neutral_prompt' ] );
 
         // Setup Wizard AJAX
         add_action( 'wp_ajax_sellai_wizard_save', [ __CLASS__, 'handle_wizard_save' ] );
@@ -80,18 +81,17 @@ class SellAI_Admin {
             'openai_api_key', 'openai_model',
             'chat_title', 'welcome_message', 'primary_color', 'button_position',
             'suggested_questions', 'auto_open', 'product_carousel', 'lead_capture_enabled',
-            'industry_template', 'store_faq',
+            'store_faq',
         ];
-
-        $industry_allowlist = array_keys( SellAI_Options::industry_templates() );
 
         foreach ( $allowed_keys as $key ) {
             if ( ! array_key_exists( $key, $data ) ) continue;
             $val = $data[ $key ];
             if ( $key === 'openai_api_key' ) {
                 // The field is never pre-filled with the stored key — empty means "keep".
-                $new_key = trim( sanitize_text_field( $val ) );
-                if ( $new_key !== '' ) {
+                // Only administrators may set or replace the key.
+                $new_key = is_string( $val ) ? trim( sanitize_text_field( $val ) ) : '';
+                if ( $new_key !== '' && SellAI_Options::can_change_api_key() ) {
                     $opts[ $key ] = $new_key;
                 }
             } elseif ( $key === 'primary_color' ) {
@@ -100,8 +100,8 @@ class SellAI_Admin {
                 $opts[ $key ] = is_array( $val ) ? array_map( 'sanitize_text_field', $val ) : [];
             } elseif ( in_array( $key, [ 'auto_open', 'product_carousel', 'lead_capture_enabled' ], true ) ) {
                 $opts[ $key ] = (int) $val;
-            } elseif ( $key === 'industry_template' ) {
-                $opts[ $key ] = in_array( $val, $industry_allowlist, true ) ? $val : '';
+            } elseif ( $key === 'store_faq' ) {
+                $opts[ $key ] = sanitize_textarea_field( $val );
             } else {
                 $opts[ $key ] = sanitize_text_field( $val );
             }
@@ -186,7 +186,7 @@ class SellAI_Admin {
         $map = [
             'sellai-logs'               => admin_url( 'admin.php?page=sellai-data&tab=logs' ),
             'sellai-leads'              => admin_url( 'admin.php?page=sellai-data&tab=leads' ),
-            'sellai-analytics'          => admin_url( 'admin.php?page=sellai-data&tab=analytics' ),
+            'sellai-analytics'          => self::analytics_url(),
             'sellai-enrichment'         => admin_url( 'admin.php?page=sellai-search-ai&tab=index' ),
             'sellai-diagnostics'        => admin_url( 'admin.php?page=sellai-system&tab=diagnostics' ),
             'sellai-search-maintenance' => admin_url( 'admin.php?page=sellai-search-ai&tab=index' ),
@@ -206,7 +206,6 @@ class SellAI_Admin {
         wp_enqueue_script( 'wp-color-picker' );
         wp_enqueue_media();
         wp_enqueue_style(  'sellai-admin', SELLAI_PLUGIN_URL . 'admin/css/admin.css', [], SELLAI_VERSION );
-        wp_enqueue_script( 'sellai-chartjs', SELLAI_PLUGIN_URL . 'admin/js/chart.min.js', [], '4.4.9', true );
         wp_enqueue_script( 'sellai-admin', SELLAI_PLUGIN_URL . 'admin/js/admin.js', [ 'jquery', 'wp-color-picker' ], SELLAI_VERSION, true );
         wp_enqueue_script( 'sellai-setup-wizard', SELLAI_PLUGIN_URL . 'admin/js/setup-wizard.js', [ 'jquery' ], SELLAI_VERSION, true );
         $localize_data = [
@@ -249,7 +248,8 @@ class SellAI_Admin {
             'conversations' => (int) $wpdb->get_var( "SELECT COUNT(DISTINCT session_id) FROM `{$logs_t}` WHERE DATE(created_at)=CURDATE()" ),
             'messages'      => (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$logs_t}` WHERE DATE(created_at)=CURDATE() AND role='user'" ),
             'leads'         => (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$leads_t}` WHERE DATE(created_at)=CURDATE()" ),
-            'revenue'       => (float) $wpdb->get_var( "SELECT COALESCE(SUM(order_value),0) FROM `{$conv_t}` WHERE event_type='order_placed' AND DATE(created_at)=CURDATE()" ),
+            // Chat-assisted revenue: paid / on-hold orders, minus refunds (see SellAI_Conversion).
+            'revenue'       => (float) $wpdb->get_var( "SELECT COALESCE(SUM(" . SellAI_Conversion::revenue_value_sql() . "),0) FROM `{$conv_t}` WHERE " . SellAI_Conversion::revenue_where() . " AND DATE(created_at)=CURDATE()" ),
         ];
 
         $last_log    = $wpdb->get_var( "SELECT MAX(created_at) FROM `{$logs_t}`" );
@@ -271,70 +271,63 @@ class SellAI_Admin {
 
     public static function render_settings_page() {
         $opts       = array_merge( SellAI_Options::defaults(), (array) SellAI_Options::get() );
-        $valid_tabs = [ 'api', 'design', 'advanced' ];
+        // Extension point: add-ons (Sell.AI Pro) can register extra tabs.
+        $extra_tabs = SellAI_Options::extra_settings_tabs();
+        $tabs       = [
+            'api'      => SellAI_I18n::ui( 'tab_api',        'API & Model' ),
+            'design'   => SellAI_I18n::ui( 'tab_appearance',  'Appearance & Behaviour' ),
+            'advanced' => SellAI_I18n::ui( 'tab_advanced',    'Advanced' ),
+        ] + $extra_tabs;
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab switcher, no data mutation.
         $raw_tab    = sanitize_text_field( wp_unslash( $_GET['tab'] ?? '' ) );
-        $tab        = in_array( $raw_tab, $valid_tabs, true ) ? $raw_tab : 'api';
+        $tab        = isset( $tabs[ $raw_tab ] ) ? $raw_tab : 'api';
         include SELLAI_PLUGIN_DIR . 'admin/views/settings.php';
     }
 
-    public static function render_enrichment_page() {
-        wp_safe_redirect( admin_url( 'admin.php?page=sellai-system' ) );
-        exit;
+    /**
+     * Tabs of the "Analytics" page (slug => label).
+     *
+     * Extension point: Sell.AI Pro adds its 'analytics' dashboard through the
+     * 'sellai_data_tabs' filter and renders it on 'sellai_data_render_tab'.
+     * Without listeners the page has the built-in Conversations and Leads tabs.
+     * The first tab is the page's default tab.
+     *
+     * @return array<string, string>
+     */
+    public static function data_tabs(): array {
+        $builtin = [
+            'logs'  => __( 'Conversations', 'sell-ai-chatbot-for-woocommerce' ),
+            'leads' => __( 'Leads', 'sell-ai-chatbot-for-woocommerce' ),
+        ];
+        $tabs = apply_filters( 'sellai_data_tabs', $builtin );
+        if ( ! is_array( $tabs ) ) {
+            return $builtin;
+        }
+        $clean = [];
+        foreach ( $tabs as $slug => $label ) {
+            $slug = sanitize_key( (string) $slug );
+            if ( $slug !== '' && is_string( $label ) ) {
+                $clean[ $slug ] = $label;
+            }
+        }
+        return $clean + $builtin;
     }
 
-    public static function render_logs_page() {
-        global $wpdb;
-        $per_page = 50;
-        $page     = max( 1, (int) ( isset( $_GET['paged'] ) ? sanitize_text_field( wp_unslash( $_GET['paged'] ) ) : 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $table    = esc_sql( $wpdb->prefix . 'sellai_chat_logs' );
-
-        // Filters
-        $role_filter = sanitize_text_field( wp_unslash( $_GET['role'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $date_from   = sanitize_text_field( wp_unslash( $_GET['date_from'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $date_to     = sanitize_text_field( wp_unslash( $_GET['date_to'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $search      = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-
-        // Build WHERE from individually-prepared fragments so no dynamic SQL reaches prepare().
-        $conditions = [];
-        if ( $role_filter && in_array( $role_filter, [ 'user', 'assistant' ], true ) ) {
-            $conditions[] = $wpdb->prepare( 'role = %s', $role_filter );
-        }
-        if ( $date_from ) {
-            $conditions[] = $wpdb->prepare( 'DATE(created_at) >= %s', $date_from );
-        }
-        if ( $date_to ) {
-            $conditions[] = $wpdb->prepare( 'DATE(created_at) <= %s', $date_to );
-        }
-        if ( $search ) {
-            $conditions[] = $wpdb->prepare( 'message LIKE %s', '%' . $wpdb->esc_like( $search ) . '%' );
-        }
-
-        $where_sql = $conditions ? 'WHERE ' . implode( ' AND ', $conditions ) : '';
-
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table}` {$where_sql}" );
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
-        $logs  = $wpdb->get_results( $wpdb->prepare(
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            "SELECT * FROM `{$table}` {$where_sql} ORDER BY created_at DESC LIMIT %d OFFSET %d",
-            $per_page,
-            ( $page - 1 ) * $per_page
-        ) );
-
-        $filters = compact( 'role_filter', 'date_from', 'date_to', 'search' );
-        include SELLAI_PLUGIN_DIR . 'admin/views/logs.php';
-    }
-
-    public static function render_analytics_page() {
-        wp_safe_redirect( admin_url( 'admin.php?page=sellai-data&tab=analytics' ) );
-        exit;
+    /**
+     * URL of the analytics dashboard: the 'analytics' tab when one is
+     * registered (Sell.AI Pro), otherwise the Analytics page itself.
+     */
+    public static function analytics_url(): string {
+        return isset( self::data_tabs()['analytics'] )
+            ? admin_url( 'admin.php?page=sellai-data&tab=analytics' )
+            : admin_url( 'admin.php?page=sellai-data' );
     }
 
     /* ── Dane: Analytics + Logs + Leads ─────────────────────────── */
     public static function render_data_page() {
-        $valid = [ 'logs', 'leads' ];
-        $tab   = in_array( sanitize_text_field( wp_unslash( $_GET['tab'] ?? '' ) ), $valid, true ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : 'logs'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $tabs  = self::data_tabs();
+        $raw   = sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab switcher.
+        $tab   = isset( $tabs[ $raw ] ) ? $raw : (string) array_key_first( $tabs );
         global $wpdb;
 
         if ( $tab === 'logs' ) {
@@ -342,7 +335,7 @@ class SellAI_Admin {
             $page        = max( 1, (int) ( isset( $_GET['paged'] ) ? sanitize_text_field( wp_unslash( $_GET['paged'] ) ) : 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             $table       = esc_sql( $wpdb->prefix . 'sellai_chat_logs' );
             $conv_table  = esc_sql( $wpdb->prefix . 'sellai_conversions' );
-            $role_filter = sanitize_text_field( wp_unslash( $_GET['role'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $role_filter = sanitize_text_field( wp_unslash( $_GET['role_filter'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             $date_from   = sanitize_text_field( wp_unslash( $_GET['date_from'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             $date_to     = sanitize_text_field( wp_unslash( $_GET['date_to'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             $search      = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -464,71 +457,6 @@ class SellAI_Admin {
         include SELLAI_PLUGIN_DIR . 'admin/views/search-ai.php';
     }
 
-    public static function render_leads_page() {
-        global $wpdb;
-        $per_page = 50;
-        $page     = max( 1, (int) ( isset( $_GET['paged'] ) ? sanitize_text_field( wp_unslash( $_GET['paged'] ) ) : 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $table    = esc_sql( $wpdb->prefix . 'sellai_leads' );
-        $total    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table}`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $leads    = $wpdb->get_results( $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            "SELECT * FROM {$table} ORDER BY created_at DESC LIMIT %d OFFSET %d",
-            $per_page, ( $page - 1 ) * $per_page
-        ) );
-        include SELLAI_PLUGIN_DIR . 'admin/views/leads.php';
-    }
-
-    public static function render_diagnostics_page() {
-        global $wpdb;
-
-        $table_stats = [];
-        // Extension point (I): Pro can register extra managed tables (e.g. sellai_embeddings).
-        // No listeners by default = the current table list is used unchanged.
-        $managed_tables = apply_filters( 'sellai_managed_tables', [ 'sellai_chat_logs', 'sellai_conversions', 'sellai_leads' ] );
-        foreach ( $managed_tables as $tbl ) {
-            $full = $wpdb->prefix . $tbl;
-            $exists = $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $full ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            if ( $exists ) {
-                $count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$full}`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                $size  = $wpdb->get_var( $wpdb->prepare( "SELECT ROUND((data_length + index_length) / 1024 / 1024, 2) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = %s", $full ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                $table_stats[ $tbl ] = [ 'exists' => true, 'rows' => $count, 'size_mb' => $size ?: '< 0.01' ];
-            } else {
-                $table_stats[ $tbl ] = [ 'exists' => false, 'rows' => 0, 'size_mb' => 0 ];
-            }
-        }
-
-        $cleanup_next = wp_next_scheduled( 'sellai_cleanup_old_logs' );
-
-        $diag = [
-            'php_version'    => PHP_VERSION,
-            'wp_version'     => get_bloginfo( 'version' ),
-            'wc_version'     => defined( 'WC_VERSION' ) ? WC_VERSION : null,
-            'plugin_version' => SELLAI_VERSION,
-            'api_key_set'    => ! empty( SellAI_Options::get( 'openai_api_key' ) ),
-            'chatbot_enabled'=> (bool) SellAI_Options::get( 'global_enabled', 1 ),
-            'logging_enabled'=> (bool) SellAI_Options::get( 'enable_logging', 1 ),
-            'model'          => SellAI_Options::get( 'openai_model', 'gpt-5' ),
-            'log_retention'  => (int) SellAI_Options::get( 'log_retention_days', 30 ),
-            'tables'         => $table_stats,
-            'cron_cleanup'   => $cleanup_next ? date_i18n( 'Y-m-d H:i', $cleanup_next ) : null,
-            'memory_limit'      => WP_MEMORY_LIMIT,
-            'max_exec_time'     => ini_get( 'max_execution_time' ),
-            'upload_max'        => size_format( wp_max_upload_size() ),
-            // Keys expected by diagnostics.php view
-            'nonce'             => wp_create_nonce( 'sellai_admin_nonce' ),
-            'model_name'        => SellAI_Options::get( 'openai_model', 'gpt-5' ),
-            'db_tables'         => array_map( function( $t ) {
-                return [ 'exists' => $t['exists'], 'rows' => $t['rows'], 'size' => $t['size_mb'] . ' MB' ];
-            }, $table_stats ),
-            'cron_jobs'         => [
-                'sellai_cleanup_old_logs' => [ 'scheduled' => (bool) $cleanup_next, 'next_run' => $cleanup_next ? date_i18n( 'Y-m-d H:i', $cleanup_next ) : null ],
-            ],
-            'php_execution_time'=> ini_get( 'max_execution_time' ),
-            'upload_max_size'   => size_format( wp_max_upload_size() ),
-            'memory_limit_val'  => WP_MEMORY_LIMIT,
-        ];
-        include SELLAI_PLUGIN_DIR . 'admin/views/diagnostics.php';
-    }
-
     /* ── Plugin row action links ────────────────────────────────── */
     public static function action_links( $links ) {
         array_unshift( $links, '<a href="' . admin_url( 'admin.php?page=sellai-settings' ) . '">' . __( 'Settings', 'sell-ai-chatbot-for-woocommerce' ) . '</a>' );
@@ -634,6 +562,61 @@ class SellAI_Admin {
             }
         }
         wp_safe_redirect( remove_query_arg( [ 'sellai_dismiss_notice', '_wpnonce' ] ) );
+        exit;
+    }
+
+    /* ── Persona / industry saved before 1.5.0 ──────────────────── */
+
+    /**
+     * Settings → Advanced: a persona / industry template saved before 1.5.0
+     * that the free plugin still applies, with a button that switches to the
+     * neutral prompt. Not shown with a licensed Sell.AI Pro (which has its
+     * own persona settings) or when nothing is applied.
+     */
+    public static function render_legacy_prompt_notice(): void {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after the redirect.
+        if ( ! empty( $_GET['sellai_neutral_prompt'] ) ) {
+            echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( SellAI_I18n::ui( 'legacy_prompt_done', 'The assistant now uses the neutral default prompt.' ) ) . '</p></div>';
+        }
+        if ( ! sellai_can_manage() || ( class_exists( 'SellAI_Pro_Detector' ) && SellAI_Pro_Detector::is_active() ) ) {
+            return;
+        }
+        $applied = SellAI_Options::applied_legacy_prompt();
+        if ( ! $applied ) {
+            return;
+        }
+        $parts = [];
+        if ( isset( $applied['persona'] ) ) {
+            $parts[] = sprintf( SellAI_I18n::ui( 'legacy_prompt_persona', 'persona %s' ), SellAI_I18n::ui( 'opt_persona_' . $applied['persona'], $applied['persona'] ) );
+        }
+        if ( isset( $applied['industry'] ) ) {
+            $labels  = SellAI_Prompt_Presets::industry_templates();
+            $parts[] = sprintf( SellAI_I18n::ui( 'legacy_prompt_industry', 'industry %s' ), $labels[ $applied['industry'] ] ?? $applied['industry'] );
+        }
+        ?>
+        <div class="sa-card sellai-legacy-prompt">
+            <p><strong><?php echo esc_html( sprintf( SellAI_I18n::ui( 'legacy_prompt_saved', 'Saved from an earlier version: %s — still applied.' ), implode( ' / ', $parts ) ) ); ?></strong></p>
+            <p class="description"><?php echo esc_html( SellAI_I18n::ui( 'legacy_prompt_note', 'The free plugin keeps applying the persona and industry template saved before version 1.5.0. The neutral default removes them; the free plugin cannot select them again.' ) ); ?></p>
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                <input type="hidden" name="action" value="sellai_use_neutral_prompt" />
+                <?php wp_nonce_field( 'sellai_use_neutral_prompt' ); ?>
+                <button type="submit" class="sa-btn sa-btn-secondary"><?php echo esc_html( SellAI_I18n::ui( 'legacy_prompt_button', 'Use the neutral default' ) ); ?></button>
+            </form>
+        </div>
+        <?php
+    }
+
+    /**
+     * admin-post: stop applying the persona / industry template saved before
+     * 1.5.0 (nonce + capability checked).
+     */
+    public static function handle_use_neutral_prompt(): void {
+        if ( ! sellai_can_manage() ) {
+            wp_die( 'Unauthorized', '', [ 'response' => 403 ] );
+        }
+        check_admin_referer( 'sellai_use_neutral_prompt' );
+        SellAI_Options::clear_legacy_prompt();
+        wp_safe_redirect( admin_url( 'admin.php?page=sellai-settings&tab=advanced&sellai_neutral_prompt=1' ) );
         exit;
     }
 
@@ -771,36 +754,6 @@ class SellAI_Admin {
     }
 
     /* ══════════════════════════════ v3.0.0 SEARCH MAINTENANCE ══ */
-
-    public static function render_search_maintenance_page() {
-        global $wpdb;
-
-        $debug_enabled = ! empty( get_option( 'sellai_settings', [] )['search_debug'] );
-
-        // Search index health
-        $index_stats = class_exists( 'SellAI_Search_Indexer' )
-            ? SellAI_Search_Indexer::get_health_stats()
-            : [];
-
-        // Embeddings stats
-        $emb_stats = class_exists( 'SellAI_Embeddings' )
-            ? SellAI_Embeddings::get_stats()
-            : [ 'indexed' => 0, 'total' => 0 ];
-
-        // Transient count (search-related)
-        $transient_count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            "SELECT COUNT(*) FROM {$wpdb->options}
-             WHERE option_name LIKE '_transient_sellai_%'
-               OR  option_name LIKE '_transient_timeout_sellai_%'"
-        );
-
-        // Recent debug history
-        $debug_history = class_exists( 'SellAI_Search_Debugger' )
-            ? SellAI_Search_Debugger::get_history()
-            : [];
-
-        include SELLAI_PLUGIN_DIR . 'admin/views/search-maintenance.php';
-    }
 
     /**
      * Clear all search-related transients and runtime caches.
