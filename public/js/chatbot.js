@@ -78,7 +78,7 @@
     function renderQuickBtns($chat) {
         var $qa  = $chat.find('.sellai-quick-actions');
         var btns = SellAI.quick_btns || [];
-        $qa.empty();
+        $qa.empty().removeClass('sellai-qa-used');
         if (!btns.length) { $qa.hide(); return; }
         btns.forEach(function (b) {
             $('<div>', { role: 'button', tabindex: '0', 'class': 'sellai-quick-btn', 'aria-label': b.label })
@@ -225,7 +225,8 @@
         trackEvent('chat_started');
         removeQuickReplies($chat);
         $chat.find('.sellai-input').val('').css('height', 'auto');
-        $chat.find('.sellai-quick-actions').hide();
+        // A class, not .hide(): the stylesheet sets display:flex !important on the strip.
+        $chat.find('.sellai-quick-actions').addClass('sellai-qa-used');
         if (text)         appendUserMsg($chat, text);
         if (files.length) appendFileThumbs($chat, files);
 
@@ -705,8 +706,20 @@
 
     /** Format price using WooCommerce currency settings from localized data */
     function formatPrice(amount) {
-        var formatted = amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-        return formatted + ' ' + (SellAI.currency_symbol || '');
+        var c        = SellAI.price_format || {};
+        var decimals = typeof c.decimals === 'number' ? c.decimals : 2;
+        var parts    = Math.abs(amount).toFixed(decimals).split('.');
+        var num      = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, c.thousand_sep !== undefined ? c.thousand_sep : ' ')
+                     + (parts[1] ? (c.decimal_sep || '.') + parts[1] : '');
+        var sym      = SellAI.currency_symbol || '';
+        var out;
+        switch (c.position) {
+            case 'left':        out = sym + num; break;
+            case 'left_space':  out = sym + ' ' + num; break;
+            case 'right':       out = num + sym; break;
+            default:            out = num + ' ' + sym; // right_space and fallback
+        }
+        return (amount < 0 ? '-' : '') + out;
     }
 
     /* ══════════════════════════════ STICKY CART BAR ══ */

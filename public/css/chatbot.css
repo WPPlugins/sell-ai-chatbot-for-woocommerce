@@ -970,7 +970,8 @@ img.sellai-fp-brand-logo-img {
     flex-shrink: 0 !important;
     margin:      0 !important;
 }
-.sellai-quick-actions:empty { display: none !important; border: none !important; padding: 0 !important; }
+.sellai-quick-actions:empty,
+.sellai-quick-actions.sellai-qa-used { display: none !important; border: none !important; padding: 0 !important; }
 
 .sellai-quick-btn {
     box-sizing:      border-box !important;

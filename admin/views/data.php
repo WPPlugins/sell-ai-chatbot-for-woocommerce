@@ -78,6 +78,12 @@ sellai_upgrade_banner(
 <?php
 $sessions = [];
 foreach ( $logs as $row ) { $sessions[$row->session_id][] = $row; }
+// The page query is newest-first (sessions keep that order); inside a session read top to
+// bottom like a chat, so the customer's question comes before the reply.
+foreach ( $sessions as &$__rows ) {
+    usort( $__rows, static function ( $a, $b ) { return ( (int) $a->id ) <=> ( (int) $b->id ); } );
+}
+unset( $__rows );
 foreach ( $sessions as $session_id => $rows ) :
     $first   = $rows[0];
     $preview = '';

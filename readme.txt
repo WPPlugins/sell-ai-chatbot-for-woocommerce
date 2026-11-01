@@ -4,7 +4,7 @@ Tags: woocommerce, chatbot, ai, openai, product search
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -195,12 +195,19 @@ No other external services are used by this plugin.
 
 1. Chat widget on a store page — customer asks a question and gets product recommendations with Add to Cart buttons
 2. Dashboard — today's conversations, messages, leads, and revenue
-3. Settings — API key, appearance, and behaviour configuration
-4. Lead management — captured leads with context and status tracking
-5. Chat log viewer — full conversation history with session grouping and filtering
-6. System panel — search index management, synonyms, and diagnostics
+3. Settings — API & model, appearance with live preview, and behaviour, organised in tabs
+4. Leads (Analytics → Leads) — captured e-mails with product context, status tracking and CSV export
+5. Conversation log (Analytics → Conversations) — sessions with viewed products, filters by role, date and text
+6. Search & AI — search index status and a synonym manager that expands customer queries
 
 == Changelog ==
+
+= 1.5.1 =
+* Fix: the accent colour, size and position from Settings → Appearance now apply in the store. Before, the widget always used the default colour and size.
+* Fix: "Est. total" uses the shop's price format (currency position, decimal and thousand separators).
+* Fix: the quick-action buttons hide after the first message, as intended.
+* Fix: in the conversation log, messages inside a session run from oldest to newest, and the session preview shows the customer's first question.
+* Fix: Diagnostics no longer reports the knowledge base as a missing table (it is stored as a setting). The knowledge base is now also removed on uninstall.
 
 = 1.5.0 =
 * No locked features in the free plugin any more: every setting you see works. Pro features are only mentioned in short "Upgrade to Pro" banners, which disappear once Sell.AI Pro is installed.
@@ -290,6 +297,9 @@ No other external services are used by this plugin.
 * Initial release on WordPress.org
 
 == Upgrade Notice ==
+
+= 1.5.1 =
+The widget colour and size from Settings now apply in the store, and "Est. total" follows your shop's price format. Several smaller fixes.
 
 = 1.5.0 =
 Response tone, length and sales mode are now free settings, and two settings-save bugs are fixed (one switched the chatbot off when the API tab was saved). Persona and industry templates move to Pro; choices you already saved keep working. Sell.AI Chatbot Pro users: update Pro to 5.0.0 after this update.

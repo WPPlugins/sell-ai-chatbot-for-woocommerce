@@ -409,7 +409,7 @@ class SellAI_Admin {
         $table_stats = [];
         // Extension point (I): Pro can register extra managed tables (e.g. sellai_embeddings).
         // No listeners by default = the current table list is used unchanged.
-        $managed_tables = apply_filters( 'sellai_managed_tables', [ 'sellai_chat_logs','sellai_conversions','sellai_leads','sellai_search_index','sellai_knowledge_base' ] );
+        $managed_tables = apply_filters( 'sellai_managed_tables', [ 'sellai_chat_logs','sellai_conversions','sellai_leads','sellai_search_index' ] );
         foreach ( $managed_tables as $tbl ) {
             $full   = $wpdb->prefix . $tbl;
             $exists = (bool) $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $full ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching

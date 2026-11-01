@@ -52,6 +52,7 @@ $options = [
     'sellai_embeddings_complete',
     'sellai_embedding_failed',
     'sellai_synonyms',
+    'sellai_knowledge_base',
     'sellai_index_lock',
     'sellai_last_api_error',
     'sellai_rate_limits_migrated',

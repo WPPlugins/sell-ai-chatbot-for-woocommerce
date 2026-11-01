@@ -71,6 +71,13 @@ class SellAI_Frontend {
             'lead_capture_delay'   => (int) SellAI_Options::get( 'lead_capture_delay', 3 ),
             'privacy_url'          => get_privacy_policy_url(),
             'currency_symbol'  => html_entity_decode( get_woocommerce_currency_symbol() ),
+            // Shop price format for totals rendered in JS (e.g. "Est. total").
+            'price_format'     => [
+                'position'     => get_option( 'woocommerce_currency_pos', 'left' ),
+                'decimals'     => wc_get_price_decimals(),
+                'decimal_sep'  => wc_get_price_decimal_separator(),
+                'thousand_sep' => wc_get_price_thousand_separator(),
+            ],
             'i18n'             => SellAI_I18n::get_all(),
         ];
 
@@ -92,10 +99,21 @@ class SellAI_Frontend {
 });" );
     }
 
-    /** Delays plugin stylesheet link to priority 199, after all theme CSS */
+    /**
+     * Delays plugin stylesheet link to priority 199, after all theme CSS.
+     * The :root variables from the settings (inject_css_vars) are printed again right
+     * after the moved link: WordPress prints the inline style where the link used to
+     * be, and there the stylesheet's own :root defaults would override them.
+     */
     public static function push_style_last( $tag, $handle ) {
         if ( 'sellai-chat' !== $handle ) return $tag;
-        add_action( 'wp_head', function () use ( $tag ) { echo wp_kses( $tag, [ 'link' => [ 'rel' => [], 'id' => [], 'href' => [], 'media' => [], 'type' => [], 'crossorigin' => [] ] ] ); }, 199 );
+        $vars = (string) wp_styles()->print_inline_style( 'sellai-chat', false );
+        add_action( 'wp_head', function () use ( $tag, $vars ) {
+            echo wp_kses( $tag, [ 'link' => [ 'rel' => [], 'id' => [], 'href' => [], 'media' => [], 'type' => [], 'crossorigin' => [] ] ] );
+            if ( '' !== $vars ) {
+                echo "<style id='sellai-chat-vars'>" . wp_strip_all_tags( $vars ) . "</style>\n";
+            }
+        }, 199 );
         return '';
     }
 

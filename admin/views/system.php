@@ -128,7 +128,7 @@ $badge = function( $ok, $yes, $no ) use ( &$sellai_badge_kses ) {
             'sellai_conversions'  => __( 'Conversions', 'sell-ai-chatbot-for-woocommerce' ),
             'sellai_leads'        => __( 'Leads', 'sell-ai-chatbot-for-woocommerce' ),
             'sellai_search_index' => __( 'Search index', 'sell-ai-chatbot-for-woocommerce' ),
-            'sellai_knowledge_base'=> __( 'Knowledge base', 'sell-ai-chatbot-for-woocommerce' ),
+            // The knowledge base is an option (SellAI_Knowledge_Base::OPTION_KEY), not a table.
         ];
         // Extension point (I): Pro can register extra managed tables (e.g. sellai_embeddings).
         // No listeners by default = the current table list is displayed unchanged.
