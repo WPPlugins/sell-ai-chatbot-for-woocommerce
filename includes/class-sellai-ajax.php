@@ -49,6 +49,16 @@ class SellAI_Ajax {
             wp_send_json_error( $request_error );
         }
 
+        // Add-on reply (e.g. Pro order status) — before the FAQ and OpenAI.
+        $direct = self::pre_chat_reply( SellAI_Session::get_session_id(), $user_message, $current_product_id );
+        if ( $direct !== null ) {
+            $payload = [ 'reply' => $direct['message'], 'message' => $direct['message'], 'tokens' => 0 ];
+            if ( $direct['quick_replies'] ) {
+                $payload['quick_replies'] = $direct['quick_replies'];
+            }
+            wp_send_json_success( $payload );
+        }
+
         // FAQ auto-reply check
         $faq_answer = self::check_faq( $user_message );
         if ( $faq_answer !== null ) {
@@ -454,6 +464,23 @@ class SellAI_Ajax {
         $request_error = self::check_chat_request( $user_message );
         if ( $request_error ) {
             self::sse_error_exit( $request_error['message'] );
+        }
+
+        // Add-on reply (e.g. Pro order status) — before the FAQ and OpenAI.
+        $direct = self::pre_chat_reply( $session_id, $user_message, $current_product_id );
+        if ( $direct !== null ) {
+            if ( ! headers_sent() ) {
+                header( 'Content-Type: text/event-stream; charset=utf-8' );
+                header( 'Cache-Control: no-cache' );
+            }
+            $done = [ 'done' => true, 'product_cards' => [], 'cart_ids' => [], 'wishlist_ids' => [], 'lead_capture' => false, 'is_comparison' => false ];
+            if ( $direct['quick_replies'] ) {
+                $done['quick_replies'] = $direct['quick_replies'];
+            }
+            echo 'data: ' . wp_json_encode( [ 'text' => $direct['message'] ] ) . "\n\n";
+            echo 'data: ' . wp_json_encode( $done ) . "\n\n";
+            flush();
+            exit;
         }
 
         // FAQ auto-reply check (before SSE headers so we can output a single event and exit)
@@ -1246,6 +1273,63 @@ class SellAI_Ajax {
             return [ 'message' => $rate_error, 'rate_limited' => true ];
         }
         return null;
+    }
+
+    /**
+     * Lets an add-on answer a chat message itself (filter 'sellai_pre_chat_reply'),
+     * e.g. the Pro order status lookup. Runs after the request checks (rate limit)
+     * and before the FAQ, the daily limit and OpenAI. The answer is plain text
+     * (the widget renders Markdown links and bold), logged like an FAQ answer and
+     * not added to the OpenAI history.
+     *
+     * @return array{message: string, quick_replies: string[]}|null Null when no add-on answers.
+     */
+    private static function pre_chat_reply( string $session_id, string $user_message, int $product_id ): ?array {
+        /**
+         * Filters the answer to a chat message before the FAQ and OpenAI.
+         * Return null (default) to let the chat continue as usual.
+         *
+         * @since 1.5.2
+         *
+         * @param array|null $reply {
+         *     @type string   $message       Answer, plain text with Markdown links / bold. Required.
+         *     @type string[] $quick_replies Optional tappable answers (validated like QUICK_REPLIES).
+         *     @type string   $log_message   Optional text logged instead of the visitor's message,
+         *                                   e.g. with an e-mail address masked.
+         * }
+         * @param string $user_message Visitor's message (sanitized).
+         * @param array  $context {
+         *     @type string $session_id Chat session.
+         *     @type int    $product_id Product page the chat runs on, 0 elsewhere.
+         * }
+         */
+        $reply = apply_filters( 'sellai_pre_chat_reply', null, $user_message, [
+            'session_id' => $session_id,
+            'product_id' => $product_id,
+        ] );
+        if ( ! is_array( $reply ) || ! isset( $reply['message'] ) || ! is_string( $reply['message'] ) ) {
+            return null;
+        }
+        $message = trim( wp_strip_all_tags( $reply['message'] ) );
+        if ( $message === '' ) {
+            return null;
+        }
+        $message = mb_substr( $message, 0, 4000 );
+        $quick   = SellAI_Product_Context::sanitize_quick_replies( $reply['quick_replies'] ?? [] );
+        $logged  = isset( $reply['log_message'] ) && is_string( $reply['log_message'] )
+            ? sanitize_textarea_field( $reply['log_message'] )
+            : $user_message;
+
+        if ( SellAI_Options::get( 'enable_logging', 1 ) ) {
+            global $wpdb;
+            $table = $wpdb->prefix . 'sellai_chat_logs';
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- inserting into plugin-owned sellai_chat_logs table; no caching needed for write ops.
+            $wpdb->insert( $table, [ 'session_id' => $session_id, 'user_id' => get_current_user_id(), 'role' => 'user', 'message' => $logged, 'tokens_used' => 0, 'created_at' => current_time( 'mysql' ) ] );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- same table, assistant log entry.
+            $wpdb->insert( $table, [ 'session_id' => $session_id, 'user_id' => 0, 'role' => 'assistant', 'message' => $message, 'tokens_used' => 0, 'created_at' => current_time( 'mysql' ) ] );
+        }
+
+        return [ 'message' => $message, 'quick_replies' => $quick ];
     }
 
     /**

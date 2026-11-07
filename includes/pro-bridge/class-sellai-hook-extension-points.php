@@ -60,6 +60,7 @@ class SellAI_Hook_Extension_Points {
 		 * sellai_conversation_ab_variant ( string $variant = '', string $session_id ) A/B test variant "<id>:<letter>" stored on a new conversation row; malformed values are dropped (1.5.0, SellAI_Conversations).
 		 * sellai_track_ab_impression ( bool $counted = false )             Widget event 'ab_impression' (an A/B variant was shown); the add-on counts it — no session, no sellai_conversions row (1.5.0, SellAI_Conversion).
 		 * sellai_ab_testing_available ( bool $available = false )          Adds the sellai_ab cookie to the suggested privacy policy text (1.5.0, SellAI_Privacy).
+		 * sellai_pre_chat_reply    ( ?array $reply = null, string $message, array $context ) Answer a chat message before the FAQ and OpenAI: [ 'message', 'quick_replies'?, 'log_message'? ]; null continues as usual (1.5.2, SellAI_Ajax).
 		 *
 		 * ── Actions ─────────────────────────────────────────────────────────
 		 *

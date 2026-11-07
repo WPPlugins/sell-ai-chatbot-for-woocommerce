@@ -4,7 +4,7 @@ Tags: woocommerce, chatbot, ai, openai, product search
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -202,6 +202,9 @@ No other external services are used by this plugin.
 
 == Changelog ==
 
+= 1.5.2 =
+* For developers: new filter `sellai_pre_chat_reply`. An add-on can answer a chat message itself, before the FAQ answers and OpenAI (Sell.AI Pro 5.1 uses it for order status in the chat). Without an add-on nothing changes.
+
 = 1.5.1 =
 * Fix: the accent colour, size and position from Settings → Appearance now apply in the store. Before, the widget always used the default colour and size.
 * Fix: "Est. total" uses the shop's price format (currency position, decimal and thousand separators).
@@ -297,6 +300,9 @@ No other external services are used by this plugin.
 * Initial release on WordPress.org
 
 == Upgrade Notice ==
+
+= 1.5.2 =
+Adds the extension point that Sell.AI Pro 5.1 needs for order status in the chat. No changes for the free chatbot.
 
 = 1.5.1 =
 The widget colour and size from Settings now apply in the store, and "Est. total" follows your shop's price format. Several smaller fixes.
