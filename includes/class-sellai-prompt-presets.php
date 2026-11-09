@@ -47,7 +47,7 @@ class SellAI_Prompt_Presets {
                 'hard_cap'     => false,
             ],
             'sales'   => [
-                'directive'    => 'Be persuasive and conversion-focused. Every response MUST end with a clear call to action (e.g. "Click Add to cart to get yours today").',
+                'directive'    => 'Be persuasive and conversion-focused. Every response MUST end with a clear call to action (e.g. tell them to click the add-to-cart button to get theirs today).',
                 'force_cta'    => true,
                 'prompt_cards' => 1,
                 'hard_cap'     => true,

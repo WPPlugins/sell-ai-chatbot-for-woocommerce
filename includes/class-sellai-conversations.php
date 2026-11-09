@@ -262,13 +262,24 @@ class SellAI_Conversations {
         }
         $transcript = mb_substr( $transcript, 0, 3000 );
 
-        $prompt = "Summarize this chat in 1-2 sentences. Focus on: what product the customer was looking for, any specific requirements (price, specs), and outcome (found/not found/added to cart). Be concise. Reply in English regardless of original language.\n\nConversation:\n{$transcript}";
+        // The summary is shown to the customer ("Your previous conversations"),
+        // so it is written in the chat language; the intent comes as a tag.
+        $language = self::summary_language();
+        $prompt   = "Summarize this chat in 1-2 short sentences for the customer, in {$language}. Focus on: what product the customer was looking for, any specific requirements (price, specs), and outcome (found/not found/added to cart). Be concise. Do not mention the assistant's internal tags.\n"
+            . "On a last separate line write exactly one tag: INTENT:ordered, INTENT:wishlist, INTENT:comparing, INTENT:interested or INTENT:browsing.\n\nConversation:\n{$transcript}";
 
-        $summary = trim( SellAI_OpenAI::chat_simple( $prompt, 'gpt-5-mini', 120 ) );
-        if ( ! $summary ) return false;
+        $raw = trim( SellAI_OpenAI::chat_simple( $prompt, 'gpt-5-mini', 160 ) );
+        if ( ! $raw ) return false;
 
-        // Detect intent from summary keywords
-        $intent = self::detect_intent_from_summary( $summary, $history );
+        $tag = '';
+        if ( preg_match( '/\bINTENT:\s*(ordered|wishlist|comparing|interested|browsing)\b/i', $raw, $m ) ) {
+            $tag = strtolower( $m[1] );
+        }
+        $summary = trim( (string) preg_replace( '/\s*\bINTENT:\s*\w*\s*/i', ' ', $raw ) );
+        if ( $summary === '' ) return false;
+
+        // The tag; without it, the keyword detection (English summaries).
+        $intent = $tag !== '' ? self::intent_from_actions( $history, $tag ) : self::detect_intent_from_summary( $summary, $history );
 
         global $wpdb;
         $wpdb->update(
@@ -279,6 +290,31 @@ class SellAI_Conversations {
             [ '%s' ]
         );
         return true;
+    }
+
+    /**
+     * Language name of the chat widget, for the summary prompt.
+     */
+    private static function summary_language(): string {
+        $names = [
+            'pl' => 'Polish', 'de' => 'German', 'fr' => 'French', 'es' => 'Spanish', 'it' => 'Italian',
+            'nl' => 'Dutch', 'cs' => 'Czech', 'pt' => 'Portuguese', 'sv' => 'Swedish', 'en' => 'English',
+        ];
+        $lang = strtolower( substr( SellAI_I18n::get_locale(), 0, 2 ) );
+        return $names[ $lang ] ?? 'the language of the conversation';
+    }
+
+    /**
+     * Intent from the model's tag; cart / wishlist directives in the
+     * conversation win, as in detect_intent_from_summary().
+     */
+    private static function intent_from_actions( array $history, string $tag ): string {
+        foreach ( array_slice( $history, -6 ) as $msg ) {
+            $content = is_string( $msg['content'] ?? null ) ? $msg['content'] : '';
+            if ( strpos( $content, 'ADD_TO_CART' ) !== false ) return 'ordered';
+            if ( strpos( $content, 'ADD_TO_WISHLIST' ) !== false ) return 'wishlist';
+        }
+        return $tag;
     }
 
     private static function detect_intent_from_summary( string $summary, array $history ): string {
@@ -352,7 +388,8 @@ class SellAI_Conversations {
 
         foreach ( $rows as &$row ) {
             $row['products'] = self::get_product_summaries( $row['product_ids'] );
-            $row['ago']      = self::human_time_diff( $row['last_message_at'] );
+            $row['ago']      = self::human_time_diff( $row['last_message_at'], true );
+            $row['ago_en']   = self::human_time_diff( $row['last_message_at'] );
         }
         return $rows;
     }
@@ -375,13 +412,23 @@ class SellAI_Conversations {
         return $out;
     }
 
-    private static function human_time_diff( string $mysql_date ): string {
+    /**
+     * "5m ago" (English, for the AI prompt) or, with $localized, the chat
+     * language text shown in the history panel ("5 min temu").
+     */
+    private static function human_time_diff( string $mysql_date, bool $localized = false ): string {
         $diff = time() - strtotime( $mysql_date );
-        if ( $diff < 60 )          return 'just now';
-        if ( $diff < 3600 )        return round( $diff / 60 ) . 'm ago';
-        if ( $diff < 86400 )       return round( $diff / 3600 ) . 'h ago';
-        if ( $diff < 86400 * 30 )  return round( $diff / 86400 ) . 'd ago';
-        return gmdate( 'd.m.Y', strtotime( $mysql_date ) );
+        if ( $diff >= 86400 * 30 ) return gmdate( 'd.m.Y', strtotime( $mysql_date ) );
+        if ( ! $localized ) {
+            if ( $diff < 60 )      return 'just now';
+            if ( $diff < 3600 )    return round( $diff / 60 ) . 'm ago';
+            if ( $diff < 86400 )   return round( $diff / 3600 ) . 'h ago';
+            return round( $diff / 86400 ) . 'd ago';
+        }
+        if ( $diff < 60 )          return SellAI_I18n::get( 'history_just_now' );
+        if ( $diff < 3600 )        return sprintf( SellAI_I18n::get( 'history_min_ago' ), (int) round( $diff / 60 ) );
+        if ( $diff < 86400 )       return sprintf( SellAI_I18n::get( 'history_hours_ago' ), (int) round( $diff / 3600 ) );
+        return sprintf( SellAI_I18n::get( 'history_days_ago' ), (int) round( $diff / 86400 ) );
     }
 
     /* ─────────────────────── AJAX: GET HISTORY ── */
@@ -621,7 +668,7 @@ class SellAI_Conversations {
         $lines = [];
         foreach ( $history as $conv ) {
             if ( ! $conv['summary'] ) continue;
-            $lines[] = "- [{$conv['ago']}] {$conv['summary']}";
+            $lines[] = "- [{$conv['ago_en']}] {$conv['summary']}";
         }
         if ( empty( $lines ) ) return '';
 

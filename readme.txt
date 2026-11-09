@@ -4,7 +4,7 @@ Tags: woocommerce, chatbot, ai, openai, product search
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.5.2
+Stable tag: 1.5.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -202,6 +202,13 @@ No other external services are used by this plugin.
 
 == Changelog ==
 
+= 1.5.3 =
+* Fix: the assistant could quote internal catalog codes such as "INSTOCK" to customers and guess dispatch or delivery times. It now describes availability in plain words and states delivery times only when the shop provides them.
+* Fix: the assistant named the cart button "Add to cart" in English even in a Polish or German chat. It now uses the button label exactly as the widget shows it, also in the automatic "Ready to order?" call to action.
+* Fix: in "Your previous conversations" the summaries are now written in the chat language (they were always in English), and "2d ago" / "3 msg" are translated. Summaries saved earlier stay as they are.
+* Product cards in the chat can show a delivery line under the stock label (filled by add-ons such as Sell.AI Chatbot Pro with Sell.AI Stock, e.g. "Ships today if you order by 14:00"). Without an add-on nothing changes.
+* For developers: new filters `sellai_catalog_product_line` (one product line of the catalog sent to the AI) and `sellai_product_card_extra` (delivery line of a product card).
+
 = 1.5.2 =
 * For developers: new filter `sellai_pre_chat_reply`. An add-on can answer a chat message itself, before the FAQ answers and OpenAI (Sell.AI Pro 5.1 uses it for order status in the chat). Without an add-on nothing changes.
 
@@ -300,6 +307,9 @@ No other external services are used by this plugin.
 * Initial release on WordPress.org
 
 == Upgrade Notice ==
+
+= 1.5.3 =
+Adds the extension points that Sell.AI Pro 5.3 needs for delivery times in the chat. No changes for the free chatbot.
 
 = 1.5.2 =
 Adds the extension point that Sell.AI Pro 5.1 needs for order status in the chat. No changes for the free chatbot.

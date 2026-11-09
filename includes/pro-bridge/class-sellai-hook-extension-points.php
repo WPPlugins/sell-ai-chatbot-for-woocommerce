@@ -61,6 +61,8 @@ class SellAI_Hook_Extension_Points {
 		 * sellai_track_ab_impression ( bool $counted = false )             Widget event 'ab_impression' (an A/B variant was shown); the add-on counts it — no session, no sellai_conversions row (1.5.0, SellAI_Conversion).
 		 * sellai_ab_testing_available ( bool $available = false )          Adds the sellai_ab cookie to the suggested privacy policy text (1.5.0, SellAI_Privacy).
 		 * sellai_pre_chat_reply    ( ?array $reply = null, string $message, array $context ) Answer a chat message before the FAQ and OpenAI: [ 'message', 'quick_replies'?, 'log_message'? ]; null continues as usual (1.5.2, SellAI_Ajax).
+		 * sellai_catalog_product_line ( string $line, WC_Product $product ) One product line of the catalog sent to the AI; append " | Field:value" (1.5.3, SellAI_Product_Context).
+		 * sellai_product_card_extra ( array $extra = [ 'delivery' => '' ], WC_Product $product, array $card ) Plain-text delivery line under the stock label of a chat product card (1.5.3, SellAI_Product_Context).
 		 *
 		 * ── Actions ─────────────────────────────────────────────────────────
 		 *

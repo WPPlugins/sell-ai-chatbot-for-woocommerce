@@ -568,6 +568,7 @@
             if (p.sku) html += '<div class="sellai-pcard-sku">SKU: ' + esc(p.sku) + '</div>';
             var stockLabel = p.stock_label || (p.in_stock ? i18n('in_stock') : i18n('unavailable'));
             html += '<div class="' + (p.in_stock ? 'sellai-stock-ok' : 'sellai-stock-none') + '">' + esc(stockLabel) + '</div>';
+            if (p.delivery) html += '<div class="sellai-pcard-delivery">' + esc(p.delivery) + '</div>';
             if (p.reason) html += '<div class="sellai-compare-reason">' + esc(p.reason) + '</div>';
             if (p.in_stock) {
                 html += '<div class="sellai-compare-actions">';
@@ -626,6 +627,7 @@
 
             var stockLabel = p.stock_label || (p.in_stock ? i18n('in_stock') : i18n('unavailable'));
             html += '<div class="' + (p.in_stock ? 'sellai-stock-ok' : 'sellai-stock-none') + '">' + escName(stockLabel) + '</div>';
+            if (p.delivery) html += '<div class="sellai-pcard-delivery">' + esc(p.delivery) + '</div>';
 
             if (p.reason) {
                 html += '<div class="sellai-pcard-reason">' + escName(p.reason) + '</div>';
@@ -1355,7 +1357,7 @@
                   + '<div class="sellai-hist-header">'
                   + '<span class="sellai-hist-icon">' + intent_icon + '</span>'
                   + '<span class="sellai-hist-ago">' + esc(conv.ago) + '</span>'
-                  + '<span class="sellai-hist-msgs">' + conv.message_count + ' msg</span>'
+                  + '<span class="sellai-hist-msgs">' + esc(i18n('history_msgs').replace('%d', parseInt(conv.message_count, 10) || 0)) + '</span>'
                   + '</div>'
                   + '<div class="sellai-hist-summary">' + esc(conv.summary || i18n('history_no_summary')) + '</div>'
                   + thumbs

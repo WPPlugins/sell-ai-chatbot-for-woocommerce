@@ -1732,7 +1732,8 @@ class SellAI_Ajax {
 
         // 3. CTA enforcement — buy intent but no add-to-cart/checkout phrase
         if ( $php_intent === 'buy' && ! preg_match( '/add to cart|dodaj do kosz|kup teraz|buy now|zamów|order now|checkout|przejdź do kasy/iu', $reply ) ) {
-            $append .= ' ' . SellAI_I18n::get( 'cta_order' );
+            // The CTA names the cart button exactly as the widget shows it.
+            $append .= ' ' . sprintf( SellAI_I18n::get( 'cta_order' ), trim( SellAI_I18n::get( 'btn_add_cart' ) ) );
         }
 
         return $append;

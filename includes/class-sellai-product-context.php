@@ -184,7 +184,10 @@ class SellAI_Product_Context {
         $p .= "- Adapt tone to detected intent: explore=informative, compare=analytical, buy=decisive.\n";
         $p .= "- Never hallucinate. Use ONLY data from the PRODUCT CATALOG.\n";
         $p .= "- Always move toward a purchase decision — every response should bring the customer closer to buying.\n";
-        $p .= "- NEVER claim you have added a product to the cart or performed any shop action. The customer clicks the buttons themselves. Say \"Click 'Add to cart'\" — NEVER \"I added it to your cart\".\n\n";
+        // Name the cart button exactly as the widget shows it (in the chat language).
+        $cart_label = str_replace( [ '"', "\n" ], [ "'", ' ' ], SellAI_I18n::get( 'btn_add_cart' ) );
+        $p .= "- NEVER claim you have added a product to the cart or performed any shop action. The customer clicks the buttons themselves. Say \"Click '{$cart_label}'\" — NEVER \"I added it to your cart\".\n";
+        $p .= "- The add-to-cart button on the product cards is labelled \"{$cart_label}\". When you mention it, use exactly this label, never an English or translated variant.\n\n";
 
         self::cut( $sections, 'sales_mission', $p );
 
@@ -204,6 +207,8 @@ class SellAI_Product_Context {
         $p .= "The PRODUCT CATALOG at the bottom is your ONLY source of truth about products.\n";
         $p .= "Rule 1: Every product in the catalog EXISTS and is REAL. Never deny its existence.\n";
         $p .= "Rule 2: The Stock field is authoritative. INSTOCK = available. OUTOFSTOCK = unavailable. Do not guess.\n";
+        $p .= "Rule 2a: Catalog field names and codes (INSTOCK, OUTOFSTOCK, BACKORDER, PriceRaw, PICKUP-ONLY, ShippingClass, [PREV], [ID:…], OnSale:YES …) are internal. Never show them to the customer, not even in quotes: say it in plain words in the customer's language (e.g. 'available', 'in stock', 'out of stock', 'on backorder').\n";
+        $p .= "Rule 2b: Never state dispatch or delivery times (\"ships tomorrow\", \"delivery in 1–2 days\") unless the catalog (ShipETA field) or the shop information in this prompt gives them. If they are not given, say you do not have the exact time and point to the product page or the shop's delivery information.\n";
         $p .= "Rule 3: Never invent products not in the catalog. Never claim a brand is absent if its products appear in the catalog.\n";
         $p .= "Rule 3a: BRAND QUERIES — CRITICAL: When a customer asks about a specific brand, you MUST NOT use your training knowledge to decide whether the store carries that brand. ONLY the PRODUCT CATALOG is authoritative. If the catalog contains products with that brand name in their title — the store SELLS that brand. Present those products immediately. NEVER say 'we don't carry [Brand]' or 'we don't have products from this brand' when products with that brand name appear in the catalog.\n";
         $p .= "Rule 3b: MULTI-PRODUCT QUERIES — When a customer asks for multiple products in one message (e.g. 'red dress and black shoes', 'laptop and mouse'), search the catalog for ALL of them. If the catalog contains products matching ANY of the requested items — show ALL matching products. Never say 'we don't have X' for any item if a matching product appears in the catalog.\n";
@@ -609,8 +614,8 @@ class SellAI_Product_Context {
         }
 
         $p .= "## PRODUCT CATALOG\n";
-        $p .= "Fields: [ID:xxx] [PREV?] Name | Price | PriceRaw | Stock | Categories | URL | OnSale | RegularPrice | Delivery | Dims | Weight | ShortDesc | Attributes\n";
-        $p .= "[PREV] = shown to this customer in an earlier message. Stock: INSTOCK / OUTOFSTOCK / BACKORDER / INSTOCK(N units)\n";
+        $p .= "Fields: [ID:xxx] [PREV?] Name | Price | PriceRaw | Stock | Categories | URL | OnSale | RegularPrice | Delivery | Dims | Weight | ShortDesc | Attributes | ShipETA (optional)\n";
+        $p .= "[PREV] = shown to this customer in an earlier message. Stock: INSTOCK / OUTOFSTOCK / BACKORDER / INSTOCK(N units). Delivery:PICKUP-ONLY = personal pickup only.\n";
         if ( $catalog_count > 0 && self::$is_approximate ) {
             $p .= "STATUS: {$catalog_count} APPROXIMATE match(es). No exact match found — these are the CLOSEST products the search engine returned.\n";
             $p .= "⚠ APPROXIMATE MATCH RULE: Present these products as similar/related alternatives. Say something like: 'I did not find an exact match for [query], but here are the closest products that may interest you'. NEVER say 'we don't have it' or 'we don't sell this'. Always show these products.\n";
@@ -1449,6 +1454,21 @@ class SellAI_Product_Context {
                 $line .= $rating_note;
             }
 
+            /**
+             * Filters one product line of the catalog sent to the AI
+             * ("[ID:12] Name | price | … | field:value"). Append " | Field:value"
+             * parts; a line break or a removed "[ID:n]" prefix drops the change.
+             *
+             * @since 1.5.3
+             *
+             * @param string     $line    Catalog line.
+             * @param WC_Product $product Product.
+             */
+            $filtered = apply_filters( 'sellai_catalog_product_line', $line, $product );
+            if ( is_string( $filtered ) && strpos( $filtered, "[ID:{$id}]" ) === 0 && strpbrk( $filtered, "\r\n" ) === false ) {
+                $line = mb_substr( $filtered, 0, mb_strlen( $line ) + 500 );
+            }
+
             $lines[] = $line;
         }
 
@@ -2185,7 +2205,7 @@ class SellAI_Product_Context {
             }
         }
 
-        return [
+        $card = [
             'id'            => $product_id,
             'name'          => html_entity_decode( $product->get_name(), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
             'price'         => $price_range_display ?: wp_strip_all_tags( wc_price( $product->get_price() ) ),
@@ -2199,6 +2219,27 @@ class SellAI_Product_Context {
             'variants'      => $variants,
             'sku'           => $product->get_sku(),
         ];
+
+        /**
+         * Filters the extra fields of a product card in the chat. Only
+         * 'delivery' is read: a plain-text line shown under the stock label
+         * (e.g. "Ships today if you order by 14:00"); '' shows none. The
+         * other fields cannot be changed here.
+         *
+         * @since 1.5.3
+         *
+         * @param array      $extra   [ 'delivery' => '' ].
+         * @param WC_Product $product Product.
+         * @param array      $card    Card data (read only).
+         */
+        $extra = apply_filters( 'sellai_product_card_extra', [ 'delivery' => '' ], $product, $card );
+        if ( is_array( $extra ) && isset( $extra['delivery'] ) && is_scalar( $extra['delivery'] ) ) {
+            $delivery = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) $extra['delivery'] ) ) );
+            if ( $delivery !== '' ) {
+                $card['delivery'] = mb_substr( $delivery, 0, 160 );
+            }
+        }
+        return $card;
     }
 
     /**

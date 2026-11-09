@@ -1381,6 +1381,13 @@ img.sellai-fp-brand-logo-img {
 .sellai-wishlist-label { font-weight: 600 !important; }
 
 /* ── Stock status badges ── */
+.sellai-pcard-delivery {
+    display:     block !important;
+    margin-top:  3px !important;
+    font-size:   11px !important;
+    line-height: 1.35 !important;
+    color:       #475569 !important;
+}
 .sellai-stock-ok {
     display:       inline-block !important;
     font-size:     10px !important;
