@@ -1,38 +1,18 @@
 <?php
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 if ( ! defined( 'ABSPATH' ) ) exit; ?>
-<div class="wrap sellai-admin-wrap">
-
-<!-- Top bar -->
-<div class="sa-topbar">
-    <div class="sa-topbar-left">
-        <img src="<?php echo esc_url( plugins_url( 'admin/images/sellia-icon.svg', SELLAI_PLUGIN_FILE ) ); ?>" alt="Sell.AI" class="sa-topbar-logo-img">
-        <div>
-            <h1><?php esc_html_e( 'Settings', 'sell-ai-chatbot-for-woocommerce' ); ?> <span class="sa-pill">v<?php echo esc_html( SELLAI_VERSION ); ?></span></h1>
-        </div>
-    </div>
-    <div class="sa-topbar-right">
-        <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-dashboard' ) ); ?>" class="sa-btn sa-btn-secondary">← <?php esc_html_e( 'Dashboard', 'sell-ai-chatbot-for-woocommerce' ); ?></a>
-    </div>
-</div>
+<?php require_once __DIR__ . '/settings-fields.php'; ?>
+<?php SellAI_Admin::page_header( 'sellai-settings', $tabs, (string) $tab ); ?>
 
 <?php if ( isset( $_GET['settings-updated'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
 <div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Settings saved.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></div>
 <?php endif; ?>
 
-<!-- Tab nav -->
-<div class="sa-tab-nav">
-    <?php foreach ( $tabs as $slug => $label ) : ?>
-    <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-settings&tab=' . $slug ) ); ?>"
-       class="<?php echo esc_attr( $tab === $slug ? 'active' : '' ); ?>">
-        <?php echo esc_html( $label ); ?>
-    </a>
-    <?php endforeach; ?>
-</div>
+
 
 <?php
-// Advanced tab: persona / industry saved before 1.5.0 (own form, outside the settings form).
-if ( $tab === 'advanced' ) {
+// Assistant tab: persona / industry saved before 1.5.0 (own form, outside the settings form).
+if ( $tab === 'assistant' ) {
     SellAI_Admin::render_legacy_prompt_notice();
 }
 ?>
@@ -40,152 +20,107 @@ if ( $tab === 'advanced' ) {
 <form id="sellai-settings-form" class="sa-settings-form" data-tab="<?php echo esc_attr( $tab ); ?>">
 <?php wp_nonce_field( 'sellai_save_tab', 'sellai_tab_nonce' ); ?>
 <input type="hidden" name="tab" value="<?php echo esc_attr( $tab === 'advanced' ? 'advanced_all' : $tab ); ?>" />
+<?php /* 2.0: five simple tabs as in Sell.AI Services. "advanced" (Limits and data) is still saved as "advanced_all" for add-ons. */ ?>
 <?php /* license tab removed in free version */ ?>
 <div id="sellai-save-notice" style="display:none;margin-bottom:12px;" class="notice is-dismissible"></div>
 
-<?php /* ════════════════════════════════════ TAB: API ══ */ if ( $tab === 'api' ) : ?>
+<?php /* ══ TAB: AI connection (as in Sell.AI Services) ══ */ if ( $tab === 'api' ) : ?>
 
 <div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'OpenAI Connection', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-    <table class="form-table">
-        <tr>
-            <th><label for="sellai_api_key"><?php esc_html_e( 'API Key', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <?php
-                $has_key       = (string) $opts['openai_api_key'] !== '';
-                $key_hint      = $has_key ? '••••••••' . substr( (string) $opts['openai_api_key'], -4 ) : 'sk-…';
-                $can_set_key   = SellAI_Options::can_change_api_key();
-                ?>
-                <div style="display:flex;gap:8px;align-items:center;">
-                    <?php if ( $can_set_key ) : ?>
-                    <input type="password" id="sellai_api_key" name="sellai_settings[openai_api_key]"
-                           value=""
-                           placeholder="<?php echo esc_attr( $key_hint ); ?>"
-                           data-has-key="<?php echo $has_key ? '1' : '0'; ?>"
-                           class="regular-text" autocomplete="new-password" />
-                    <?php else : ?>
-                    <?php /* Shop Managers: masked key only; the hidden field (no name, not submitted) lets "Test" check the saved key. */ ?>
-                    <code><?php echo esc_html( $has_key ? $key_hint : '—' ); ?></code>
-                    <input type="hidden" id="sellai_api_key" value="" data-has-key="<?php echo $has_key ? '1' : '0'; ?>" />
-                    <?php endif; ?>
-                    <button type="button" id="sellai-test-btn" class="sa-btn sa-btn-secondary"><?php esc_html_e( 'Test', 'sell-ai-chatbot-for-woocommerce' ); ?></button>
-                    <span id="sellai-test-result"></span>
-                </div>
-                <?php if ( $can_set_key ) : ?>
-                <div id="sellai-api-key-saved"<?php if ( ! $has_key ) : ?> style="display:none"<?php endif; ?>>
-                <p class="description"><?php esc_html_e( 'A key is saved. Leave the field empty to keep it, or paste a new key to replace it.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-                <label style="display:inline-block;margin-top:4px;"><input type="checkbox" id="sellai_api_key_remove" name="sellai_settings[openai_api_key_remove]" value="1" />
-                    <?php esc_html_e( 'Remove the saved API key', 'sell-ai-chatbot-for-woocommerce' ); ?></label>
-                </div>
-                <?php else : ?>
-                <p class="description sellai-api-key-admin-only"><?php echo esc_html( SellAI_I18n::ui( 'api_key_admin_only', 'Only an administrator can change the API key.' ) ); ?></p>
-                <?php endif; ?>
-                <p class="description"><?php /* translators: %s: URL link to platform.openai.com */ printf( esc_html__( 'Get your key at %s.', 'sell-ai-chatbot-for-woocommerce' ), '<a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a>' ); ?></p>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_model"><?php esc_html_e( 'Model', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <select id="sellai_model" name="sellai_settings[openai_model]">
-                    <?php foreach ( [
-                        'gpt-5'       => __( 'GPT-5 (recommended)', 'sell-ai-chatbot-for-woocommerce' ),
-                        'gpt-5-mini'  => __( 'GPT-5 Mini — fast and cheap', 'sell-ai-chatbot-for-woocommerce' ),
-                    ] as $v => $l ) : ?>
-                    <option value="<?php echo esc_attr($v); ?>" <?php selected($opts['openai_model'],$v); ?>><?php echo esc_html($l); ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_max_tokens"><?php esc_html_e( 'Max tokens', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <input type="number" id="sellai_max_tokens" name="sellai_settings[max_tokens]"
-                       value="<?php echo esc_attr($opts['max_tokens']); ?>" min="100" max="4000" class="small-text" />
-                <p class="description"><?php esc_html_e( 'Max response length (100–4000). Default: 600.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_temperature"><?php esc_html_e( 'Temperature', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <input type="number" id="sellai_temperature" name="sellai_settings[temperature]"
-                       value="<?php echo esc_attr($opts['temperature']); ?>" min="0" max="1" step="0.1" class="small-text" />
-                <p class="description"><?php esc_html_e( 'Response creativity (0–1). Lower = more predictable.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-            </td>
-        </tr>
+    <h2><?php esc_html_e( 'AI connection', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+    <table class="form-table" role="presentation">
+    <?php sellai_settings_row( $opts, 'global_enabled', 'bool', __( 'Chat enabled', 'sell-ai-chatbot-for-woocommerce' ), __( 'Show the chat on the website.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <tr><th scope="row"><label for="sellai_api_key"><?php esc_html_e( 'OpenAI API key', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th><td>
+        <?php
+        $has_key     = (string) $opts['openai_api_key'] !== '';
+        $key_hint    = $has_key ? __( 'Saved (enter a new key to replace it)', 'sell-ai-chatbot-for-woocommerce' ) : 'sk-...';
+        $can_set_key = SellAI_Options::can_change_api_key();
+        ?>
+        <?php if ( $can_set_key ) : ?>
+            <input type="password" id="sellai_api_key" name="sellai_settings[openai_api_key]" value="" placeholder="<?php echo esc_attr( $key_hint ); ?>" data-has-key="<?php echo $has_key ? '1' : '0'; ?>" class="regular-text" autocomplete="new-password" />
+        <?php else : ?>
+            <code><?php echo esc_html( $has_key ? '••••••••' . substr( (string) $opts['openai_api_key'], -4 ) : '—' ); ?></code>
+            <input type="hidden" id="sellai_api_key" value="" data-has-key="<?php echo $has_key ? '1' : '0'; ?>" />
+        <?php endif; ?>
+        <button type="button" id="sellai-test-btn" class="button"><?php esc_html_e( 'Test connection', 'sell-ai-chatbot-for-woocommerce' ); ?></button>
+        <span id="sellai-test-result" aria-live="polite"></span>
+        <p class="description"><?php echo $can_set_key ? esc_html__( 'Create a key at platform.openai.com → API keys. OpenAI bills you directly for usage.', 'sell-ai-chatbot-for-woocommerce' ) : esc_html( SellAI_I18n::ui( 'api_key_admin_only', 'Only an administrator can change the API key.' ) ); ?></p>
+        <?php if ( $can_set_key ) : ?>
+            <input type="hidden" id="sellai_api_key_remove" name="sellai_settings[openai_api_key_remove]" value="" />
+            <p id="sellai-api-key-saved"<?php if ( ! $has_key ) : ?> style="display:none"<?php endif; ?>><button type="button" class="button-link button-link-delete" onclick="if(confirm('<?php echo esc_js( __( 'Remove the saved API key', 'sell-ai-chatbot-for-woocommerce' ) ); ?>?')){document.getElementById('sellai_api_key_remove').value='1';jQuery('#sellai-settings-form').trigger('submit');}"><?php esc_html_e( 'Remove the saved API key', 'sell-ai-chatbot-for-woocommerce' ); ?></button></p>
+        <?php endif; ?>
+    </td></tr>
+    <?php sellai_settings_row( $opts, 'openai_model', 'model', __( 'Model', 'sell-ai-chatbot-for-woocommerce' ), __( 'GPT-5 gives the best answers; GPT-5 mini is faster and cheaper.', 'sell-ai-chatbot-for-woocommerce' ), [ 'choices' => [ 'gpt-5' => 'GPT-5', 'gpt-5-mini' => 'GPT-5 mini', 'gpt-5-nano' => 'GPT-5 nano', 'gpt-4.1-mini' => 'GPT-4.1 mini', 'gpt-4o-mini' => 'GPT-4o mini' ] ] ); ?>
+    <?php sellai_settings_row( $opts, 'max_tokens', 'int', __( 'Max reply length (tokens)', 'sell-ai-chatbot-for-woocommerce' ), __( 'About 600 is enough for a few sentences.', 'sell-ai-chatbot-for-woocommerce' ), [ 'min' => 100, 'max' => 4000 ] ); ?>
+    <?php sellai_settings_row( $opts, 'temperature', 'float', __( 'Creativity', 'sell-ai-chatbot-for-woocommerce' ), __( '0 = precise, 1 = more varied. Ignored by GPT-5 models.', 'sell-ai-chatbot-for-woocommerce' ), [ 'min' => 0, 'max' => 1 ] ); ?>
     </table>
 </div>
 
-<div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'Chatbot status', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-    <?php
-    $is_on      = (bool) SellAI_Options::get( 'global_enabled', 1 );
-    $toggle_url = wp_nonce_url( admin_url( 'admin.php?action=sellai_toggle_global&state=' . ( $is_on ? 0 : 1 ) ), 'sellai_toggle_global' );
-    ?>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;">
-        <div>
-            <strong><?php echo $is_on ? esc_html__( 'Chatbot active', 'sell-ai-chatbot-for-woocommerce' ) : esc_html__( 'Chatbot disabled', 'sell-ai-chatbot-for-woocommerce' ); ?></strong>
-            <p class="description" style="margin:2px 0 0;"><?php esc_html_e( 'Quick enable/disable without changing settings.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;">
-            <span class="sa-badge <?php echo esc_attr( $is_on ? 'sa-badge-green' : 'sa-badge-red' ); ?>">
-                <span class="sa-dot <?php echo esc_attr( $is_on ? 'sa-dot-green' : 'sa-dot-red' ); ?>"></span>
-                <?php echo $is_on ? esc_html__( 'Online', 'sell-ai-chatbot-for-woocommerce' ) : esc_html__( 'Offline', 'sell-ai-chatbot-for-woocommerce' ); ?>
-            </span>
-            <a href="<?php echo esc_url($toggle_url); ?>" class="sa-btn sa-btn-secondary">
-                <?php echo $is_on ? esc_html__( 'Disable', 'sell-ai-chatbot-for-woocommerce' ) : esc_html__( 'Enable', 'sell-ai-chatbot-for-woocommerce' ); ?>
-            </a>
-        </div>
-    </div>
-</div>
+<?php /* ══ TAB: Assistant ══ */ elseif ( $tab === 'assistant' ) : ?>
 
+<div class="sa-card">
+    <h2><?php esc_html_e( 'Assistant', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+    <table class="form-table" role="presentation">
+    <?php sellai_settings_row( $opts, 'response_tone', 'select', __( 'Tone', 'sell-ai-chatbot-for-woocommerce' ), '', [ 'choices' => [ 'friendly' => __( 'Friendly', 'sell-ai-chatbot-for-woocommerce' ), 'formal' => __( 'Professional', 'sell-ai-chatbot-for-woocommerce' ), 'casual' => __( 'Casual', 'sell-ai-chatbot-for-woocommerce' ) ] ] ); ?>
+    <?php sellai_settings_row( $opts, 'store_faq', 'textarea', __( 'Additional information', 'sell-ai-chatbot-for-woocommerce' ), __( 'Anything else the assistant may tell customers that is not in the products, the WooCommerce settings or the knowledge base. The assistant does not invent facts that are not in your data.', 'sell-ai-chatbot-for-woocommerce' ), [ 'rows' => 8 ] ); ?>
+    <?php sellai_settings_row( $opts, 'system_prompt', 'textarea', __( 'Extra instructions', 'sell-ai-chatbot-for-woocommerce' ), __( 'Optional, e.g. "Always mention free returns."', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'response_length', 'select', __( 'Reply length', 'sell-ai-chatbot-for-woocommerce' ), '', [ 'choices' => [ 'concise' => __( 'Concise', 'sell-ai-chatbot-for-woocommerce' ), 'balanced' => __( 'Balanced', 'sell-ai-chatbot-for-woocommerce' ), 'detailed' => __( 'Detailed', 'sell-ai-chatbot-for-woocommerce' ) ] ] ); ?>
+    <?php sellai_settings_row( $opts, 'sales_mode', 'select', __( 'Sales mode', 'sell-ai-chatbot-for-woocommerce' ), __( 'Passive: answers questions without pushing products. Active: recommends products naturally. Aggressive: recommends products in every answer and ends with a call to action.', 'sell-ai-chatbot-for-woocommerce' ), [ 'choices' => [ 'passive' => __( 'Passive', 'sell-ai-chatbot-for-woocommerce' ), 'active' => __( 'Active', 'sell-ai-chatbot-for-woocommerce' ), 'aggressive' => __( 'Aggressive', 'sell-ai-chatbot-for-woocommerce' ) ] ] ); ?>
+    <?php sellai_settings_row( $opts, 'use_emoji', 'bool', __( 'Emoji', 'sell-ai-chatbot-for-woocommerce' ), __( 'Use emoji in replies.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    </table>
+</div>
 <details class="sa-card">
-    <summary><?php esc_html_e( 'Shortcodes', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
+    <summary><?php esc_html_e( 'More', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
     <div class="sa-details-body">
-    <table class="form-table">
-        <tr>
-            <th><?php esc_html_e( 'Embedded chat', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
-            <td><code style="font-size:14px;padding:5px 10px;background:var(--sa-bg);border-radius:6px;display:inline-block;">[sellai_chatbot]</code>
-                <p class="description"><?php esc_html_e( 'Embeds the chat widget in page content.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></td>
-        </tr>
-        <tr>
-            <th><?php esc_html_e( 'Full screen', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
-            <td><code style="font-size:14px;padding:5px 10px;background:var(--sa-bg);border-radius:6px;display:inline-block;">[sellai_fullpage]</code>
-                <p class="description"><?php esc_html_e( 'Full page dedicated to chat.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></td>
-        </tr>
+    <table class="form-table" role="presentation">
+    <?php sellai_settings_row( $opts, 'store_language', 'select', __( 'Reply language', 'sell-ai-chatbot-for-woocommerce' ), __( 'Automatic: the assistant replies in the language the customer writes in.', 'sell-ai-chatbot-for-woocommerce' ), [ 'choices' => [ 'auto' => __( 'Automatic', 'sell-ai-chatbot-for-woocommerce' ), 'Polish' => 'Polski', 'English' => 'English', 'German' => 'Deutsch', 'French' => 'Français', 'Spanish' => 'Español', 'Italian' => 'Italiano', 'Dutch' => 'Nederlands', 'Czech' => 'Čeština', 'Portuguese' => 'Português', 'Swedish' => 'Svenska' ] ] ); ?>
+    <?php sellai_settings_row( $opts, 'forbidden_topics', 'textarea', __( 'Forbidden topics', 'sell-ai-chatbot-for-woocommerce' ), __( 'Topics the assistant does not talk about, one per line.', 'sell-ai-chatbot-for-woocommerce' ), [ 'rows' => 3 ] ); ?>
+    <?php sellai_settings_row( $opts, 'terms_url', 'url', __( 'Terms page', 'sell-ai-chatbot-for-woocommerce' ), __( 'The assistant links it for questions about purchase conditions.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'faq_auto_replies', 'textarea', __( 'Ready answers without AI', 'sell-ai-chatbot-for-woocommerce' ), __( 'One per line: question|answer. Answered without calling the AI.', 'sell-ai-chatbot-for-woocommerce' ), [ 'rows' => 5 ] ); ?>
     </table>
     </div>
 </details>
+<p class="description"><a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-search-ai&tab=knowledge' ) ); ?>"><?php esc_html_e( 'Pages of your site (shipping, returns, FAQ): knowledge base →', 'sell-ai-chatbot-for-woocommerce' ); ?></a></p>
+<?php sellai_upgrade_banner(
+    SellAI_I18n::ui( 'upgrade_persona_title', 'AI persona & industry templates' ),
+    SellAI_I18n::ui( 'upgrade_persona_desc', 'Sell.AI Pro lets you choose a sales personality for the assistant (sales agent, expert advisor, stylist) and tailor its questions and advice to your industry with ready-made templates.' )
+); ?>
 
-<?php /* ══════════════════════════════ TAB: DESIGN ══ */ elseif ( $tab === 'design' ) : ?>
-
-<div style="display:flex;gap:16px;">
-<div style="flex:1;min-width:0;">
+<?php /* ══ TAB: Chat window ══ */ elseif ( $tab === 'design' ) : ?>
 
 <div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'Appearance', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-    <table class="form-table">
+    <h2><?php esc_html_e( 'Chat window', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+    <table class="form-table" role="presentation">
+    <?php sellai_settings_row( $opts, 'chat_title', 'text', __( 'Chat title', 'sell-ai-chatbot-for-woocommerce' ), '' ); ?>
+    <?php sellai_settings_row( $opts, 'welcome_message', 'textarea', __( 'Welcome message', 'sell-ai-chatbot-for-woocommerce' ), '', [ 'rows' => 3, 'value' => SellAI_Options::decode_emoji( (string) $opts['welcome_message'] ) ] ); ?>
+    <?php sellai_settings_row( $opts, 'quick_replies', 'textarea', __( 'Quick replies', 'sell-ai-chatbot-for-woocommerce' ), __( 'One per line, up to 4. Shown as buttons under the welcome message.', 'sell-ai-chatbot-for-woocommerce' ), [ 'rows' => 4, 'value' => SellAI_Options::quick_replies_field(), 'placeholder' => implode( "\n", SellAI_Options::default_quick_replies() ) ] ); ?>
         <tr>
-            <th><label for="sellai_chat_title"><?php esc_html_e( 'Chatbot name', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><input type="text" id="sellai_chat_title" name="sellai_settings[chat_title]"
-                       value="<?php echo esc_attr($opts['chat_title']); ?>" class="regular-text" /></td>
-        </tr>
-        <tr>
-            <th><label for="sellai_welcome_message"><?php esc_html_e( 'Welcome message', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><textarea id="sellai_welcome_message" name="sellai_settings[welcome_message]"
-                          rows="3" class="large-text"><?php echo esc_textarea( SellAI_Options::decode_emoji( (string) $opts['welcome_message'] ) ); ?></textarea></td>
-        </tr>
-        <tr>
-            <th><label for="sellai_placeholder_text"><?php esc_html_e( 'Message input placeholder', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><input type="text" id="sellai_placeholder_text" name="sellai_settings[placeholder_text]"
-                       value="<?php echo esc_attr( $opts['placeholder_text'] ); ?>" class="large-text" /></td>
-        </tr>
-        <tr>
-            <th><label for="sellai_primary_color"><?php esc_html_e( 'Accent color', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
+            <th><?php esc_html_e( 'Style', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
             <td>
-                <input type="text" id="sellai_primary_color" name="sellai_settings[primary_color]"
-                       value="<?php echo esc_attr($opts['primary_color']); ?>" class="sellai-color-field" data-default-color="#7c3aed" />
+                <fieldset class="sellai-styles">
+                    <legend class="screen-reader-text"><?php esc_html_e( 'Style', 'sell-ai-chatbot-for-woocommerce' ); ?></legend>
+                    <?php
+                    $sellai_styles = [
+                        'classic' => __( 'Classic', 'sell-ai-chatbot-for-woocommerce' ),
+                        'soft'    => __( 'Soft', 'sell-ai-chatbot-for-woocommerce' ),
+                        'minimal' => __( 'Minimal', 'sell-ai-chatbot-for-woocommerce' ),
+                        'bold'    => __( 'Bold', 'sell-ai-chatbot-for-woocommerce' ),
+                    ];
+                    foreach ( $sellai_styles as $sellai_style => $sellai_style_label ) :
+                        ?>
+                        <label class="sellai-style-option">
+                            <input type="radio" name="sellai_settings[widget_style]" value="<?php echo esc_attr( $sellai_style ); ?>" <?php checked( (string) ( $opts['widget_style'] ?? 'classic' ), $sellai_style ); ?> />
+                            <img src="<?php echo esc_url( SELLAI_PLUGIN_URL . 'admin/images/style-' . $sellai_style . '.png' ); ?>" alt="" width="152" height="200" loading="lazy" />
+                            <span><?php echo esc_html( $sellai_style_label ); ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </fieldset>
+                <p class="description"><?php esc_html_e( 'All styles use your colour.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
             </td>
         </tr>
+    <?php sellai_settings_row( $opts, 'primary_color', 'color', __( 'Colour', 'sell-ai-chatbot-for-woocommerce' ), '' ); ?>
+    <?php sellai_settings_row( $opts, 'position', 'select', __( 'Position', 'sell-ai-chatbot-for-woocommerce' ), '', [ 'choices' => [ 'bottom-right' => __( 'Bottom right', 'sell-ai-chatbot-for-woocommerce' ), 'bottom-left' => __( 'Bottom left', 'sell-ai-chatbot-for-woocommerce' ) ] ] ); ?>
+    <?php sellai_settings_row( $opts, 'placeholder_text', 'text', __( 'Message field placeholder', 'sell-ai-chatbot-for-woocommerce' ), '' ); ?>
         <tr>
             <th><?php esc_html_e( 'Button icon', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
             <td>
@@ -235,22 +170,25 @@ if ( $tab === 'advanced' ) {
                 </div>
             </td>
         </tr>
-        <tr>
-            <th><?php esc_html_e( 'Button position', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
-            <td>
-                <select name="sellai_settings[position]">
-                    <option value="bottom-right" <?php selected($opts['position'],'bottom-right'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_pos_bottom_right', 'Bottom right' ) ); ?></option>
-                    <option value="bottom-left"  <?php selected($opts['position'],'bottom-left'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_pos_bottom_left', 'Bottom left' ) ); ?></option>
-                </select>
-            </td>
-        </tr>
+    <?php sellai_settings_row( $opts, 'show_on_mobile', 'bool', __( 'Phones', 'sell-ai-chatbot-for-woocommerce' ), __( 'Show the chat on phones.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'hide_on_pages', 'textarea', __( 'Hide on pages', 'sell-ai-chatbot-for-woocommerce' ), __( 'Page IDs, slugs or URL paths, separated by commas or new lines.', 'sell-ai-chatbot-for-woocommerce' ), [ 'rows' => 2 ] ); ?>
     </table>
 </div>
-
+<div class="sa-card">
+    <h2><?php esc_html_e( 'Products in the chat', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+    <table class="form-table" role="presentation">
+    <?php sellai_settings_row( $opts, 'show_product_cards', 'bool', __( 'Product cards', 'sell-ai-chatbot-for-woocommerce' ), __( 'Show products as cards.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'enable_cart_add', 'bool', __( 'Add to cart', 'sell-ai-chatbot-for-woocommerce' ), __( '"Add to cart" button on the cards.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'enable_wishlist', 'bool', __( 'Wishlist', 'sell-ai-chatbot-for-woocommerce' ), __( '"Add to wishlist" button (needs YITH WooCommerce Wishlist or a compatible plugin).', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    </table>
+</div>
 <details class="sa-card">
-    <summary><?php esc_html_e( 'Advanced positioning', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
+    <summary><?php esc_html_e( 'More', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
     <div class="sa-details-body">
-    <table class="form-table">
+    <table class="form-table" role="presentation">
+    <?php sellai_settings_row( $opts, 'quick_actions_enabled', 'bool', __( 'Quick replies', 'sell-ai-chatbot-for-woocommerce' ), __( 'Show the quick replies.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'auto_open', 'bool', __( 'Open by itself', 'sell-ai-chatbot-for-woocommerce' ), __( 'Open the chat by itself after the number of seconds below.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'auto_open_delay', 'int', __( 'Open after (seconds)', 'sell-ai-chatbot-for-woocommerce' ), '', [ 'min' => 1, 'max' => 60 ] ); ?>
         <tr>
             <th><?php esc_html_e( 'Button offset', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
             <td>
@@ -290,50 +228,6 @@ if ( $tab === 'advanced' ) {
                 </div>
             </td>
         </tr>
-    </table>
-    </div>
-</details>
-
-<div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'Behaviour', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-    <table class="form-table">
-        <tr>
-            <th><?php esc_html_e( 'Visibility', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
-            <td>
-                <label><input type="checkbox" name="sellai_settings[show_on_mobile]" value="1" <?php checked($opts['show_on_mobile'],1); ?> />
-                    <?php esc_html_e( 'Show on mobile devices', 'sell-ai-chatbot-for-woocommerce' ); ?></label>
-            </td>
-        </tr>
-        <tr>
-            <th><?php esc_html_e( 'Auto-open', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
-            <td>
-                <label><input type="checkbox" name="sellai_settings[auto_open]" value="1" <?php checked($opts['auto_open'],1); ?> />
-                    <?php esc_html_e( 'Open automatically after', 'sell-ai-chatbot-for-woocommerce' ); ?>
-                    <input type="number" name="sellai_settings[auto_open_delay]"
-                           value="<?php echo esc_attr($opts['auto_open_delay']); ?>" min="1" max="60" class="small-text" style="width:50px;margin:0 4px;" />
-                    <?php esc_html_e( 'seconds', 'sell-ai-chatbot-for-woocommerce' ); ?></label>
-            </td>
-        </tr>
-        <tr>
-            <th><?php esc_html_e( 'Product cards', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
-            <td>
-                <label><input type="checkbox" name="sellai_settings[show_product_cards]" value="1" <?php checked($opts['show_product_cards'],1); ?> />
-                    <?php esc_html_e( 'Display products as cards', 'sell-ai-chatbot-for-woocommerce' ); ?></label><br>
-                <label><input type="checkbox" name="sellai_settings[enable_cart_add]" value="1" <?php checked($opts['enable_cart_add'],1); ?> />
-                    <?php esc_html_e( '"Add to cart" button in cards', 'sell-ai-chatbot-for-woocommerce' ); ?></label><br>
-                <label><input type="checkbox" name="sellai_settings[enable_wishlist]" value="1" <?php checked($opts['enable_wishlist']??0,1); ?> />
-                    <?php echo esc_html( SellAI_I18n::ui( 'field_wishlist', '"Add to wishlist" button' ) ); ?></label>
-                <p class="description" style="margin-top:4px;"><?php echo esc_html( SellAI_I18n::ui( 'desc_wishlist', 'Requires YITH WooCommerce Wishlist or compatible plugin.' ) ); ?></p>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_products_in_context"><?php esc_html_e( 'Products in context', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <input type="number" id="sellai_products_in_context" name="sellai_settings[products_in_context]"
-                       value="<?php echo esc_attr($opts['products_in_context']); ?>" min="5" max="100" class="small-text" />
-                <p class="description"><?php esc_html_e( 'How many products AI considers per response (5–100).', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-            </td>
-        </tr>
         <tr>
             <th><?php esc_html_e( 'Product cards shown', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
             <td>
@@ -354,429 +248,42 @@ if ( $tab === 'advanced' ) {
                 <p class="description"><?php esc_html_e( 'Min — minimum cards shown per response (0 = no minimum). Max — hard cap on cards per response (1–20).', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
             </td>
         </tr>
-    </table>
-</div>
-
-<details class="sa-card">
-    <summary><?php esc_html_e( 'Quick actions', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
-    <div class="sa-details-body">
-    <table class="form-table">
-        <tr>
-            <th><?php esc_html_e( 'Enable', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
-            <td><label><input type="checkbox" name="sellai_settings[quick_actions_enabled]" value="1"
-                <?php checked($opts['quick_actions_enabled'],1); ?> /> <?php esc_html_e( 'Show quick action buttons below message input', 'sell-ai-chatbot-for-woocommerce' ); ?></label></td>
-        </tr>
-        <?php for ( $i = 1; $i <= 3; $i++ ) : ?>
-        <tr>
-            <th><?php /* translators: %d: action number */ echo esc_html( sprintf( __( 'Action %d', 'sell-ai-chatbot-for-woocommerce' ), (int) $i ) ); ?></th>
-            <td>
-                <input type="text" name="sellai_settings[quick_action_<?php echo (int) $i; ?>_label]"
-                       value="<?php echo esc_attr($opts["quick_action_{$i}_label"]); ?>"
-                       class="regular-text" placeholder="<?php esc_attr_e( 'Label', 'sell-ai-chatbot-for-woocommerce' ); ?>" style="margin-bottom:4px;" /><br>
-                <input type="text" name="sellai_settings[quick_action_<?php echo (int) $i; ?>_msg]"
-                       value="<?php echo esc_attr($opts["quick_action_{$i}_msg"]); ?>"
-                       class="regular-text" placeholder="<?php esc_attr_e( 'Message to send', 'sell-ai-chatbot-for-woocommerce' ); ?>" />
-            </td>
-        </tr>
-        <?php endfor; ?>
+    <?php sellai_settings_row( $opts, 'products_in_context', 'int', __( 'Products considered per reply', 'sell-ai-chatbot-for-woocommerce' ), __( '5–100.', 'sell-ai-chatbot-for-woocommerce' ), [ 'min' => 5, 'max' => 100 ] ); ?>
+    <tr><th scope="row"><?php esc_html_e( 'Shortcodes', 'sell-ai-chatbot-for-woocommerce' ); ?></th><td><code>[sellai_chatbot]</code> <?php esc_html_e( 'chat in the page content', 'sell-ai-chatbot-for-woocommerce' ); ?><br><code>[sellai_fullpage]</code> <?php esc_html_e( 'full page chat', 'sell-ai-chatbot-for-woocommerce' ); ?></td></tr>
     </table>
     </div>
 </details>
 
-</div><!-- col left -->
 
-<!-- Live preview -->
-<div style="flex-shrink:0;width:280px;position:sticky;top:32px;align-self:flex-start;">
-    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--sa-text-3);margin-bottom:8px;"><?php esc_html_e( 'Live preview', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-    <div id="sellai-live-preview" style="position:static;transform:none;pointer-events:auto;flex-direction:column;">
-        <div class="sellai-preview-window">
-            <div class="sellai-preview-header" id="sellai-preview-header" style="background:<?php echo esc_attr($opts['primary_color']); ?>;">
-                <div class="sellai-preview-avatar" id="sellai-preview-avatar" style="background:<?php echo esc_attr($opts['primary_color']); ?>;border-radius:8px;"></div>
-                <div>
-                    <div class="sellai-preview-title" id="sellai-preview-title"><?php echo esc_html($opts['chat_title']); ?></div>
-                    <div class="sellai-preview-status">● <?php esc_html_e( 'Online', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-                </div>
-            </div>
-            <div class="sellai-preview-messages">
-                <div class="sellai-preview-bubble" id="sellai-preview-bubble"><?php echo esc_html( mb_substr( SellAI_Options::decode_emoji( (string) $opts['welcome_message'] ), 0, 80 ) ); ?></div>
-            </div>
-            <div class="sellai-preview-input">
-                <span class="sellai-preview-placeholder"><?php esc_html_e( 'Write a message…', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-                <div class="sellai-preview-send-btn" id="sellai-preview-send" style="background:<?php echo esc_attr($opts['primary_color']); ?>">➤</div>
-            </div>
-        </div>
-        <div class="sellai-preview-toggle" id="sellai-preview-toggle" style="align-self:flex-end;background:<?php echo esc_attr($opts['primary_color']); ?>;">&#9679;</div>
-    </div>
-</div>
-
-</div><!-- flex row -->
-
-<?php /* ════════════════════════════════ TAB: ADVANCED ══ */ elseif ( $tab === 'advanced' ) : ?>
+<?php /* ══ TAB: Enquiries (as in Sell.AI Services) ══ */ elseif ( $tab === 'contact' ) : ?>
 
 <div class="sa-card">
-    <div class="sa-card-title"><?php echo esc_html( SellAI_I18n::ui( 'section_language', 'Language settings' ) ); ?></div>
-    <table class="form-table">
-        <tr>
-            <th><label for="sellai_admin_locale"><?php echo esc_html( SellAI_I18n::ui( 'field_admin_locale', 'Admin panel language' ) ); ?></label></th>
-            <td>
-                <select id="sellai_admin_locale" name="sellai_settings[admin_locale]">
-                    <?php foreach ( SellAI_I18n::available_admin_locales() as $v => $l ) : ?>
-                    <option value="<?php echo esc_attr( $v ); ?>" <?php selected( $opts['admin_locale'] ?? '', $v ); ?>><?php echo esc_html( $l ); ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <p class="description"><?php echo esc_html( SellAI_I18n::ui( 'desc_admin_locale', 'Language for admin panel UI elements, notifications and error messages.' ) ); ?></p>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_widget_locale"><?php echo esc_html( SellAI_I18n::ui( 'field_widget_locale', 'Widget language' ) ); ?></label></th>
-            <td>
-                <select id="sellai_widget_locale" name="sellai_settings[widget_locale]">
-                    <?php foreach ( SellAI_I18n::available_locales() as $v => $l ) : ?>
-                    <option value="<?php echo esc_attr( $v ); ?>" <?php selected( $opts['widget_locale'] ?? 'auto', $v ); ?>><?php echo esc_html( $l ); ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <p class="description"><?php echo esc_html( SellAI_I18n::ui( 'desc_widget_locale', 'Language of the chat widget buttons and labels (buttons, placeholders, error messages).' ) ); ?></p>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_store_language"><?php echo esc_html( SellAI_I18n::ui( 'field_ai_lang', 'AI response language' ) ); ?></label></th>
-            <td>
-                <select id="sellai_store_language" name="sellai_settings[store_language]">
-                    <option value="auto" <?php selected( $opts['store_language'] ?? 'auto', 'auto' ); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_lang_auto', "Auto — match customer's language" ) ); ?></option>
-                    <?php foreach ( [
-                        'Polish'     => 'Polish',
-                        'English'    => 'English',
-                        'German'     => 'German',
-                        'French'     => 'French',
-                        'Spanish'    => 'Spanish',
-                        'Italian'    => 'Italian',
-                        'Dutch'      => 'Dutch',
-                        'Czech'      => 'Czech',
-                        'Portuguese' => 'Portuguese',
-                        'Swedish'    => 'Swedish',
-                    ] as $v => $l ) : ?>
-                    <option value="<?php echo esc_attr( $v ); ?>" <?php selected( $opts['store_language'] ?? 'auto', $v ); ?>><?php echo esc_html( $l ); ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <p class="description"><?php echo esc_html( SellAI_I18n::ui( 'desc_ai_lang', 'Force the AI to always respond in this language, regardless of the language the customer writes in.' ) ); ?></p>
-            </td>
-        </tr>
+    <h2><?php esc_html_e( 'Enquiries', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+    <table class="form-table" role="presentation">
+    <?php sellai_settings_row( $opts, 'lead_capture_enabled', 'bool', __( 'Enquiry form', 'sell-ai-chatbot-for-woocommerce' ), __( 'The assistant offers a short form when a customer wants help from a person, a quote or a bulk order, or to be contacted.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'lead_open', 'select', __( 'How the form opens', 'sell-ai-chatbot-for-woocommerce' ), __( 'With a button, the customer decides when to leave their details.', 'sell-ai-chatbot-for-woocommerce' ), [ 'choices' => [ 'button' => __( 'The assistant shows a "Leave your contact details" button (recommended)', 'sell-ai-chatbot-for-woocommerce' ), 'auto' => __( 'The form opens by itself', 'sell-ai-chatbot-for-woocommerce' ) ] ] ); ?>
+    <?php sellai_settings_row( $opts, 'lead_notify_email', 'email', __( 'Send enquiries to', 'sell-ai-chatbot-for-woocommerce' ), __( 'Empty = the site admin e-mail.', 'sell-ai-chatbot-for-woocommerce' ), [ 'placeholder' => (string) get_option( 'admin_email' ) ] ); ?>
+    <?php sellai_settings_row( $opts, 'lead_confirm_message', 'textarea', __( 'Confirmation in the chat', 'sell-ai-chatbot-for-woocommerce' ), '', [ 'rows' => 2, 'placeholder' => SellAI_Leads::default_confirm_message() ] ); ?>
+    <?php sellai_settings_row( $opts, 'privacy_url', 'url', __( 'Privacy policy link', 'sell-ai-chatbot-for-woocommerce' ), __( 'Shown next to the consent checkbox. Empty = the privacy policy page set in Settings → Privacy.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'lead_customer_email', 'bool', __( 'Confirmation e-mail', 'sell-ai-chatbot-for-woocommerce' ), __( 'Also send a confirmation e-mail to the customer (when they gave an e-mail address).', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'lead_customer_subject', 'text', __( 'Confirmation subject', 'sell-ai-chatbot-for-woocommerce' ), __( 'Empty = "We have received your enquiry".', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'lead_customer_body', 'textarea', __( 'Confirmation text', 'sell-ai-chatbot-for-woocommerce' ), __( 'Empty = a short default text. You can use {name} and {business}.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
     </table>
 </div>
-
-<div class="sa-card">
-    <div class="sa-card-title"><?php echo esc_html( SellAI_I18n::ui( 'section_ai_prompt', 'AI Prompt' ) ); ?></div>
-    <table class="form-table">
-        <tr>
-            <th><label for="sellai_response_tone"><?php echo esc_html( SellAI_I18n::ui( 'field_tone', 'Response tone' ) ); ?></label></th>
-            <td>
-                <select id="sellai_response_tone" name="sellai_settings[response_tone]">
-                    <option value="formal"   <?php selected($opts['response_tone'],'formal'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_tone_formal', 'Formal' ) ); ?></option>
-                    <option value="friendly" <?php selected($opts['response_tone'],'friendly'); ?>><?php echo esc_html( SellAI_I18n::ui( 'tone_friendly', 'Friendly' ) ); ?></option>
-                    <option value="casual"   <?php selected($opts['response_tone'],'casual'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_tone_casual', 'Casual' ) ); ?></option>
-                </select>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_response_length"><?php echo esc_html( SellAI_I18n::ui( 'field_length', 'Response length' ) ); ?></label></th>
-            <td>
-                <select id="sellai_response_length" name="sellai_settings[response_length]">
-                    <option value="concise"  <?php selected($opts['response_length'],'concise'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_len_concise', 'Concise' ) ); ?></option>
-                    <option value="balanced" <?php selected($opts['response_length'],'balanced'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_len_balanced', 'Balanced' ) ); ?></option>
-                    <option value="detailed" <?php selected($opts['response_length'],'detailed'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_len_detailed', 'Detailed' ) ); ?></option>
-                </select>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_sales_mode"><?php echo esc_html( SellAI_I18n::ui( 'field_sales_mode', 'Sales mode' ) ); ?></label></th>
-            <td>
-                <select id="sellai_sales_mode" name="sellai_settings[sales_mode]">
-                    <option value="passive"    <?php selected($opts['sales_mode'],'passive'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_mode_passive', 'Passive' ) ); ?></option>
-                    <option value="active"     <?php selected($opts['sales_mode'],'active'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_mode_active', 'Active' ) ); ?></option>
-                    <option value="aggressive" <?php selected($opts['sales_mode'],'aggressive'); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_mode_aggressive', 'Aggressive sales' ) ); ?></option>
-                </select>
-                <p class="description"><?php echo esc_html( SellAI_I18n::ui( 'desc_sales_mode', 'Passive: answers questions without pushing products. Active: recommends products naturally (default). Aggressive sales: recommends products in every answer and ends with a call to action.' ) ); ?></p>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_store_faq"><?php esc_html_e( 'Store FAQ', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><textarea id="sellai_store_faq" name="sellai_settings[store_faq]"
-                          rows="4" class="large-text"><?php echo esc_textarea($opts['store_faq']??''); ?></textarea>
-                <p class="description"><?php esc_html_e( 'Info about shipping, returns, etc. — AI will use this.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></td>
-        </tr>
-        <tr>
-            <th><label for="sellai_system_prompt"><?php esc_html_e( 'Custom instructions', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><textarea id="sellai_system_prompt" name="sellai_settings[system_prompt]"
-                          rows="5" class="large-text"><?php echo esc_textarea($opts['system_prompt']??''); ?></textarea>
-                <p class="description"><?php esc_html_e( 'Additional instructions appended to every system prompt.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></td>
-        </tr>
-        <tr>
-            <th><label for="sellai_forbidden_topics"><?php esc_html_e( 'Forbidden topics', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><textarea id="sellai_forbidden_topics" name="sellai_settings[forbidden_topics]"
-                          rows="3" class="large-text"><?php echo esc_textarea($opts['forbidden_topics']??''); ?></textarea></td>
-        </tr>
-        <tr>
-            <th><?php esc_html_e( 'Options', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
-            <td>
-                <label><input type="checkbox" name="sellai_settings[use_emoji]" value="1" <?php checked($opts['use_emoji'],1); ?> /> <?php esc_html_e( 'Use emoji in responses', 'sell-ai-chatbot-for-woocommerce' ); ?></label><br>
-                <label style="margin-top:6px;display:inline-block;"><?php esc_html_e( 'Conversation memory:', 'sell-ai-chatbot-for-woocommerce' ); ?>
-                    <input type="number" name="sellai_settings[history_turns]"
-                           value="<?php echo esc_attr($opts['history_turns']); ?>" min="1" max="30" class="small-text" style="width:50px;margin:0 4px;" /> <?php esc_html_e( 'turns', 'sell-ai-chatbot-for-woocommerce' ); ?></label>
-            </td>
-        </tr>
-    </table>
-</div>
-
-<?php sellai_upgrade_banner(
-    SellAI_I18n::ui( 'upgrade_persona_title', 'AI persona & industry templates' ),
-    SellAI_I18n::ui( 'upgrade_persona_desc', 'Sell.AI Pro lets you choose a sales personality for the assistant (sales agent, expert advisor, stylist) and tailor its questions and advice to your industry with ready-made templates.' )
-); ?>
-
 <details class="sa-card">
-    <summary><?php esc_html_e( 'Rate limiting (anti-bot)', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
+    <summary><?php esc_html_e( 'More', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
     <div class="sa-details-body">
-    <table class="form-table">
+    <table class="form-table" role="presentation">
+    <?php sellai_settings_row( $opts, 'lead_notify_admin', 'bool', __( 'E-mail to you', 'sell-ai-chatbot-for-woocommerce' ), __( 'Send me each enquiry with an AI summary of the conversation.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
         <tr>
-            <th><label><?php esc_html_e( 'Per session', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <input type="number" name="sellai_settings[msg_limit_session]"
-                       value="<?php echo esc_attr($opts['msg_limit_session'] ?? 0); ?>"
-                       min="0" max="500" class="small-text" />
-                <span style="margin-left:5px"><?php esc_html_e( 'messages (0 = unlimited)', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-                <p class="description"><?php esc_html_e( 'Max messages per single chat session. Resets when the customer clears the chat.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-            </td>
-        </tr>
-        <tr>
-            <th><label><?php esc_html_e( 'Per IP / hour', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <input type="number" name="sellai_settings[msg_limit_hour]"
-                       value="<?php echo esc_attr($opts['msg_limit_hour'] ?? 0); ?>"
-                       min="0" max="1000" class="small-text" />
-                <span style="margin-left:5px"><?php esc_html_e( 'messages (0 = unlimited)', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-                <p class="description"><?php esc_html_e( 'Max messages from the same IP address within one hour. Effective against simple bots.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-                <p class="description"><?php
-                    /* translators: %s: filter name */
-                    printf( esc_html__( 'Behind Cloudflare, a load balancer or another proxy all visitors may share one IP address — provide the real visitor IP with the %s filter.', 'sell-ai-chatbot-for-woocommerce' ), '<code>sellai_client_ip</code>' );
-                ?></p>
-            </td>
-        </tr>
-        <tr>
-            <th><label><?php esc_html_e( 'Per IP / day', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <input type="number" name="sellai_settings[msg_limit_day]"
-                       value="<?php echo esc_attr($opts['msg_limit_day'] ?? 0); ?>"
-                       min="0" max="5000" class="small-text" />
-                <span style="margin-left:5px"><?php esc_html_e( 'messages (0 = unlimited)', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-                <p class="description"><?php esc_html_e( 'Max messages from the same IP address within 24 hours. Catches slow bots that stay under the hourly limit.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_daily_request_limit"><?php esc_html_e( 'Site-wide daily limit', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <input type="number" id="sellai_daily_request_limit" name="sellai_settings[daily_request_limit]"
-                       value="<?php echo esc_attr( $opts['daily_request_limit'] ?? 1000 ); ?>"
-                       min="0" max="1000000" class="small-text" style="width:90px;" />
-                <span style="margin-left:5px"><?php esc_html_e( 'AI requests per day (0 = unlimited)', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-                <p class="description"><?php esc_html_e( 'Cost safety net for the whole store. When reached, the chat shows a "temporarily unavailable" message until the next day (UTC) and no OpenAI requests are made.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-            </td>
-        </tr>
-    </table>
-    </div>
-</details>
-
-<div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'Logs & Data', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-    <table class="form-table">
-        <tr>
-            <th><?php esc_html_e( 'Logging', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
-            <td><label><input type="checkbox" name="sellai_settings[enable_logging]" value="1" <?php checked($opts['enable_logging'],1); ?> />
-                <?php esc_html_e( 'Save all conversations to the database', 'sell-ai-chatbot-for-woocommerce' ); ?></label></td>
-        </tr>
-        <tr>
-            <th><label><?php esc_html_e( 'Log retention', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><input type="number" name="sellai_settings[log_retention_days]"
-                       value="<?php echo esc_attr($opts['log_retention_days']); ?>" min="1" max="365" class="small-text" />
-                <span style="margin-left:5px"><?php esc_html_e( 'days', 'sell-ai-chatbot-for-woocommerce' ); ?></span></td>
-        </tr>
-        <tr>
-            <th><label for="sellai_lead_retention_days"><?php esc_html_e( 'Lead retention', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><input type="number" id="sellai_lead_retention_days" name="sellai_settings[lead_retention_days]"
-                       value="<?php echo esc_attr( $opts['lead_retention_days'] ?? 365 ); ?>" min="0" max="3650" class="small-text" />
-                <span style="margin-left:5px"><?php esc_html_e( 'days (0 = keep forever)', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-                <p class="description"><?php esc_html_e( 'Captured email leads older than this are deleted automatically.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></td>
-        </tr>
-        <tr>
-            <th><label for="sellai_history_retention_days"><?php esc_html_e( 'Conversation history retention', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><input type="number" id="sellai_history_retention_days" name="sellai_settings[history_retention_days]"
-                       value="<?php echo esc_attr( $opts['history_retention_days'] ?? 180 ); ?>" min="0" max="3650" class="small-text" />
-                <span style="margin-left:5px"><?php esc_html_e( 'days (0 = keep forever)', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-                <p class="description"><?php esc_html_e( 'Conversation summaries and viewed-product history older than this are deleted automatically.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></td>
-        </tr>
-        <?php sellai_upgrade_banner(
-            __( 'Email Reports', 'sell-ai-chatbot-for-woocommerce' ),
-            __( 'Pro emails you a daily or weekly report with conversations, new leads, chat-assisted orders and revenue — so you stay informed without logging in to WordPress.', 'sell-ai-chatbot-for-woocommerce' )
-        ); ?>
-    </table>
-</div>
-
-<details class="sa-card">
-    <summary><?php esc_html_e( 'Product filtering', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
-    <div class="sa-details-body">
-    <table class="form-table">
-        <tr>
-            <th><label><?php esc_html_e( 'Blacklist (exclude)', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><textarea name="sellai_settings[product_blacklist]" rows="2" class="large-text"
-                          placeholder="<?php esc_attr_e( 'Product IDs separated by commas', 'sell-ai-chatbot-for-woocommerce' ); ?>"><?php echo esc_textarea($opts['product_blacklist']??''); ?></textarea></td>
-        </tr>
-        <tr>
-            <th><label><?php esc_html_e( 'Whitelist (only these)', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><textarea name="sellai_settings[product_whitelist]" rows="2" class="large-text"
-                          placeholder="<?php esc_attr_e( 'Empty = all products', 'sell-ai-chatbot-for-woocommerce' ); ?>"><?php echo esc_textarea($opts['product_whitelist']??''); ?></textarea></td>
-        </tr>
-        <tr>
-            <th><label><?php esc_html_e( 'Hide on pages', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><textarea name="sellai_settings[hide_on_pages]" rows="2" class="large-text"
-                          placeholder="<?php esc_attr_e( 'e.g. 42, checkout, my-account/orders', 'sell-ai-chatbot-for-woocommerce' ); ?>"><?php echo esc_textarea($opts['hide_on_pages']??''); ?></textarea>
-                <p class="description"><?php esc_html_e( 'Page/post IDs, slugs or URL paths, separated by commas or new lines. A path also hides the chat on its sub-pages.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></td>
-        </tr>
-    </table>
-    </div>
-</details>
-
-<details class="sa-card">
-    <summary><?php esc_html_e( 'Content sources (FAQ, Privacy Policy, Terms)', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
-    <div class="sa-details-body">
-    <p style="font-weight:600;margin:0 0 8px;font-size:13px;"><?php esc_html_e( 'FAQ page', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-    <table class="form-table">
-        <tr>
-            <th><label for="sellai_faq_url"><?php esc_html_e( 'FAQ page URL', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                    <input type="url" id="sellai_faq_url" name="sellai_settings[faq_url]"
-                           value="<?php echo esc_attr($opts['faq_url']??''); ?>"
-                           class="regular-text" placeholder="https://yourstore.com/faq" />
-                    <button type="button" id="sellai-btn-fetch-faq" class="sa-btn sa-btn-secondary"
-                            data-doc-key="faq" data-source="faq_url">
-                        ↓ <?php esc_html_e( 'Fetch content', 'sell-ai-chatbot-for-woocommerce' ); ?>
-                    </button>
-                    <span id="sellai-fetch-faq-status" style="font-size:13px;"></span>
-                </div>
-                <p class="description"><?php esc_html_e( 'AI will read this page and use it to answer customer questions about shipping, returns, etc. Click "Fetch content" after saving the URL to download and index the page.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-                <?php
-                $has_faq_doc = trim( get_option('sellai_doc_faq','') ) !== '';
-                if ( $has_faq_doc ) :
-                    $faq_len = mb_strlen( get_option('sellai_doc_faq','') );
-                ?>
-                <div style="margin-top:8px;padding:8px 12px;background:var(--sa-surface);border:1px solid var(--sa-border-soft);border-radius:var(--sa-r-sm);display:flex;align-items:center;gap:10px;">
-                    <span style="color:var(--sa-green);">✓ <?php /* translators: %d: character count */ echo esc_html( sprintf( __( 'Page indexed (%d characters)', 'sell-ai-chatbot-for-woocommerce' ), $faq_len ) ); ?></span>
-                    <button type="button" class="sa-btn sa-btn-danger" style="font-size:11px;padding:3px 8px;"
-                            onclick="if(confirm('<?php esc_attr_e( 'Delete the indexed FAQ content?', 'sell-ai-chatbot-for-woocommerce' ); ?>')){jQuery.post(SellAI_Admin.ajaxurl,{action:'sellai_delete_faq_doc',nonce:SellAI_Admin.nonce},function(){location.reload();});}">
-                        <?php esc_html_e( 'Delete content', 'sell-ai-chatbot-for-woocommerce' ); ?>
-                    </button>
-                </div>
-                <?php endif; ?>
-            </td>
-        </tr>
-    </table>
-
-    <p style="font-weight:600;margin:20px 0 8px;font-size:13px;"><?php esc_html_e( 'Privacy Policy &amp; Terms', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-    <table class="form-table">
-        <tr>
-            <th><label for="sellai_privacy_url"><?php esc_html_e( 'Privacy policy URL', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <input type="url" id="sellai_privacy_url" name="sellai_settings[privacy_url]"
-                       value="<?php echo esc_attr($opts['privacy_url']??''); ?>"
-                       class="regular-text" placeholder="https://yourstore.com/privacy-policy" />
-                <p class="description"><?php esc_html_e( 'If provided, AI will direct customers to this page for GDPR/privacy questions.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-                <?php
-                $has_privacy_doc = trim( get_option('sellai_doc_privacy','') ) !== '';
-                if ( $has_privacy_doc ) : ?>
-                <div style="margin-top:8px;padding:8px 12px;background:var(--sa-surface);border:1px solid var(--sa-border-soft);border-radius:var(--sa-r-sm);display:flex;align-items:center;gap:10px;">
-                    <span style="color:var(--sa-green);">✓ <?php esc_html_e( 'PDF/DOCX document uploaded', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-                    <button type="button" class="sa-btn sa-btn-danger" style="font-size:11px;padding:3px 8px;"
-                            onclick="if(confirm('<?php esc_attr_e( 'Delete the uploaded privacy policy document?', 'sell-ai-chatbot-for-woocommerce' ); ?>')){jQuery('#sellai_delete_doc_privacy').val('1');jQuery('#sellai-settings-form').submit();}">
-                        <?php esc_html_e( 'Delete document', 'sell-ai-chatbot-for-woocommerce' ); ?>
-                    </button>
-                    <input type="hidden" id="sellai_delete_doc_privacy" name="sellai_delete_doc_privacy" value="" />
-                </div>
-                <?php else : ?>
-                <div style="margin-top:8px;">
-                    <label style="font-size:12px;color:var(--sa-text-2);"><?php esc_html_e( 'Or upload a PDF/DOCX/TXT file (content will be read by AI):', 'sell-ai-chatbot-for-woocommerce' ); ?></label><br>
-                    <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
-                        <input type="file" id="sellai_doc_privacy_file" accept=".pdf,.docx,.txt" style="font-size:12px;" />
-                        <button type="button" class="sa-btn sa-btn-secondary sellai-upload-doc-btn"
-                                data-input="sellai_doc_privacy_file" data-doc-key="privacy">↑ <?php esc_html_e( 'Upload', 'sell-ai-chatbot-for-woocommerce' ); ?></button>
-                        <span id="sellai-doc-status-privacy" style="font-size:12px;"></span>
-                    </div>
-                </div>
-                <?php endif; ?>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_terms_url"><?php esc_html_e( 'Terms of service URL', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <input type="url" id="sellai_terms_url" name="sellai_settings[terms_url]"
-                       value="<?php echo esc_attr($opts['terms_url']??''); ?>"
-                       class="regular-text" placeholder="https://yourstore.com/terms" />
-                <p class="description"><?php esc_html_e( 'If provided, AI will direct customers to this page for returns/purchase conditions questions.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-                <?php
-                $has_terms_doc = trim( get_option('sellai_doc_terms','') ) !== '';
-                if ( $has_terms_doc ) : ?>
-                <div style="margin-top:8px;padding:8px 12px;background:var(--sa-surface);border:1px solid var(--sa-border-soft);border-radius:var(--sa-r-sm);display:flex;align-items:center;gap:10px;">
-                    <span style="color:var(--sa-green);">✓ <?php esc_html_e( 'PDF/DOCX document uploaded', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-                    <button type="button" class="sa-btn sa-btn-danger" style="font-size:11px;padding:3px 8px;"
-                            onclick="if(confirm('<?php esc_attr_e( 'Delete the uploaded terms document?', 'sell-ai-chatbot-for-woocommerce' ); ?>')){jQuery('#sellai_delete_doc_terms').val('1');jQuery('#sellai-settings-form').submit();}">
-                        <?php esc_html_e( 'Delete document', 'sell-ai-chatbot-for-woocommerce' ); ?>
-                    </button>
-                    <input type="hidden" id="sellai_delete_doc_terms" name="sellai_delete_doc_terms" value="" />
-                </div>
-                <?php else : ?>
-                <div style="margin-top:8px;">
-                    <label style="font-size:12px;color:var(--sa-text-2);"><?php esc_html_e( 'Or upload a PDF/DOCX/TXT file:', 'sell-ai-chatbot-for-woocommerce' ); ?></label><br>
-                    <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
-                        <input type="file" id="sellai_doc_terms_file" accept=".pdf,.docx,.txt" style="font-size:12px;" />
-                        <button type="button" class="sa-btn sa-btn-secondary sellai-upload-doc-btn"
-                                data-input="sellai_doc_terms_file" data-doc-key="terms">↑ <?php esc_html_e( 'Upload', 'sell-ai-chatbot-for-woocommerce' ); ?></button>
-                        <span id="sellai-doc-status-terms" style="font-size:12px;"></span>
-                    </div>
-                </div>
-                <?php endif; ?>
-            </td>
-        </tr>
-    </table>
-
-    <p style="font-weight:600;margin:20px 0 8px;font-size:13px;"><?php esc_html_e( 'FAQ auto-replies', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-    <table class="form-table">
-        <tr>
-            <th><label><?php esc_html_e( 'Question|Answer pairs', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td><textarea name="sellai_settings[faq_auto_replies]" rows="5" class="large-text"
-                          placeholder="<?php esc_attr_e( "What is the delivery time?|Shipping takes 1-3 days.\nHow to return a product?|You have 14 days to return.", 'sell-ai-chatbot-for-woocommerce' ); ?>"><?php echo esc_textarea($opts['faq_auto_replies']??''); ?></textarea>
-                <p class="description"><?php /* translators: %s: format example code */ printf( esc_html__( 'Format: %s — one pair per line. Answered without calling the OpenAI API.', 'sell-ai-chatbot-for-woocommerce' ), '<code>question|answer</code>' ); ?></p></td>
-        </tr>
-    </table>
-    </div>
-</details>
-
-<div class="sa-card">
-    <div class="sa-card-title"><?php esc_html_e( 'Lead Capture', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-    <table class="form-table">
-        <tr>
-            <th><label><?php esc_html_e( 'Enable lead capture', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <label><input type="checkbox" name="sellai_settings[lead_capture_enabled]" value="1"
-                    <?php checked( $opts['lead_capture_enabled'] ?? 0, 1 ); ?> />
-                    <?php esc_html_e( 'Collect customer emails via the chatbot', 'sell-ai-chatbot-for-woocommerce' ); ?></label>
-                <p class="description"><?php esc_html_e( 'When enabled, the chatbot can show a lead capture form to collect customer contact information.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
-            </td>
-        </tr>
-        <tr>
-            <th><label for="sellai_lead_capture_trigger"><?php esc_html_e( 'Trigger mode', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
+            <th><label for="sellai_lead_capture_trigger"><?php esc_html_e( 'Also offer the form', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
             <td>
                 <select id="sellai_lead_capture_trigger" name="sellai_settings[lead_capture_trigger]">
                     <option value="out_of_stock" <?php selected( $opts['lead_capture_trigger'] ?? 'out_of_stock', 'out_of_stock' ); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_lead_oos', 'Out of stock — show form when product is unavailable' ) ); ?></option>
                     <option value="after_n_messages" <?php selected( $opts['lead_capture_trigger'] ?? 'out_of_stock', 'after_n_messages' ); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_lead_after_n', 'After N messages — show form after a number of user messages' ) ); ?></option>
                     <option value="proactive" <?php selected( $opts['lead_capture_trigger'] ?? 'out_of_stock', 'proactive' ); ?>><?php echo esc_html( SellAI_I18n::ui( 'opt_lead_proactive', 'Proactive — offer the email form once, after the first answer' ) ); ?></option>
                 </select>
+                <p class="description"><?php esc_html_e( 'The form is always offered when the customer asks to be contacted.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
             </td>
         </tr>
         <tr id="sellai-lead-delay-row" style="<?php echo esc_attr( ( $opts['lead_capture_trigger'] ?? 'out_of_stock' ) === 'after_n_messages' ? '' : 'display:none;' ); ?>">
@@ -788,42 +295,33 @@ if ( $tab === 'advanced' ) {
                 <p class="description"><?php esc_html_e( 'Number of user messages before the lead form appears automatically.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
             </td>
         </tr>
-        <tr>
-            <th><label><?php esc_html_e( 'Email notification', 'sell-ai-chatbot-for-woocommerce' ); ?></label></th>
-            <td>
-                <label><input type="checkbox" name="sellai_settings[lead_notify_admin]" value="1"
-                    <?php checked( $opts['lead_notify_admin'] ?? 1, 1 ); ?> />
-                    <?php esc_html_e( 'Notify admin by email when a new lead is captured', 'sell-ai-chatbot-for-woocommerce' ); ?></label>
-            </td>
-        </tr>
+    </table>
+    </div>
+</details>
+
+<?php /* ══ TAB: Limits and data (as in Sell.AI Services) ══ */ elseif ( $tab === 'advanced' ) : ?>
+
+<div class="sa-card">
+    <h2><?php esc_html_e( 'Limits and data', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+    <table class="form-table" role="presentation">
+    <?php sellai_settings_row( $opts, 'msg_limit_session', 'int', __( 'Messages per conversation', 'sell-ai-chatbot-for-woocommerce' ), __( '0 = no limit.', 'sell-ai-chatbot-for-woocommerce' ), [ 'max' => 500 ] ); ?>
+    <?php sellai_settings_row( $opts, 'msg_limit_hour', 'int', __( 'Messages per visitor per hour', 'sell-ai-chatbot-for-woocommerce' ), __( 'Counted by IP address. 0 = no limit.', 'sell-ai-chatbot-for-woocommerce' ), [ 'max' => 1000 ] ); ?>
+    <?php sellai_settings_row( $opts, 'daily_request_limit', 'int', __( 'AI replies per day (whole site)', 'sell-ai-chatbot-for-woocommerce' ), __( 'Protects your AI budget. 0 = no limit.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'history_turns', 'int', __( 'Conversation memory (exchanges)', 'sell-ai-chatbot-for-woocommerce' ), __( 'How many previous questions and answers are sent with each message.', 'sell-ai-chatbot-for-woocommerce' ), [ 'min' => 1, 'max' => 30 ] ); ?>
+    <?php sellai_settings_row( $opts, 'log_retention_days', 'int', __( 'Keep conversations for (days)', 'sell-ai-chatbot-for-woocommerce' ), __( 'Older conversations are deleted automatically.', 'sell-ai-chatbot-for-woocommerce' ), [ 'min' => 1, 'max' => 365 ] ); ?>
     </table>
 </div>
-
-<?php sellai_upgrade_banner(
-    __( 'A/B Testing', 'sell-ai-chatbot-for-woocommerce' ),
-    __( 'Test two or three versions of the welcome message or the AI persona on real visitors. Pro shows which version brings more add-to-carts, orders or leads — and whether the difference is significant.', 'sell-ai-chatbot-for-woocommerce' )
-); ?>
-
-<?php sellai_upgrade_banner(
-    __( 'Settings Export / Import', 'sell-ai-chatbot-for-woocommerce' ),
-    __( 'Save your full configuration as a JSON file and restore it on any site in one click — perfect for staging-to-production workflows or managing multiple stores.', 'sell-ai-chatbot-for-woocommerce' )
-); ?>
-
-<details class="sa-card" style="border-color:#facfcd;">
-    <summary style="color:#b32d2e;">⚠ <?php esc_html_e( 'Data removal (uninstall behaviour)', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
+<details class="sa-card">
+    <summary><?php esc_html_e( 'More', 'sell-ai-chatbot-for-woocommerce' ); ?></summary>
     <div class="sa-details-body">
-    <table class="form-table">
-        <tr>
-            <th><?php esc_html_e( 'On uninstall', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
-            <td>
-                <label><input type="checkbox" name="sellai_settings[delete_data_on_uninstall]" value="1"
-                    <?php checked($opts['delete_data_on_uninstall']??0,1); ?> />
-                    <strong><?php esc_html_e( 'Delete all data when plugin is removed', 'sell-ai-chatbot-for-woocommerce' ); ?></strong></label>
-                <p class="description" style="color:#b32d2e;">
-                    ⚠️ <?php esc_html_e( 'Permanently deletes all tables, settings and logs. Cannot be undone.', 'sell-ai-chatbot-for-woocommerce' ); ?>
-                </p>
-            </td>
-        </tr>
+    <table class="form-table" role="presentation">
+    <?php sellai_settings_row( $opts, 'msg_limit_day', 'int', __( 'Messages per visitor per day', 'sell-ai-chatbot-for-woocommerce' ), __( 'Counted by IP address. 0 = no limit.', 'sell-ai-chatbot-for-woocommerce' ), [ 'max' => 5000 ] ); ?>
+    <?php sellai_settings_row( $opts, 'enable_logging', 'bool', __( 'Save conversations', 'sell-ai-chatbot-for-woocommerce' ), __( 'Save the conversations in the database (Conversations tab).', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'lead_retention_days', 'int', __( 'Keep enquiries for (days)', 'sell-ai-chatbot-for-woocommerce' ), __( '0 = keep forever.', 'sell-ai-chatbot-for-woocommerce' ), [ 'max' => 3650 ] ); ?>
+    <?php sellai_settings_row( $opts, 'history_retention_days', 'int', __( 'Keep conversation summaries for (days)', 'sell-ai-chatbot-for-woocommerce' ), __( '0 = keep forever.', 'sell-ai-chatbot-for-woocommerce' ), [ 'max' => 3650 ] ); ?>
+    <?php sellai_settings_row( $opts, 'product_blacklist', 'textarea', __( 'Hidden products', 'sell-ai-chatbot-for-woocommerce' ), __( 'Product IDs the assistant never shows, separated by commas.', 'sell-ai-chatbot-for-woocommerce' ), [ 'rows' => 2 ] ); ?>
+    <?php sellai_settings_row( $opts, 'product_whitelist', 'textarea', __( 'Only these products', 'sell-ai-chatbot-for-woocommerce' ), __( 'Product IDs separated by commas. Empty = all products.', 'sell-ai-chatbot-for-woocommerce' ), [ 'rows' => 2 ] ); ?>
+    <?php sellai_settings_row( $opts, 'delete_data_on_uninstall', 'bool', __( 'Delete data', 'sell-ai-chatbot-for-woocommerce' ), __( 'Delete all data of the plugin when it is deleted. Cannot be undone.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
     </table>
     </div>
 </details>
@@ -855,12 +353,10 @@ do_action( 'sellai_settings_render_tab', $tab, $opts );
 do_action( 'sellai_settings_after_tab', $tab ?? '', $opts ?? array() );
 ?>
 
-<!-- Save bar -->
-<div style="position:sticky;bottom:0;background:var(--sa-bg);padding:12px 0;border-top:1px solid var(--sa-border-soft);margin-top:8px;display:flex;align-items:center;gap:10px;">
-    <button type="submit" class="sa-btn sa-btn-primary"><?php esc_html_e( 'Save settings', 'sell-ai-chatbot-for-woocommerce' ); ?></button>
-    <span id="sellai-save-status" style="font-size:13px;color:var(--sa-text-3);"></span>
-</div>
+<p class="submit">
+    <button type="submit" class="button button-primary"><?php esc_html_e( 'Save Changes', 'sell-ai-chatbot-for-woocommerce' ); ?></button>
+    <span id="sellai-save-status" aria-live="polite"></span>
+</p>
 
 </form>
-</div>
-
+<?php SellAI_Admin::page_footer(); ?>

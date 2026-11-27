@@ -39,6 +39,8 @@ class SellAI_Ajax {
     }
 
     public static function handle_chat() {
+        register_shutdown_function( [ __CLASS__, 'record_fatal' ] );
+
         check_ajax_referer( 'sellai_nonce', 'nonce' );
 
         $user_message       = sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) );
@@ -57,6 +59,12 @@ class SellAI_Ajax {
                 $payload['quick_replies'] = $direct['quick_replies'];
             }
             wp_send_json_success( $payload );
+        }
+
+        // 2.0: a phone number or e-mail address is not sent to OpenAI (as in Sell.AI Services).
+        $contact = SellAI_Leads::contact_in_message( SellAI_Session::get_session_id(), $user_message, self::request_page_url() );
+        if ( $contact !== null ) {
+            wp_send_json_success( [ 'reply' => '', 'message' => '', 'tokens' => 0, 'contact' => $contact ] );
         }
 
         // FAQ auto-reply check
@@ -413,8 +421,13 @@ class SellAI_Ajax {
         }
         SellAI_Conversations::upsert_conversation( $session_id, $all_shown_ids, 1 );
         self::record_reply_signals( $session_id, $signals );
+        SellAI_Conversations::set_page_url( $session_id, self::request_page_url() );
 
         $wants_lead_capture = self::wants_lead_capture( $raw_reply, $is_first_answer );
+        if ( $wants_lead_capture ) {
+            // The customer was offered the contact form ("missed contact" until an enquiry is sent).
+            SellAI_Conversations::mark_lead( $session_id, 1 );
+        }
 
         // v2.22.0 — include debug report in response for admin users
         $debug_report = null;
@@ -449,6 +462,11 @@ class SellAI_Ajax {
      * Fully equivalent to handle_chat but uses SSE instead of JSON response.
      */
     public static function handle_chat_stream() {
+        // 2.0: a PHP fatal error used to leave the chat waiting forever (the
+        // page got an error text instead of a stream event). Send an error
+        // event instead and keep the error for the admin panel.
+        register_shutdown_function( [ __CLASS__, 'stream_fatal_guard' ] );
+
         if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'sellai_nonce' ) ) {
             http_response_code( 403 );
             echo 'data: ' . wp_json_encode( [ 'error' => 'Nonce failed.' ] ) . "\n\n";
@@ -479,6 +497,18 @@ class SellAI_Ajax {
             }
             echo 'data: ' . wp_json_encode( [ 'text' => $direct['message'] ] ) . "\n\n";
             echo 'data: ' . wp_json_encode( $done ) . "\n\n";
+            flush();
+            exit;
+        }
+
+        // 2.0: a phone number or e-mail address is not sent to OpenAI (as in Sell.AI Services).
+        $contact = SellAI_Leads::contact_in_message( $session_id, $user_message, self::request_page_url() );
+        if ( $contact !== null ) {
+            if ( ! headers_sent() ) {
+                header( 'Content-Type: text/event-stream; charset=utf-8' );
+                header( 'Cache-Control: no-cache' );
+            }
+            echo 'data: ' . wp_json_encode( [ 'done' => true, 'product_cards' => [], 'cart_ids' => [], 'wishlist_ids' => [], 'lead_capture' => false, 'is_comparison' => false, 'contact' => $contact ] ) . "\n\n";
             flush();
             exit;
         }
@@ -803,8 +833,13 @@ class SellAI_Ajax {
         foreach ( $wishlist_product_ids as $pid ) SellAI_Conversations::track_products( $session_id, [ $pid ], 'wishlist' );
         SellAI_Conversations::upsert_conversation( $session_id, $all_shown_ids, 1 );
         self::record_reply_signals( $session_id, $signals );
+        SellAI_Conversations::set_page_url( $session_id, self::request_page_url() );
 
         $wants_lead_capture = self::wants_lead_capture( $raw_reply, $is_first_answer );
+        if ( $wants_lead_capture ) {
+            // The customer was offered the contact form ("missed contact" until an enquiry is sent).
+            SellAI_Conversations::mark_lead( $session_id, 1 );
+        }
 
         // v2.22.0 — include debug report for admin users
         $stream_debug = null;
@@ -1475,18 +1510,83 @@ class SellAI_Ajax {
     }
 
     /**
-     * Whether the widget should show the lead form after this answer.
+     * Page the chat message was sent from (sent by the 2.0 widget).
+     */
+    /**
+     * Shutdown handler of the streaming chat: report a fatal error.
+     *
+     * @internal
+     */
+    public static function stream_fatal_guard(): void {
+        if ( ! self::record_fatal() ) {
+            return;
+        }
+        echo 'data: ' . wp_json_encode( [ 'error' => class_exists( 'SellAI_I18n' ) ? SellAI_I18n::get( 'error_generic' ) : 'Error.' ] ) . "\n\n";
+        flush();
+    }
+
+    const LAST_PHP_ERROR_OPTION = 'sellai_last_php_error';
+
+    /**
+     * Shutdown handler: keep the last fatal error of a chat request for the
+     * admin panel. Returns whether there was one.
+     *
+     * @internal
+     */
+    public static function record_fatal(): bool {
+        $e = error_get_last();
+        if ( ! $e || ! in_array( (int) $e['type'], [ E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR, E_RECOVERABLE_ERROR ], true ) ) {
+            return false;
+        }
+        update_option( self::LAST_PHP_ERROR_OPTION, [
+            'time'    => time(),
+            'message' => mb_substr( (string) $e['message'], 0, 600 ),
+            'where'   => str_replace( wp_normalize_path( WP_CONTENT_DIR ), '', wp_normalize_path( (string) $e['file'] ) ) . ':' . (int) $e['line'],
+        ], false );
+        return true;
+    }
+
+    private static function request_page_url(): string {
+        $url = isset( $_POST['page_url'] ) && is_string( $_POST['page_url'] ) ? esc_url_raw( wp_unslash( $_POST['page_url'] ), [ 'http', 'https' ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by the chat handlers.
+        return mb_substr( $url, 0, 500 );
+    }
+
+    /**
+     * Whether the widget should show the contact button after this answer.
      * 'proactive' offers it once, after the first answer of a session;
-     * other modes follow the LEAD_CAPTURE directive in the AI reply.
+     * otherwise the LEAD_CAPTURE directive in the AI reply, or (as in Sell.AI
+     * Services) a reply that invites the customer to the contact form without
+     * the directive.
      */
     private static function wants_lead_capture( string $raw_reply, bool $is_first_answer ): bool {
         if ( ! SellAI_Options::get( 'lead_capture_enabled', 0 ) ) {
             return false;
         }
-        if ( SellAI_Options::get( 'lead_capture_trigger', 'out_of_stock' ) === 'proactive' ) {
-            return $is_first_answer;
+        if ( stripos( $raw_reply, 'LEAD_CAPTURE' ) !== false ) {
+            return true;
         }
-        return stripos( $raw_reply, 'LEAD_CAPTURE' ) !== false;
+        if ( SellAI_Options::get( 'lead_capture_trigger', 'out_of_stock' ) === 'proactive' && $is_first_answer ) {
+            return true;
+        }
+        return self::mentions_form( $raw_reply );
+    }
+
+    /**
+     * The reply invites the customer to leave contact details (the AI does not
+     * always add LEAD_CAPTURE).
+     */
+    public static function mentions_form( string $text ): bool {
+        $pattern = '/\b(formularz\w*|kontaktformular\w*|formulaire de contact|formulario de contacto|modulo di contatto|contact form|enquiry form|inquiry form|zostaw\w*\s+(?:\w+\s+){0,2}(?:dane|kontakt\w*|numer\w*|e-?mail\w*)|leave\s+(?:\w+\s+){0,2}(?:details|contact|number|e-?mail)|kontaktdaten\s+(?:\w+\s+){0,2}hinterlass\w*|hinterlass\w*\s+(?:\w+\s+){0,2}kontakt\w*|laissez\s+(?:\w+\s+){0,2}coordonn\w*|d[ée]j(?:a|e|anos)\s+(?:\w+\s+){0,2}datos|lascia\w*\s+(?:\w+\s+){0,2}(?:recapit\w*|contatt\w*))/iu';
+        /**
+         * Filters the pattern that detects an invitation to the contact form
+         * in an AI reply ('' turns the detection off).
+         *
+         * @since 2.0.0
+         *
+         * @param string $pattern PCRE pattern.
+         */
+        $pattern = (string) apply_filters( 'sellai_form_mention_pattern', $pattern );
+        return '' !== $pattern && (bool) preg_match( $pattern, $text );
     }
 
     /**

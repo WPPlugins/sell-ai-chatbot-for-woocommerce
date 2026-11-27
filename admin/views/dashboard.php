@@ -1,205 +1,113 @@
 <?php
+/**
+ * Start tab: setup checklist, enquiries, conversations and sales (as the
+ * Start tab of Sell.AI Services).
+ *
+ * @var array $steps      [ done, label, url ].
+ * @var array $conv_stats today, week, total.
+ * @var array $week       SellAI_Admin::overview_stats( 7 ).
+ * @var int   $missed     Missed contacts in the last 7 days.
+ * @var array $index      Search index health.
+ * @var array $opts       Settings.
+ */
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-if ( ! defined( 'ABSPATH' ) ) exit; ?>
-<div class="wrap sellai-admin-wrap">
+if ( ! defined( 'ABSPATH' ) ) exit;
 
-<?php
-$is_enabled = (bool) SellAI_Options::get( 'global_enabled', 1 );
-$toggle_url = wp_nonce_url(
-    admin_url( 'admin.php?action=sellai_toggle_global&state=' . ( $is_enabled ? 0 : 1 ) ),
-    'sellai_toggle_global'
-);
+$done      = count( array_filter( wp_list_pluck( $steps, 'done' ) ) );
+$daily_lim = (int) ( $opts['daily_request_limit'] ?? 0 );
+$today_req = (int) get_transient( 'sellai_daily_requests_' . gmdate( 'Ymd' ) );
+
+SellAI_Admin::page_header( 'sellai-dashboard' );
+
 if ( isset( $_GET['toggled'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
-<div class="notice notice-info is-dismissible"><p><?php esc_html_e( 'Chatbot status updated.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></div>
+    <div class="notice notice-success is-dismissible"><p><?php echo (bool) $opts['global_enabled'] ? esc_html__( 'The chat is on.', 'sell-ai-chatbot-for-woocommerce' ) : esc_html__( 'The chat is off: visitors do not see it.', 'sell-ai-chatbot-for-woocommerce' ); ?></p></div>
 <?php endif; ?>
 
-<!-- Top bar -->
-<div class="sa-topbar">
-    <div class="sa-topbar-left">
-        <img src="<?php echo esc_url( plugins_url( 'admin/images/sellia-icon.svg', SELLAI_PLUGIN_FILE ) ); ?>" alt="Sell.AI" class="sa-topbar-logo-img">
-        <div>
-            <h1>Sell.AI <span class="sa-pill">v<?php echo esc_html( SELLAI_VERSION ); ?></span></h1>
-            <div class="sa-topbar-sub">
-                Sales Assistant
-            </div>
-        </div>
-    </div>
-    <div class="sa-topbar-right">
-        <a href="<?php echo esc_url( $toggle_url ); ?>" class="sa-btn sa-btn-secondary">
-            <?php echo $is_enabled ? esc_html__( 'Disable chatbot', 'sell-ai-chatbot-for-woocommerce' ) : esc_html__( 'Enable chatbot', 'sell-ai-chatbot-for-woocommerce' ); ?>
-        </a>
-        <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-settings' ) ); ?>" class="sa-btn sa-btn-primary">
-            <?php esc_html_e( 'Settings', 'sell-ai-chatbot-for-woocommerce' ); ?>
-        </a>
-    </div>
-</div>
-
-<?php if ( ! $health['api_key_set'] ) : ?>
-<!-- Warning banner -->
-<div class="sa-banner sa-banner-warn">
-    <div class="sa-banner-icon">⚠️</div>
-    <div class="sa-banner-body">
-        <strong><?php esc_html_e( 'OpenAI API key missing', 'sell-ai-chatbot-for-woocommerce' ); ?></strong>
-        <p><?php esc_html_e( 'The chatbot will not work.', 'sell-ai-chatbot-for-woocommerce' ); ?> <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-settings&tab=general' ) ); ?>"><?php esc_html_e( 'Add API key →', 'sell-ai-chatbot-for-woocommerce' ); ?></a></p>
-    </div>
-    <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-dashboard&run_wizard=1' ) ); ?>"
-       class="sa-btn sa-btn-secondary" style="flex-shrink:0;">
-        <?php esc_html_e( 'Run setup wizard', 'sell-ai-chatbot-for-woocommerce' ); ?>
-    </a>
-</div>
-<?php endif; ?>
-
-<!-- Stats -->
-<div class="sa-stat-row">
-    <div class="sa-stat">
-        <div class="sa-stat-num"><?php echo number_format( $today_stats['conversations'] ?? 0 ); ?></div>
-        <div class="sa-stat-lbl"><?php esc_html_e( 'Conversations today', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-    </div>
-    <div class="sa-stat">
-        <div class="sa-stat-num"><?php echo number_format( $today_stats['messages'] ?? 0 ); ?></div>
-        <div class="sa-stat-lbl"><?php esc_html_e( 'Messages', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-    </div>
-    <div class="sa-stat">
-        <div class="sa-stat-num"><?php echo number_format( $today_stats['leads'] ?? 0 ); ?></div>
-        <div class="sa-stat-lbl"><?php esc_html_e( 'New leads', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-    </div>
-    <div class="sa-stat">
-        <div class="sa-stat-num accent"><?php echo esc_html( get_woocommerce_currency_symbol() . number_format( $today_stats['revenue'] ?? 0, 0 ) ); ?></div>
-        <div class="sa-stat-lbl"><?php esc_html_e( 'Revenue', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-    </div>
-</div>
-
-<?php
-sellai_upgrade_banner(
-    __( 'Pro Analytics', 'sell-ai-chatbot-for-woocommerce' ),
-    __( 'See conversion rates, top products, revenue attribution, and API cost over time — as charts.', 'sell-ai-chatbot-for-woocommerce' ),
-    '',
-    __( 'Unlock analytics →', 'sell-ai-chatbot-for-woocommerce' )
-);
-?>
-
-<!-- Main columns -->
-<div class="sa-cols sa-cols-2">
-
-    <!-- Health -->
-    <div class="sa-card sa-col">
-        <div class="sa-card-title"><?php esc_html_e( 'System', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-
-        <div class="sa-health-item">
-            <span class="sa-health-label"><?php esc_html_e( 'API Key', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <?php if ( $health['api_key_set'] ) : ?>
-                <span class="sa-badge sa-badge-green"><?php esc_html_e( '● Configured', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <?php else : ?>
-                <span class="sa-badge sa-badge-red"><?php esc_html_e( '● Missing', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <?php endif; ?>
-        </div>
-
-        <div class="sa-health-item">
-            <span class="sa-health-label"><?php esc_html_e( 'Chatbot', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <?php if ( $health['chatbot_enabled'] ) : ?>
-                <span class="sa-badge sa-badge-green"><?php esc_html_e( '● Active', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <?php else : ?>
-                <span class="sa-badge sa-badge-red"><?php esc_html_e( '● Disabled', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <?php endif; ?>
-        </div>
-
-        <div class="sa-health-item">
-            <span class="sa-health-label"><?php esc_html_e( 'Last activity', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <?php if ( ! empty( $health['last_log_date'] ) ) : ?>
-                <span style="font-size:12px;color:var(--sa-text-2);"><?php echo esc_html( date_i18n( 'd.m.Y H:i', strtotime( $health['last_log_date'] ) ) ); ?></span>
-            <?php else : ?>
-                <span class="sa-badge sa-badge-gray"><?php esc_html_e( 'No data', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <?php endif; ?>
-        </div>
-    </div>
-
-    <!-- Quick nav -->
-    <div class="sa-card sa-col">
-        <div class="sa-card-title"><?php esc_html_e( 'Navigation', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-        <div class="sa-nav-grid">
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-settings' ) ); ?>" class="sa-nav-item">
-                <span class="sa-nav-icon"><span class="dashicons dashicons-admin-settings"></span></span><?php esc_html_e( 'Settings', 'sell-ai-chatbot-for-woocommerce' ); ?>
-            </a>
-            <a href="<?php echo esc_url( SellAI_Admin::analytics_url() ); ?>" class="sa-nav-item">
-                <span class="sa-nav-icon"><span class="dashicons dashicons-chart-bar"></span></span><?php esc_html_e( 'Analytics', 'sell-ai-chatbot-for-woocommerce' ); ?>
-            </a>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-data&tab=logs' ) ); ?>" class="sa-nav-item">
-                <span class="sa-nav-icon"><span class="dashicons dashicons-editor-ul"></span></span><?php esc_html_e( 'Logs', 'sell-ai-chatbot-for-woocommerce' ); ?>
-            </a>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-data&tab=leads' ) ); ?>" class="sa-nav-item">
-                <span class="sa-nav-icon"><span class="dashicons dashicons-email"></span></span><?php esc_html_e( 'Leads', 'sell-ai-chatbot-for-woocommerce' ); ?>
-                <?php $nl = SellAI_Leads::count_new(); if ( $nl ) : ?>
-                <span class="sa-nav-badge"><?php echo (int) $nl; ?></span>
+<div class="sellai-grid">
+    <div>
+        <div class="sa-card">
+            <h2>
+                <?php esc_html_e( 'Getting started', 'sell-ai-chatbot-for-woocommerce' ); ?>
+                <span class="sellai-badge"><?php echo esc_html( $done . '/' . count( $steps ) ); ?></span>
+            </h2>
+            <ol class="sellai-steps">
+                <?php foreach ( $steps as $step ) : ?>
+                    <li class="<?php echo ! empty( $step['done'] ) ? 'is-done' : ''; ?>">
+                        <span class="sellai-step-icon" aria-hidden="true"><?php echo ! empty( $step['done'] ) ? '✓' : ''; ?></span>
+                        <a href="<?php echo esc_url( (string) $step['url'] ); ?>"><?php echo esc_html( (string) $step['label'] ); ?></a>
+                        <?php if ( ! empty( $step['done'] ) ) : ?>
+                            <span class="screen-reader-text"><?php esc_html_e( '(done)', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+            <p>
+                <?php if ( (bool) $opts['global_enabled'] ) : ?>
+                    <a class="button" href="<?php echo esc_url( home_url( '/' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Open the store and try the chat', 'sell-ai-chatbot-for-woocommerce' ); ?></a>
                 <?php endif; ?>
-            </a>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-search-ai' ) ); ?>" class="sa-nav-item">
-                <span class="sa-nav-icon"><span class="dashicons dashicons-search"></span></span><?php esc_html_e( 'Search & AI', 'sell-ai-chatbot-for-woocommerce' ); ?>
-            </a>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-system&tab=diagnostics' ) ); ?>" class="sa-nav-item">
-                <span class="sa-nav-icon"><span class="dashicons dashicons-info"></span></span><?php esc_html_e( 'Diagnostics', 'sell-ai-chatbot-for-woocommerce' ); ?>
-            </a>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-dashboard&run_wizard=1' ) ); ?>" class="sa-nav-item">
-                <span class="sa-nav-icon"><span class="dashicons dashicons-welcome-learn-more"></span></span><?php esc_html_e( 'Setup Wizard', 'sell-ai-chatbot-for-woocommerce' ); ?>
-            </a>
+                <a class="sellai-muted-link" href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-dashboard&run_wizard=1' ) ); ?>"><?php esc_html_e( 'Run the setup wizard again', 'sell-ai-chatbot-for-woocommerce' ); ?></a>
+            </p>
+        </div>
+
+        <div class="sa-card">
+            <h2><?php esc_html_e( 'Sales after a chat (7 days)', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+            <ul class="sellai-stats">
+                <li><strong><?php echo esc_html( number_format_i18n( $week['orders'] ) ); ?></strong> <?php esc_html_e( 'orders', 'sell-ai-chatbot-for-woocommerce' ); ?></li>
+                <li><strong><?php echo wp_kses_post( function_exists( 'wc_price' ) ? wc_price( $week['revenue'] ) : number_format_i18n( $week['revenue'], 2 ) ); ?></strong> <?php esc_html_e( 'revenue', 'sell-ai-chatbot-for-woocommerce' ); ?></li>
+            </ul>
+            <p><a href="<?php echo esc_url( SellAI_Admin::analytics_url() ); ?>"><?php esc_html_e( 'View analytics →', 'sell-ai-chatbot-for-woocommerce' ); ?></a></p>
         </div>
     </div>
-
-</div>
-
-<!-- Recent activity -->
-<div class="sa-cols sa-cols-2">
-
-    <!-- Last conversations -->
-    <div class="sa-card sa-col">
-        <div class="sa-card-header">
-            <span class="sa-card-header-title"><?php esc_html_e( 'Recent conversations', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-data&tab=logs' ) ); ?>"><?php esc_html_e( 'View all →', 'sell-ai-chatbot-for-woocommerce' ); ?></a>
+    <div>
+        <div class="sa-card">
+            <h2><?php esc_html_e( 'Enquiries', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+            <ul class="sellai-stats">
+                <li><strong><?php echo esc_html( number_format_i18n( SellAI_Leads::count( [ 'status' => 'new' ] ) ) ); ?></strong> <?php esc_html_e( 'new', 'sell-ai-chatbot-for-woocommerce' ); ?></li>
+                <li><strong><?php echo esc_html( number_format_i18n( SellAI_Leads::count() ) ); ?></strong> <?php esc_html_e( 'total', 'sell-ai-chatbot-for-woocommerce' ); ?></li>
+            </ul>
+            <p><a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-leads' ) ); ?>"><?php esc_html_e( 'View enquiries →', 'sell-ai-chatbot-for-woocommerce' ); ?></a></p>
+            <?php if ( $missed > 0 ) : ?>
+                <p class="sellai-missed">
+                    <?php
+                    /* translators: %s: number of conversations */
+                    echo esc_html( sprintf( _n( '%s customer in the last 7 days wanted to be contacted but did not send an enquiry.', '%s customers in the last 7 days wanted to be contacted but did not send an enquiry.', $missed, 'sell-ai-chatbot-for-woocommerce' ), number_format_i18n( $missed ) ) );
+                    ?>
+                    <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-conversations&view=missed' ) ); ?>"><?php esc_html_e( 'See missed contacts →', 'sell-ai-chatbot-for-woocommerce' ); ?></a>
+                </p>
+            <?php endif; ?>
         </div>
-        <?php if ( ! empty( $recent_logs ) ) : ?>
-            <?php foreach ( $recent_logs as $log ) : ?>
-            <div class="sa-list-item">
-                <div class="sa-list-item-header">
-                    <span class="sa-list-item-id"><?php echo esc_html( substr( $log->session_id, 0, 8 ) ); ?>…</span>
-                    <span class="sa-list-item-date"><?php echo esc_html( date_i18n( 'd.m H:i', strtotime( $log->started ) ) ); ?></span>
-                </div>
-                <div class="sa-list-item-text"><?php echo esc_html( mb_substr( $log->first_message ?? '—', 0, 90 ) ); ?><?php echo mb_strlen( $log->first_message ?? '' ) > 90 ? '…' : ''; ?></div>
+        <div class="sa-card">
+            <h2><?php esc_html_e( 'Conversations', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+            <ul class="sellai-stats">
+                <li><strong><?php echo esc_html( number_format_i18n( $conv_stats['today'] ) ); ?></strong> <?php esc_html_e( 'today', 'sell-ai-chatbot-for-woocommerce' ); ?></li>
+                <li><strong><?php echo esc_html( number_format_i18n( $conv_stats['week'] ) ); ?></strong> <?php esc_html_e( 'last 7 days', 'sell-ai-chatbot-for-woocommerce' ); ?></li>
+                <li><strong><?php echo esc_html( number_format_i18n( $conv_stats['total'] ) ); ?></strong> <?php esc_html_e( 'total', 'sell-ai-chatbot-for-woocommerce' ); ?></li>
+            </ul>
+            <p class="description">
+                <?php
+                if ( $daily_lim > 0 ) {
+                    /* translators: 1: AI replies today, 2: daily limit */
+                    printf( esc_html__( 'AI replies today: %1$s of %2$s (daily limit).', 'sell-ai-chatbot-for-woocommerce' ), esc_html( number_format_i18n( $today_req ) ), esc_html( number_format_i18n( $daily_lim ) ) );
+                } else {
+                    /* translators: %s: products in the search index */
+                    printf( esc_html__( 'Products in the search index: %s.', 'sell-ai-chatbot-for-woocommerce' ), esc_html( number_format_i18n( (int) $index['indexed_products'] ) ) );
+                }
+                ?>
+            </p>
+            <p><a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-conversations' ) ); ?>"><?php esc_html_e( 'View conversations →', 'sell-ai-chatbot-for-woocommerce' ); ?></a></p>
+        </div>
+        <?php if ( ! ( class_exists( 'SellAI_Pro_Detector' ) && SellAI_Pro_Detector::is_installed() ) && apply_filters( 'sellai_show_upgrade_banners', true ) ) : ?>
+            <div class="sa-card sellai-pro-card">
+                <h2><?php esc_html_e( 'Pro add-on', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+                <ul class="sellai-pro-list">
+                    <li><?php esc_html_e( 'Semantic product search and AI product keywords', 'sell-ai-chatbot-for-woocommerce' ); ?></li>
+                    <li><?php esc_html_e( 'Order status, returns and delivery times in the chat', 'sell-ai-chatbot-for-woocommerce' ); ?></li>
+                    <li><?php esc_html_e( 'Analytics dashboard, A/B tests and e-mail reports', 'sell-ai-chatbot-for-woocommerce' ); ?></li>
+                </ul>
+                <p><a href="<?php echo esc_url( 'https://trysellai.com/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'See Pro →', 'sell-ai-chatbot-for-woocommerce' ); ?></a></p>
             </div>
-            <?php endforeach; ?>
-        <?php else : ?>
-        <div class="sa-list-empty">
-            <div class="sa-list-empty-icon"><span class="dashicons dashicons-format-chat" style="font-size:32px;color:#ccc"></span></div>
-            <?php esc_html_e( 'No conversations yet.', 'sell-ai-chatbot-for-woocommerce' ); ?>
-        </div>
         <?php endif; ?>
     </div>
-
-    <!-- Last leads -->
-    <div class="sa-card sa-col">
-        <div class="sa-card-header">
-            <span class="sa-card-header-title"><?php esc_html_e( 'Recent leads', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-data&tab=leads' ) ); ?>"><?php esc_html_e( 'View all →', 'sell-ai-chatbot-for-woocommerce' ); ?></a>
-        </div>
-        <?php if ( ! empty( $recent_leads ) ) : ?>
-            <?php foreach ( $recent_leads as $lead ) : ?>
-            <div class="sa-list-item">
-                <div class="sa-list-item-header">
-                    <a href="mailto:<?php echo esc_attr( $lead->email ); ?>" class="sa-list-item-email"><?php echo esc_html( $lead->email ); ?></a>
-                    <span class="sa-list-item-date"><?php echo esc_html( date_i18n( 'd.m H:i', strtotime( $lead->created_at ) ) ); ?></span>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
-                    <span class="sa-lead-badge sa-lead-<?php echo esc_attr( $lead->status ); ?>"><?php echo esc_html( ucfirst( $lead->status ) ); ?></span>
-                    <span class="sa-list-item-text"><?php echo esc_html( mb_substr( $lead->context ?: '', 0, 60 ) ); ?><?php echo mb_strlen( $lead->context ?? '' ) > 60 ? '…' : ''; ?></span>
-                </div>
-            </div>
-            <?php endforeach; ?>
-        <?php else : ?>
-        <div class="sa-list-empty">
-            <div class="sa-list-empty-icon"><span class="dashicons dashicons-email" style="font-size:32px;color:#ccc"></span></div>
-            <?php esc_html_e( 'No leads yet.', 'sell-ai-chatbot-for-woocommerce' ); ?>
-        </div>
-        <?php endif; ?>
-    </div>
-
 </div>
 
-</div><!-- /.wrap -->
+<?php SellAI_Admin::page_footer(); ?>

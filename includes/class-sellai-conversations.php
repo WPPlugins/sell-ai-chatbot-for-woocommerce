@@ -26,7 +26,7 @@ class SellAI_Conversations {
     const SUMMARY_TTL    = 30 * MINUTE_IN_SECONDS; // how long after last message to auto-summarise
     const SUMMARY_MAX_ATTEMPTS = 3;                 // give up on a session after this many failed summaries
     const SUMMARY_RETRY_DELAY  = 6 * HOUR_IN_SECONDS;
-    const SCHEMA_VERSION       = 4;                 // 2: summary retry columns (1.4.6); 3: stage + guided_questions (1.5.0); 4: ab_variant (1.5.0)
+    const SCHEMA_VERSION       = 5;                 // 2: summary retry columns (1.4.6); 3: stage + guided_questions (1.5.0); 4: ab_variant (1.5.0); 5: lead_level / lead_contact / page_url (2.0.0)
     const INDEX_VERSION        = 1;                 // created_at indexes for analytics date ranges (SellAI_DB_Upgrade)
     const INDEX_OPTION         = 'sellai_analytics_indexes';
 
@@ -65,6 +65,9 @@ class SellAI_Conversations {
             stage        VARCHAR(16)  NULL DEFAULT NULL,
             guided_questions TINYINT  UNSIGNED NOT NULL DEFAULT 0,
             ab_variant   VARCHAR(24)  NULL DEFAULT NULL,
+            lead_level   TINYINT      UNSIGNED NOT NULL DEFAULT 0,
+            lead_contact VARCHAR(190) NOT NULL DEFAULT '',
+            page_url     VARCHAR(500) NOT NULL DEFAULT '',
             product_ids  TEXT         DEFAULT '',
             message_count SMALLINT    DEFAULT 0,
             summary_attempts TINYINT  UNSIGNED NOT NULL DEFAULT 0,
@@ -202,6 +205,75 @@ class SellAI_Conversations {
     /**
      * Whether the conversations table has the stage / guided_questions columns.
      */
+    /**
+     * Whether the conversations table has the contact columns (lead_level,
+     * lead_contact, page_url; schema 5, 2.0.0).
+     */
+    public static function has_lead_columns(): bool {
+        return (int) get_option( 'sellai_conversations_schema', 0 ) >= 5;
+    }
+
+    /**
+     * Mark a conversation as a lead (as in Sell.AI Services): 1 = the
+     * customer wanted to be contacted (the form was offered), 2 = the
+     * customer typed a phone number or e-mail address in the chat. The
+     * level never goes down; the row is created when missing.
+     *
+     * @param string $session_id Chat session.
+     * @param int    $level      1 or 2.
+     * @param string $contact    Phone or e-mail typed in the chat (level 2).
+     */
+    public static function mark_lead( string $session_id, int $level, string $contact = '' ): void {
+        if ( $session_id === '' || ! self::has_lead_columns() ) {
+            return;
+        }
+        self::upsert_conversation( $session_id );
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_CONV;
+        $wpdb->query( $wpdb->prepare(
+            "UPDATE {$table} SET lead_level = GREATEST(lead_level, %d), lead_contact = IF(%s <> '', %s, lead_contact) WHERE session_id = %s",
+            max( 0, min( 2, $level ) ), $contact, mb_substr( $contact, 0, 190 ), $session_id
+        ) );
+    }
+
+    /**
+     * Remember the page the chat was opened on (first one only).
+     *
+     * @param string $session_id Chat session.
+     * @param string $page_url   Page URL.
+     */
+    public static function set_page_url( string $session_id, string $page_url ): void {
+        if ( $session_id === '' || $page_url === '' || ! self::has_lead_columns() ) {
+            return;
+        }
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_CONV;
+        $wpdb->query( $wpdb->prepare(
+            "UPDATE {$table} SET page_url = %s WHERE session_id = %s AND page_url = ''",
+            mb_substr( $page_url, 0, 500 ), $session_id
+        ) );
+    }
+
+    /**
+     * Conversations in which the customer wanted to be contacted but sent
+     * no enquiry ("missed contacts"), optionally since a local datetime.
+     *
+     * @param string $since Local MySQL datetime, '' for all.
+     */
+    public static function count_missed( string $since = '' ): int {
+        if ( ! self::has_lead_columns() ) {
+            return 0;
+        }
+        global $wpdb;
+        $conv  = $wpdb->prefix . self::TABLE_CONV;
+        $leads = $wpdb->prefix . 'sellai_leads';
+        $where = $since !== '' ? $wpdb->prepare( ' AND c.last_message_at >= %s', $since ) : '';
+        return (int) $wpdb->get_var(
+            "SELECT COUNT(*) FROM {$conv} c WHERE c.lead_level > 0{$where}
+               AND NOT EXISTS ( SELECT 1 FROM {$leads} l WHERE l.session_id = c.session_id )"
+        );
+    }
+
     public static function has_signal_columns(): bool {
         return (int) get_option( 'sellai_conversations_schema', 0 ) >= 3;
     }

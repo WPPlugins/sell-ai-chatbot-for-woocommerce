@@ -519,6 +519,15 @@ class SellAI_Product_Context {
             $p .= "Example: 'This product is currently out of stock. Would you like me to notify you when it becomes available?'\n";
             $p .= "Also output LEAD_CAPTURE when the catalog is empty (no products found at all).\n\n";
         }
+        if ( $lead_enabled ) {
+            // 2.0: the contact form for every trigger mode (as in Sell.AI Services).
+            $p .= "## CONTACT FORM (LEAD_CAPTURE)\n";
+            $p .= "The shop can get back to the customer. Output LEAD_CAPTURE on a separate line (the system then shows a 'Leave your contact details' button) when the customer:\n";
+            $p .= "- asks to be contacted, to talk to a person, or for a phone number or e-mail of the shop;\n";
+            $p .= "- wants a quote, a bulk or custom order, an invoice question, or help you cannot give from the catalog and store information;\n";
+            $p .= "- says they will think about it or come back later, after a real product question.\n";
+            $p .= "Say in one short sentence that they can leave their contact details and the shop will get back to them. Never ask the customer to type their phone number or e-mail address in the chat, and do not ask for their name: the form collects them with their consent. Ask at most one clarifying question before you offer the form.\n\n";
+        }
 
         self::cut( $sections, 'lead_capture', $p );
 
@@ -546,10 +555,28 @@ class SellAI_Product_Context {
 
         self::cut( $sections, 'store_knowledge', $p );
 
-        // 9. Store documents (privacy policy, regulations)
-        $docs_text = self::get_store_documents_text();
+        // 9. Store documents: the knowledge base (2.0; pages of the site and
+        // own entries, the parts matching the question) and the facts read
+        // from WooCommerce (shipping, payment, address).
+        $facts = class_exists( 'SellAI_Store_Facts' ) ? SellAI_Store_Facts::prompt_text() : '';
+        if ( $facts ) {
+            $p .= "## STORE FACTS (from the WooCommerce settings, always current)\n{$facts}\n";
+            $p .= "Use these facts for questions about shipping costs, free shipping, payment and the store address. Do not invent other methods or prices.\n\n";
+        }
+        if ( class_exists( 'SellAI_Knowledge' ) && SellAI_Knowledge::ready() ) {
+            $docs_text = SellAI_Knowledge::prompt_text( $user_query );
+            $links     = [];
+            foreach ( [ 'terms_url' => 'Terms and conditions', 'privacy_url' => 'Privacy policy' ] as $key => $label ) {
+                $url = trim( (string) SellAI_Options::get( $key, '' ) );
+                if ( '' !== $url && false === strpos( $docs_text, $url ) ) $links[] = $label . ': ' . $url;
+            }
+            if ( $links ) $docs_text = trim( $docs_text . "\n\n### Links\n" . implode( "\n", $links ) );
+        } else {
+            $docs_text = self::get_store_documents_text();
+        }
         if ( $docs_text ) {
-            $p .= "## STORE DOCUMENTS\n{$docs_text}\n\n";
+            $p .= "## STORE INFORMATION FROM THE WEBSITE\n{$docs_text}\n\n";
+            $p .= "Answer questions about the store (shipping, returns, complaints, payment, terms, contact) from this information and the store facts. When a source URL is given, you may add the link for details. If the answer is not there, say so and do not guess.\n\n";
         }
 
         self::cut( $sections, 'store_documents', $p );
@@ -924,15 +951,27 @@ class SellAI_Product_Context {
                     }
                 }
 
+                // ── STEP 3a-syn (2.0): synonyms through the same index ──────
+                // Synonyms (admin list, store terms, Sell.AI Pro AI synonyms)
+                // used to reach only category / tag names; now products whose
+                // title, keywords or description contain a synonym are found
+                // too. A multi-word synonym needs all its words.
+                $syn_ids = self::synonym_token_search( $expanded, $normalized_for_index, $per_source_limit );
+                foreach ( $syn_ids as $pid => $score ) {
+                    $candidates[] = [ 'product_id' => (int) $pid, 'source' => 'synonym', 'source_score' => $score ];
+                }
+
                 if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
                     error_log( "[SellAI] token_index_search: " . count( $token_index_ids )
-                        . " results | tokens: " . count( $normalized_for_index ) );
+                        . " results | tokens: " . count( $normalized_for_index ) . " | synonym results: " . count( $syn_ids ) );
                 }
             }
 
-            // ── STEP 3a-fallback: Legacy keyword search (when index empty/not ready) ──
-            // Also always runs ai_keyword_search (provides different signal than token index)
-            $ai_ids = self::ai_keyword_search( $normalized, $per_source_limit, $stemmed );
+            // ── STEP 3a-fallback: AI keyword LIKE search ──
+            // 2.0: only when the index found little. The index already holds the
+            // AI keywords and description; this LIKE scan over every enriched
+            // product took seconds per message in large catalogs.
+            $ai_ids = count( $token_index_ids ) < 5 ? self::ai_keyword_search( $normalized, $per_source_limit, $stemmed ) : [];
             if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
                 error_log( "[SellAI] ai_keyword_search: " . count( $ai_ids ) . " results" );
             }
@@ -1491,17 +1530,11 @@ class SellAI_Product_Context {
         $empty = [ 'ids' => [], 'all_exact' => false ];
         if ( ! $query ) return $empty;
 
-        // Extract SKU-like tokens: alphanumeric with optional dash/slash/dot
-        // Minimum 3 chars, must contain at least one digit or be all-caps
-        $tokens = [];
-        preg_match_all( '/([A-Z0-9][A-Z0-9\-\/\.]{2,30})/i', $query, $matches );
-        foreach ( $matches[1] as $tok ) {
-            // Skip common words (all letters, lowercase)
-            if ( ctype_alpha( $tok ) && $tok === strtolower( $tok ) ) continue;
-            // Skip short purely-alpha tokens
-            if ( strlen( $tok ) < 3 ) continue;
-            $tokens[] = $tok;
-        }
+        // 2.0: same rules as the conversation intent (a code has a digit or is an
+        // upper-case code with a dash; words, units, sizes and dates are not codes).
+        // The old pattern held literal backspace characters instead of \b, so
+        // it never matched a code typed by a customer.
+        $tokens = class_exists( 'SellAI_Conversation_Intent' ) ? SellAI_Conversation_Intent::extract_sku_tokens( $query ) : [];
 
         if ( empty( $tokens ) ) return $empty;
 
@@ -1565,6 +1598,48 @@ class SellAI_Product_Context {
      * @param  int    $limit     Max product IDs to return
      * @return int[]  Product IDs
      */
+    /**
+     * Products found through synonyms of the query words (2.0).
+     *
+     * @param array $expanded   Query words + synonyms (SellAI_Synonym_Engine).
+     * @param array $query_norm Normalized query tokens (left out).
+     * @return array<int,float> product_id => score.
+     */
+    private static function synonym_token_search( array $expanded, array $query_norm, int $limit ): array {
+        if ( ! class_exists( 'SellAI_Search_Indexer' ) || empty( $expanded ) ) return [];
+        $norm  = static function ( string $t ): string {
+            return trim( mb_strtolower( SellAI_Query_Normalizer::remove_diacritics( $t ) ) );
+        };
+        $known   = array_flip( $query_norm );
+        $singles = [];
+        $phrases = [];
+        foreach ( $expanded as $syn ) {
+            $syn = $norm( (string) $syn );
+            if ( mb_strlen( $syn ) < 3 || isset( $known[ $syn ] ) ) continue;
+            $words = array_values( array_filter( preg_split( '/[\s\-\/]+/u', $syn ) ?: [], static function ( $w ) { return mb_strlen( $w ) >= 2; } ) );
+            if ( count( $words ) > 1 ) {
+                $phrases[ implode( ' ', $words ) ] = $words;
+            } elseif ( $words ) {
+                $singles[] = $words[0];
+            }
+        }
+        $out = [];
+        if ( $singles ) {
+            foreach ( SellAI_Search_Indexer::token_search( array_slice( array_unique( $singles ), 0, 20 ), $limit ) as $r ) {
+                $out[ (int) $r['product_id'] ] = (float) $r['source_score'] * 0.8;
+            }
+        }
+        foreach ( array_slice( $phrases, 0, 5 ) as $words ) {
+            $words = array_slice( array_values( array_unique( $words ) ), 0, 4 );
+            foreach ( SellAI_Search_Indexer::token_search( $words, $limit, count( $words ) ) as $r ) {
+                $pid         = (int) $r['product_id'];
+                $out[ $pid ] = max( $out[ $pid ] ?? 0, (float) $r['source_score'] * 0.8 );
+            }
+        }
+        arsort( $out );
+        return array_slice( $out, 0, $limit, true );
+    }
+
     private static function taxonomy_search( array $keywords, int $limit = 30 ): array {
         if ( empty( $keywords ) ) return [];
 
@@ -1589,21 +1664,30 @@ class SellAI_Product_Context {
         }
         $search_keywords = array_unique( $search_keywords );
 
-        // For each keyword, find matching terms across all WC taxonomies
+        // 2.0: ONE query for all words and taxonomies (it was one get_terms()
+        // call per word and taxonomy: hundreds of queries per message in
+        // stores with many attributes).
+        global $wpdb;
+        $search_keywords = array_slice( array_values( array_filter( $search_keywords, static function ( $k ) { return mb_strlen( $k ) >= 2; } ) ), 0, 20 );
         $term_ids_by_tax = [];
-        foreach ( $search_keywords as $keyword ) {
-            if ( mb_strlen( $keyword ) < 2 ) continue;
-            foreach ( $all_taxonomies as $tax ) {
-                $terms = get_terms( [
-                    'taxonomy'   => $tax,
-                    'name__like' => $keyword,
-                    'hide_empty' => true,
-                    'fields'     => 'ids',
-                    'number'     => 10,
-                ] );
-                if ( ! is_wp_error( $terms ) && ! empty( $terms ) ) {
-                    $term_ids_by_tax[ $tax ] = array_merge( $term_ids_by_tax[ $tax ] ?? [], (array) $terms );
-                }
+        if ( $search_keywords ) {
+            $tax_ph  = implode( ',', array_fill( 0, count( $all_taxonomies ), '%s' ) );
+            $like    = implode( ' OR ', array_fill( 0, count( $search_keywords ), 't.name LIKE %s' ) );
+            $params  = $all_taxonomies;
+            foreach ( $search_keywords as $kw ) {
+                $params[] = '%' . $wpdb->esc_like( $kw ) . '%';
+            }
+            $params[] = 300;
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above, values prepared.
+            $rows = $wpdb->get_results( $wpdb->prepare(
+                "SELECT tt.taxonomy, tt.term_id FROM {$wpdb->terms} t
+                 INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id
+                 WHERE tt.taxonomy IN ({$tax_ph}) AND tt.count > 0 AND ( {$like} )
+                 LIMIT %d",
+                $params
+            ) );
+            foreach ( (array) $rows as $r ) {
+                $term_ids_by_tax[ $r->taxonomy ][] = (int) $r->term_id;
             }
         }
 

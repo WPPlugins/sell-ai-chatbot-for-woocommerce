@@ -133,12 +133,25 @@ class SellAI_Conversation_Intent {
      * @return string[]
      */
     public static function extract_sku_tokens( string $query ): array {
+        // 2.0: a product code must contain a digit (or be an upper-case code
+        // with a dash, e.g. "AX-BC"). Before, any word starting with a capital
+        // letter counted ("Znajdź produkt" → "Znajd"), so the assistant said
+        // "I found the product with the code you gave" for normal questions.
         $tokens = [];
-        preg_match_all( '/([A-Z0-9][A-Z0-9\-\/\.]{2,30})/i', $query, $matches );
-        foreach ( $matches[1] as $tok ) {
-            // Skip common words (all lowercase letters like "oraz", "szukam")
-            if ( ctype_alpha( $tok ) && $tok === strtolower( $tok ) ) continue;
-            if ( strlen( $tok ) < 3 ) continue;
+        // A short number is a code only when the message says so ("kod 4012",
+        // "nr 812") or is just that number.
+        $explicit = (bool) preg_match( '/(?<![\p{L}])(kod|kodu|nr|numer|numerze|sku|indeks|index|symbol|symbolu|art|code|no|katalogowy)(?![\p{L}])/iu', $query );
+        foreach ( preg_split( '/[^\p{L}\p{N}\-\/\.]+/u', $query ) ?: [] as $tok ) {
+            $tok = trim( (string) $tok, '.-/' );
+            if ( ! preg_match( '/^[A-Za-z0-9][A-Za-z0-9\-\/\.]{2,30}$/', $tok ) ) continue; // ASCII only: words with ą, ź … are not codes.
+            $has_digit = (bool) preg_match( '/\d/', $tok );
+            $caps_code = ! $has_digit && strpos( $tok, '-' ) !== false && $tok === strtoupper( $tok );
+            if ( ! $has_digit && ! $caps_code ) continue;
+            // Quantities, sizes, prices and units are not codes: 230V, 16A, 2.5mm, 100zl, 3x, 2026.
+            $short_number = (bool) preg_match( '/^\d{3,4}$/', $tok ) && ( $explicit || trim( $query ) === $tok );
+            if ( ! $short_number && preg_match( '/^\d+([.,]\d+)?(v|a|ma|w|kw|kwh|mm|mm2|cm|m|m2|km|kg|g|l|ml|zl|pln|eur|usd|szt|pcs|x|h|min|s|gb|tb|mb|hz|db|lm|k|%)?$/i', $tok ) && ! preg_match( '/^\d{5,}$/', $tok ) ) continue;
+            if ( preg_match( '/^\d{1,2}[.\/\-]\d{1,2}([.\/\-]\d{2,4})?$/', $tok ) ) continue; // A date.
+            if ( preg_match( '/^\d+([.,]\d+)?x\d+([.,]\d+)?(mm|cm|m|mm2)?$/i', $tok ) ) continue; // A size: 3x2, 3x2.5mm, 60x60.
             $tokens[] = $tok;
         }
         return array_values( array_unique( $tokens ) );

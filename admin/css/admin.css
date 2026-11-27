@@ -251,7 +251,7 @@ details.sa-card > .sa-details-body > .form-table:first-child { margin-top: 0; }
 .sellai-period-tab.active { background: var(--sa-surface); color: var(--sa-text); border-color: var(--sa-border-soft); border-bottom: 2px solid var(--sa-accent); box-shadow: none; }
 
 /* ── Table ── */
-.sellai-admin-wrap .wp-list-table th { background: var(--sa-bg) !important; color: var(--sa-text-2) !important; font-size: 11px !important; text-transform: uppercase !important; letter-spacing: .05em !important; border-bottom: 1px solid var(--sa-border-soft) !important; }
+.sellai-admin-wrap .wp-list-table thead th, .sellai-admin-wrap .wp-list-table tfoot th { background: var(--sa-bg) !important; color: var(--sa-text-2) !important; font-size: 11px !important; text-transform: uppercase !important; letter-spacing: .05em !important; border-bottom: 1px solid var(--sa-border-soft) !important; }
 .sellai-admin-wrap .wp-list-table td { border-bottom: 1px solid var(--sa-border-soft) !important; font-size: 13px !important; }
 .sellai-admin-wrap .wp-list-table tr:last-child td { border-bottom: none !important; }
 .sellai-admin-wrap .wp-list-table.widefat { box-shadow: none !important; border-radius: var(--sa-r-xs) !important; overflow: hidden !important; }
@@ -443,7 +443,7 @@ details.sa-card > .sa-details-body > .form-table:first-child { margin-top: 0; }
 /* Table */
 .sa-table-wrap  { overflow-x: auto; border: 1px solid var(--sa-border-soft); border-radius: 4px; }
 .sa-table       { width: 100%; border-collapse: collapse; font-size: 13px; }
-.sa-table th    { background: var(--sa-bg); padding: 9px 12px; text-align: left; font-size: 11px; font-weight: 600; color: var(--sa-text-2); text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--sa-border-soft); white-space: nowrap; }
+.sa-table thead th { background: var(--sa-bg); padding: 9px 12px; text-align: left; font-size: 11px; font-weight: 600; color: var(--sa-text-2); text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--sa-border-soft); white-space: nowrap; }
 .sa-table td    { padding: 10px 12px; border-bottom: 1px solid var(--sa-border-soft); vertical-align: middle; }
 .sa-table tr:last-child td { border-bottom: none; }
 .sa-table tr:hover td { background: var(--sa-accent-bg); }
@@ -608,3 +608,146 @@ details.sa-card > .sa-details-body > .form-table:first-child { margin-top: 0; }
 .sellai-maintenance .sellai-notice-success { background:#d1fae5; border-left:4px solid #10b981; padding:10px 14px; border-radius:6px; color:#065f46; font-size:13px; }
 .sellai-maintenance .sellai-notice-error   { background:#fee2e2; border-left:4px solid #ef4444; padding:10px 14px; border-radius:6px; color:#991b1b; font-size:13px; }
 
+
+/* ============================================================
+   2.0 — native WordPress look, as Sell.AI Returns, Stock and
+   Services: one title bar, nav tabs, white cards, WP buttons.
+   (Overrides the 1.x look above; wizard styles stay as they are.)
+   ============================================================ */
+.sellai-admin { --sellai-accent: #D4855E; max-width: none; font-family: inherit; color: #1d2327; }
+.sellai-admin .sa-topbar, .sellai-admin .sa-tab-nav { display: none; }
+
+.sellai-topbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 16px 0 8px; }
+.sellai-topbar h1 { margin: 0; padding: 0; font-size: 23px; font-weight: 400; line-height: 1.3; }
+.sellai-logo { width: 32px; height: 32px; border-radius: 50%; background: var(--sellai-accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+.sellai-version { color: #646970; font-size: 12px; }
+.sellai-topbar-status { margin-left: auto; font-size: 13px; color: #50575e; display: inline-flex; align-items: center; gap: 6px; }
+.sellai-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #c3c4c7; display: inline-block; }
+.sellai-status-dot.is-on { background: #00a32a; }
+.sellai-status-dot.is-off { background: #d63638; }
+.sellai-nav-tabs .sellai-count { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #d63638; color: #fff; font-size: 11px; line-height: 18px; text-align: center; font-weight: 600; }
+.sellai-tab { margin-top: 16px; }
+.sellai-subtabs { margin-top: 8px; }
+
+/* Cards (also the 1.x "sa-card" markup of every view) */
+.sellai-admin .sa-card { background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; padding: 4px 20px 16px; margin: 0 0 16px; box-shadow: 0 1px 1px rgba(0,0,0,.04); max-width: 1100px; }
+.sellai-admin .sa-card > h2, .sellai-admin .sa-card .sa-card-title { font-size: 15px; font-weight: 600; margin: 16px 0 8px; padding: 0; border: 0; display: flex; align-items: center; gap: 8px; color: #1d2327; text-transform: none; letter-spacing: 0; }
+.sellai-admin .sa-card h3 { font-size: 13px; margin: 16px 0 4px; }
+.sellai-admin .sa-card .form-table th { width: 240px; }
+.sellai-admin .sa-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; max-width: 1100px; }
+.sellai-admin .sa-cols .sa-card { max-width: none; }
+.sellai-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; max-width: 1100px; }
+.sellai-grid .sa-card { max-width: none; }
+.sellai-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; max-width: 1100px; }
+.sellai-grid-2 .sa-card { max-width: none; }
+@media (max-width: 960px) { .sellai-grid { grid-template-columns: 1fr; } }
+
+/* Buttons: WordPress look */
+.sellai-admin .sa-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; margin: 0; padding: 0 10px; font-size: 13px; line-height: 2.15384615; font-weight: 400; border-radius: 3px; border: 1px solid #2271b1; background: #f6f7f7; color: #2271b1; cursor: pointer; text-decoration: none; box-shadow: none; white-space: nowrap; }
+.sellai-admin .sa-btn:hover { background: #f0f0f1; border-color: #0a4b78; color: #0a4b78; }
+.sellai-admin .sa-btn-primary, .sellai-admin .sa-btn-dark { background: #2271b1; border-color: #2271b1; color: #fff; }
+.sellai-admin .sa-btn-primary:hover, .sellai-admin .sa-btn-dark:hover { background: #135e96; border-color: #135e96; color: #fff; }
+.sellai-admin .sa-btn-secondary { background: #f6f7f7; }
+.sellai-admin .sa-btn-danger { border-color: #d63638; color: #d63638; background: #f6f7f7; }
+.sellai-admin .sa-btn-danger:hover { background: #d63638; color: #fff; }
+.sellai-admin .sa-btn-sm { min-height: 26px; line-height: 2.18181818; padding: 0 8px; font-size: 11px; }
+.sellai-admin .sa-btn-lg { min-height: 32px; padding: 0 12px; }
+
+/* Badges */
+.sellai-admin .sa-badge, .sellai-badge { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 600; background: #f0f0f1; color: #50575e; border: 0; }
+.sellai-admin .sa-badge-green { background: #edfaef; color: #00701a; }
+.sellai-admin .sa-badge-red { background: #fcf0f1; color: #a00; }
+.sellai-admin .sa-badge-yellow, .sellai-admin .sa-badge-orange { background: #fcf9e8; color: #8a6100; }
+.sellai-admin .sa-badge-blue, .sellai-admin .sa-badge-purple { background: #e8f0fc; color: #1d4f91; }
+.sellai-admin .sa-pill { font-size: 12px; color: #646970; background: none; padding: 0; }
+
+/* Banners → WordPress notices */
+.sellai-admin .sa-banner { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 1px solid #c3c4c7; border-left: 4px solid #72aee6; border-radius: 0; padding: 10px 12px; margin: 0 0 16px; box-shadow: 0 1px 1px rgba(0,0,0,.04); max-width: 1100px; }
+.sellai-admin .sa-banner-warn { border-left-color: #dba617; }
+.sellai-admin .sellai-upgrade-banner { border-radius: 4px; max-width: 1100px; }
+
+/* Inputs */
+.sellai-admin .sa-input, .sellai-admin .sa-select { border-radius: 4px; border: 1px solid #8c8f94; min-height: 30px; padding: 0 8px; font-size: 14px; box-shadow: none; background: #fff; }
+
+/* Stats and checklist (Start) */
+.sellai-stats { display: flex; flex-wrap: wrap; gap: 20px; margin: 8px 0; padding: 0; list-style: none; }
+.sellai-stats li { margin: 0; }
+.sellai-stats strong { display: block; font-size: 22px; line-height: 1.2; }
+.sellai-steps { list-style: none; margin: 8px 0 16px; padding: 0; }
+.sellai-steps li { display: flex; align-items: center; gap: 10px; padding: 8px 0; margin: 0; border-bottom: 1px solid #f0f0f1; }
+.sellai-steps li:last-child { border-bottom: 0; }
+.sellai-step-icon { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #c3c4c7; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; flex-shrink: 0; }
+.sellai-steps li.is-done .sellai-step-icon { background: #00a32a; border-color: #00a32a; }
+.sellai-steps li.is-done a { color: #50575e; }
+.sellai-muted-link { color: #646970; font-size: 12px; margin-left: 8px; }
+.sellai-pro-list { list-style: disc; margin: 0 0 8px 18px; color: #50575e; }
+.sellai-intro { max-width: 900px; margin: 0 0 12px; }
+.sellai-missed { background: #fcf0f1; border-left: 3px solid #d63638; padding: 8px 10px; max-width: 1080px; }
+
+/* Lists and details (Enquiries, Conversations) */
+.sellai-status { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 600; background: #f0f0f1; color: #50575e; white-space: nowrap; }
+.sellai-status-new { background: #fcf0e8; color: #a3501f; }
+.sellai-status-contacted { background: #e8f0fc; color: #1d4f91; }
+.sellai-status-converted { background: #e7f6ec; color: #116329; }
+.sellai-status-dismissed { background: #f0f0f1; color: #646970; }
+.sellai-lead { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.sellai-lead.is-sent { background: #edfaef; color: #00701a; }
+.sellai-lead.is-contact { background: #fcf9e8; color: #8a6100; }
+.sellai-lead.is-missed { background: #fcf0f1; color: #a00; }
+.sellai-admin .column-lead { width: 190px; }
+.sellai-admin .column-status, .sellai-admin .column-message_count { width: 110px; }
+.sellai-admin .column-created_at, .sellai-admin .column-last_at { width: 160px; }
+.sellai-row-summary { margin: 2px 0 0; }
+.sellai-transcript { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.sellai-line { max-width: 85%; padding: 8px 12px; border-radius: 8px; background: #f6f7f7; }
+.sellai-line-user { align-self: flex-end; background: #fbefe8; }
+.sellai-line-meta { font-size: 11px; color: #646970; margin-bottom: 2px; }
+.sellai-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 8px 0 16px; }
+.sellai-dl dt { color: #646970; }
+.sellai-dl dd { margin: 0; word-break: break-word; }
+.sellai-plain-list { margin: 4px 0 12px; }
+.sellai-delete-form { border-top: 1px solid #f0f0f1; padding-top: 12px; }
+.sellai-grid > div > form.sa-card.sellai-delete-form { border-top: 1px solid #c3c4c7; }
+
+/* Widget style picker (Settings → Appearance) */
+.sellai-styles { display: flex; gap: 16px; flex-wrap: wrap; }
+.sellai-styles .sellai-style-option { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
+.sellai-style-option input { position: absolute; opacity: 0; }
+.sellai-style-option img { border: 2px solid #dcdcde; border-radius: 10px; background: #f6f7f7; object-fit: cover; object-position: top; }
+.sellai-style-option input:checked + img { border-color: #2271b1; box-shadow: 0 0 0 2px #2271b1; }
+.sellai-style-option input:focus-visible + img { outline: 2px solid #2271b1; outline-offset: 2px; }
+.sellai-style-option span { font-weight: 600; }
+
+/* 2.0 Knowledge base tab */
+.sellai-admin .sellai-kb-table td, .sellai-admin .sellai-kb-table th { vertical-align: middle; }
+.sellai-admin .sellai-kb-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sellai-admin .sellai-kb-suggest { margin: 4px 0 12px; max-height: 280px; overflow: auto; }
+.sellai-admin .sellai-kb-suggest li { margin: 0 0 6px; }
+.sellai-admin .sellai-kb-preview { white-space: pre-wrap; background: #f6f7f7; border: 1px solid #dcdcde; border-radius: 4px; padding: 10px 12px; font-size: 12px; line-height: 1.5; max-height: 320px; overflow: auto; }
+
+/* 2.0 fixes: no 1.x grey title strips; row headers of list tables (WordPress
+   renders the primary column as <th scope="row">) look like normal cells;
+   inputs never wider than their card. */
+.sellai-admin .sa-card > h2, .sellai-admin .sa-card .sa-card-title, .sellai-admin .sa-card .sa-card-header { background: none !important; border-radius: 0 !important; border-bottom: 0 !important; }
+.sellai-admin .sa-card .sa-card-header { margin: 16px 0 8px !important; padding: 0 !important; }
+.sellai-admin .sa-card .sa-card-header-title { font-size: 15px; }
+.sellai-admin .wp-list-table tbody th, .sellai-admin .wp-list-table tbody td { text-transform: none !important; letter-spacing: normal !important; font-size: 13px !important; background: transparent !important; color: inherit !important; font-weight: 400; }
+.sellai-admin .wp-list-table tbody th.check-column { padding: 11px 0 0 3px; }
+.sellai-admin .wp-list-table tbody th strong, .sellai-admin .wp-list-table tbody th .row-title { font-weight: 600; }
+.sellai-admin .sa-card input.regular-text, .sellai-admin .sa-card input.large-text, .sellai-admin .sa-card textarea, .sellai-admin .sa-card select { max-width: 100%; box-sizing: border-box; }
+.sellai-admin .sellai-grid > div { min-width: 0; }
+.sellai-admin .wp-list-table thead th, .sellai-admin .wp-list-table tfoot th, .sellai-admin .wp-list-table thead td, .sellai-admin .wp-list-table tfoot td { text-transform: none !important; letter-spacing: normal !important; font-size: 14px !important; background: #fff !important; color: #2c3338 !important; font-weight: 400; }
+.sellai-admin .wp-list-table.widefat { border-radius: 0 !important; border: 1px solid #c3c4c7 !important; }
+
+/* 2.0 Settings: Chat window tab with the live preview on the right. */
+.sellai-admin .sellai-settings-cols { display: flex; gap: 16px; align-items: flex-start; }
+.sellai-admin .sellai-settings-main { flex: 1; min-width: 0; }
+@media (max-width: 1100px) { .sellai-admin .sellai-settings-cols { flex-direction: column; } }
+.sellai-admin details.sa-card > .sa-details-body { padding-top: 4px; }
+
+/* 2.0: collapsible cards ("More", Pro cards) look like a normal card title, no grey strip. */
+.sellai-admin details.sa-card { padding: 0 20px; }
+.sellai-admin details.sa-card > summary { background: none !important; border: 0 !important; border-radius: 0 !important; padding: 14px 0 !important; font-size: 15px !important; font-weight: 600; color: #1d2327; }
+.sellai-admin details.sa-card > summary:hover { background: none !important; color: #2271b1; }
+.sellai-admin details.sa-card[open] > summary { border-bottom: 0 !important; padding-bottom: 4px !important; }
+.sellai-admin details.sa-card > .sa-details-body { padding: 0 0 16px !important; }

@@ -18,7 +18,12 @@ $widget_id   = 'sellai-' . wp_rand( 1000, 9999 );
 
 // CSS modifier classes
 $side_toggle = ( ! $inline && $position === 'bottom-left' ) ? ' sellai-toggle-left' : '';
+// 2.0: widget style (as in Sell.AI Services); "classic" = the 1.x look. Floating widget only.
+$widget_style = (string) SellAI_Options::get( 'widget_style', 'classic' );
+$style_class  = ( ! $inline && in_array( $widget_style, [ 'soft', 'minimal', 'bold' ], true ) ) ? ' sellai-style-' . $widget_style : '';
+$side_toggle .= $style_class;
 $side_chat   = ( ! $inline && $position === 'bottom-left' ) ? ' sellai-chat-left'   : '';
+$side_chat  .= ( ! $inline && in_array( (string) SellAI_Options::get( 'widget_style', 'classic' ), [ 'soft', 'minimal', 'bold' ], true ) ) ? ' sellai-style-' . (string) SellAI_Options::get( 'widget_style', 'classic' ) : '';
 $hide_mob    = ( ! $inline && ! $show_mob ) ? ' sellai-hide-mobile' : '';
 $fullpage_class = ( ! empty( $fullpage ) ) ? ' sellai-fullpage' : '';
 
@@ -127,6 +132,14 @@ $use_custom_img = ( $chat_icon === 'custom' && $icon_url !== '' );
 
     <!-- File attachment preview strip -->
     <div class="sellai-file-preview"></div>
+
+    <?php if ( SellAI_Options::get( 'lead_capture_enabled', 0 ) ) : ?>
+    <!-- 2.0: stays above the input once the contact form was offered, until an enquiry is sent -->
+    <button type="button" class="sellai-enq-bar" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+        <span><?php echo esc_html( SellAI_I18n::get( 'enq_bar' ) ); ?></span>
+    </button>
+    <?php endif; ?>
 
     <!-- Input area -->
     <div class="sellai-input-area">

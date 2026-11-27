@@ -89,7 +89,8 @@ class SellAI_DB_Upgrade {
      * Whether every table has the current columns and indexes.
      */
     public static function schema_ready(): bool {
-        return SellAI_Leads::has_consent_column()
+        return SellAI_Leads::has_enquiry_columns()
+            && ( ! class_exists( 'SellAI_Knowledge' ) || SellAI_Knowledge::ready() )
             && (int) get_option( 'sellai_conversations_schema', 0 ) >= SellAI_Conversations::SCHEMA_VERSION
             && SellAI_Conversion::has_order_columns()
             && (int) get_option( SellAI_Conversations::INDEX_OPTION, 0 ) >= SellAI_Conversations::INDEX_VERSION;
@@ -181,9 +182,31 @@ class SellAI_DB_Upgrade {
         $idx      = $need_idx ? [ 'created_at' => 'created_at' ] : [];
         $idx_ok   = true;
 
-        // Leads: consent column + created_at index.
-        $leads_cols = SellAI_Leads::has_consent_column() ? [] : [ 'consent_at' => 'DATETIME NULL DEFAULT NULL' ];
-        $ok_leads   = self::upgrade_table( $p . 'sellai_leads', $leads_cols, $idx );
+        // Leads: consent column (1.4.6), enquiry columns (2.0.0) + indexes.
+        $leads_cols = [];
+        $leads_idx  = $idx;
+        if ( ! SellAI_Leads::has_consent_column() ) {
+            $leads_cols['consent_at'] = 'DATETIME NULL DEFAULT NULL';
+        }
+        if ( ! SellAI_Leads::has_enquiry_columns() ) {
+            $leads_cols += [
+                'phone'        => "VARCHAR(50) NOT NULL DEFAULT ''",
+                'subject'      => "VARCHAR(190) NOT NULL DEFAULT ''",
+                'details'      => 'TEXT',
+                'contact_pref' => "VARCHAR(10) NOT NULL DEFAULT 'any'",
+                'notes'        => 'TEXT',
+                'summary'      => 'TEXT',
+                'page_url'     => "VARCHAR(500) NOT NULL DEFAULT ''",
+                'source'       => "VARCHAR(20) NOT NULL DEFAULT 'form'",
+                'updated_at'   => 'DATETIME NULL DEFAULT NULL',
+            ];
+            $leads_idx['session_id'] = 'session_id';
+        }
+        $ok_leads = self::upgrade_table( $p . 'sellai_leads', $leads_cols, $leads_idx );
+        if ( $ok_leads && ! SellAI_Leads::has_enquiry_columns() ) {
+            // Several enquiries per e-mail address: the unique key becomes a plain one.
+            $ok_leads = self::drop_unique_email( $p . 'sellai_leads' );
+        }
         if ( $ok_leads && $leads_cols ) {
             update_option( 'sellai_leads_schema', SellAI_Leads::SCHEMA_VERSION );
         }
@@ -197,6 +220,9 @@ class SellAI_DB_Upgrade {
             'stage'                => 'VARCHAR(16) NULL DEFAULT NULL',
             'guided_questions'     => 'TINYINT UNSIGNED NOT NULL DEFAULT 0',
             'ab_variant'           => 'VARCHAR(24) NULL DEFAULT NULL',
+            'lead_level'           => 'TINYINT UNSIGNED NOT NULL DEFAULT 0',
+            'lead_contact'         => "VARCHAR(190) NOT NULL DEFAULT ''",
+            'page_url'             => "VARCHAR(500) NOT NULL DEFAULT ''",
         ];
         $ok_conv = self::upgrade_table( $p . SellAI_Conversations::TABLE_CONV, $conv_cols, $idx );
         if ( $ok_conv && $conv_cols ) {
@@ -225,7 +251,10 @@ class SellAI_DB_Upgrade {
             }
         }
 
-        return $ok_leads && $ok_conv && $idx_ok && $ok_orders;
+        // Knowledge base (2.0.0): table + the 1.x store documents moved into it.
+        $ok_kb = class_exists( 'SellAI_Knowledge' ) ? SellAI_Knowledge::upgrade() : true;
+
+        return $ok_leads && $ok_conv && $idx_ok && $ok_orders && $ok_kb;
     }
 
     /**
@@ -268,6 +297,9 @@ class SellAI_DB_Upgrade {
 
         SellAI_Leads::create_table();
         SellAI_Conversations::create_tables();
+        if ( class_exists( 'SellAI_Knowledge' ) ) {
+            SellAI_Knowledge::create_table();
+        }
         if ( class_exists( 'SellAI_Search_Log' ) ) {
             SellAI_Search_Log::create_table();
         }
@@ -314,6 +346,31 @@ class SellAI_DB_Upgrade {
             $missing = self::missing( $table, $columns, $indexes );
         }
         return ! $missing[0] && ! $missing[1];
+    }
+
+    /**
+     * Replace the unique "email" key of the leads table with a plain index
+     * (2.0.0: several enquiries per address). True when no unique key on
+     * email is left.
+     */
+    private static function drop_unique_email( string $table ): bool {
+        global $wpdb;
+        $unique = static function () use ( $wpdb, $table ): bool {
+            foreach ( (array) $wpdb->get_results( "SHOW INDEX FROM {$table}", ARRAY_A ) as $row ) {
+                if ( (string) ( $row['Column_name'] ?? '' ) === 'email' && (int) ( $row['Non_unique'] ?? 1 ) === 0 ) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if ( ! $unique() ) {
+            return true;
+        }
+        $suppress = $wpdb->suppress_errors( true );
+        $wpdb->query( "ALTER TABLE {$table} DROP INDEX email" );
+        $wpdb->query( "ALTER TABLE {$table} ADD INDEX email (email)" );
+        $wpdb->suppress_errors( $suppress );
+        return ! $unique();
     }
 
     /**

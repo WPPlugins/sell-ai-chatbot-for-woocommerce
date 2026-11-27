@@ -3,7 +3,7 @@
  * Plugin Name:       Sell.AI Chatbot for WooCommerce
  * Plugin URI:        https://trysellai.com
  * Description:       AI-powered sales chatbot for WooCommerce. Helps customers find products, answers questions and boosts conversions. Powered by OpenAI GPT-5.
- * Version:           1.5.3
+ * Version:           2.0.0
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            creatywniwsieci.pl
@@ -20,7 +20,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'SELLAI_VERSION',     '1.5.3' );
+define( 'SELLAI_VERSION',     '2.0.0' );
 define( 'SELLAI_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'SELLAI_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'SELLAI_PLUGIN_FILE', __FILE__ );
@@ -48,6 +48,17 @@ add_action( 'before_woocommerce_init', function () {
  * Capability required for every plugin admin screen and admin AJAX action.
  * Granted to WordPress Administrators and WooCommerce Shop Managers.
  */
+/**
+ * Version string of a plugin asset: plugin version + file modification time,
+ * so browsers and caching plugins load a changed file at once.
+ *
+ * @param string $rel Path relative to the plugin folder.
+ */
+function sellai_asset_ver( string $rel ): string {
+    $mtime = @filemtime( SELLAI_PLUGIN_DIR . $rel ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- missing file = plain version.
+    return SELLAI_VERSION . ( $mtime ? '.' . $mtime : '' );
+}
+
 function sellai_capability(): string {
     return 'manage_woocommerce';
 }
@@ -109,21 +120,6 @@ function sellai_upgrade_banner( string $feature, string $description, string $st
 /* ── Dependency check ────────────────────────────────────────────────── */
 add_action( 'plugins_loaded', function () {
 
-    // Override text domain locale BEFORE loading .mo — affects menu registration (admin_menu)
-    // and all __() calls, not just admin_init-time strings.
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput
-    add_filter( 'plugin_locale', function ( $locale, $domain ) {
-        if ( $domain !== 'sell-ai-chatbot-for-woocommerce' || ! is_admin() ) return $locale;
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput
-        $page = sanitize_text_field( wp_unslash( $_GET['page'] ?? '' ) );
-        if ( ! $page || strpos( $page, 'sellai' ) === false ) return $locale;
-        $opts         = (array) get_option( 'sellai_settings', [] );
-        $admin_locale = $opts['admin_locale'] ?? '';
-        if ( $admin_locale === 'en' ) return 'en_US';
-        if ( $admin_locale ) return $admin_locale;
-        return $locale;
-    }, 10, 2 );
-
     // Load plugin translations (.mo files from /languages/).
     // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- required for runtime locale switching
     load_plugin_textdomain(
@@ -131,28 +127,6 @@ add_action( 'plugins_loaded', function () {
         false,
         dirname( plugin_basename( __FILE__ ) ) . '/languages'
     );
-
-    // Override admin locale for our plugin pages.
-    // WordPress JIT translation loading (WP 4.6+) re-loads .mo using site locale
-    // when __() is called, bypassing plugin_locale filter. We must intercept at
-    // admin_init (before page render) to switch locale or unload the textdomain.
-    add_action( 'admin_init', function () {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput -- read-only page routing, no data mutation.
-        $current_page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        if ( ! $current_page || strpos( $current_page, 'sellai' ) === false ) {
-            return;
-        }
-        $opts = (array) get_option( 'sellai_settings', [] );
-        $admin_locale = $opts['admin_locale'] ?? '';
-        if ( $admin_locale === '' ) {
-            return; // Use WordPress locale (default after install)
-        }
-        if ( $admin_locale === 'en' ) {
-            unload_textdomain( 'sell-ai-chatbot-for-woocommerce' );
-        } elseif ( $admin_locale !== get_locale() && function_exists( 'switch_to_locale' ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-            switch_to_locale( $admin_locale );
-        }
-    }, 1 );
 
     if ( ! class_exists( 'WooCommerce' ) ) {
         add_action( 'admin_notices', function () {
@@ -164,6 +138,8 @@ add_action( 'plugins_loaded', function () {
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-options.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-knowledge-base.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-i18n.php';
+    // Admin panel language (setting admin_locale) for this plugin's strings.
+    add_action( 'init', [ 'SellAI_I18n', 'apply_admin_locale' ], 1 );
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-openai.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-session.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-conversations.php';
@@ -171,9 +147,17 @@ add_action( 'plugins_loaded', function () {
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-shortcode.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-conversion.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-leads.php';
+    require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-knowledge.php';
+    require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-store-facts.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-privacy.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-db-upgrade.php';
     require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-admin.php';
+    if ( is_admin() ) {
+        // List screens (WP_List_Table): wp-admin only.
+        require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-admin-conversations.php';
+        require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-admin-leads.php';
+        require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-admin-knowledge.php';
+    }
     require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-product-keywords.php';
     require_once SELLAI_PLUGIN_DIR . 'public/class-sellai-frontend.php';
 
@@ -246,10 +230,17 @@ add_action( 'plugins_loaded', function () {
     SellAI_Ajax::init();
     SellAI_Shortcode::init();
     SellAI_Admin::init();
+    if ( is_admin() ) {
+        SellAI_Admin_Conversations::init();
+        SellAI_Admin_Leads::init();
+        SellAI_Admin_Knowledge::init();
+    }
     SellAI_Product_Keywords::init();
     SellAI_Frontend::init();
     SellAI_Conversion::init();
     SellAI_Leads::init();
+    SellAI_Knowledge::init();
+    SellAI_Store_Facts::init();
     SellAI_Privacy::init();
     SellAI_Conversations::init();
 
@@ -356,6 +347,7 @@ function sellai_activate() {
     if ( ! class_exists( 'SellAI_DB_Upgrade' ) )    require_once $dir . 'includes/class-sellai-db-upgrade.php';
     if ( ! class_exists( 'SellAI_Search_Log' ) )    require_once $dir . 'includes/class-sellai-search-log.php';
     if ( ! class_exists( 'SellAI_Search_Indexer' ) ) require_once $dir . 'includes/class-sellai-search-indexer.php';
+    if ( ! class_exists( 'SellAI_Knowledge' ) )      require_once $dir . 'includes/class-sellai-knowledge.php'; // 2.0: knowledge base table.
 
     add_option( 'sellai_version', SELLAI_VERSION );
     add_option( 'sellai_do_activation_redirect', true );

@@ -225,6 +225,7 @@ class SellAI_Options {
         'quick_actions_enabled', 'global_enabled', 'show_on_mobile', 'auto_open', 'show_product_cards',
         'enable_cart_add', 'enable_wishlist', 'enable_upsell', 'enable_crosssell', 'use_emoji',
         'enable_logging', 'search_debug', 'delete_data_on_uninstall', 'lead_capture_enabled', 'lead_notify_admin',
+        'lead_customer_email',
     ];
 
     /**
@@ -238,7 +239,10 @@ class SellAI_Options {
     const TAB_CHECKBOXES = [
         'api'          => [],
         'design'       => [ 'show_on_mobile', 'auto_open', 'show_product_cards', 'enable_cart_add', 'enable_wishlist', 'quick_actions_enabled' ],
-        'advanced_all' => [ 'use_emoji', 'enable_logging', 'lead_capture_enabled', 'lead_notify_admin', 'delete_data_on_uninstall' ],
+        'advanced_all' => [ 'enable_logging', 'delete_data_on_uninstall' ],
+        // 2.0 tabs saved through the advanced_all fields.
+        'assistant'    => [ 'use_emoji' ],
+        'contact'      => [ 'lead_capture_enabled', 'lead_notify_admin', 'lead_customer_email' ],
     ];
 
     /**
@@ -251,7 +255,7 @@ class SellAI_Options {
     }
 
     /** Tab names handled by sanitize_tab() itself; add-on tabs cannot reuse them. */
-    const CORE_SETTINGS_TABS = [ 'general', 'appearance', 'behaviour', 'prompt', 'advanced', 'advanced_all', 'api', 'design' ];
+    const CORE_SETTINGS_TABS = [ 'general', 'appearance', 'behaviour', 'prompt', 'advanced', 'advanced_all', 'api', 'design', 'assistant', 'contact' ];
 
     /**
      * Extra tabs of the Settings page registered by add-ons: slug => label.
@@ -328,6 +332,56 @@ class SellAI_Options {
         return isset( self::$cache[ $key ] ) ? self::$cache[ $key ] : $default;
     }
 
+    /** Quick replies field: one question per line, at most 4 lines of 80 characters. */
+    public static function sanitize_quick_replies( string $raw ): string {
+        $lines = array_filter( array_map( static function ( $l ) {
+            return mb_substr( trim( sanitize_text_field( $l ) ), 0, 80 );
+        }, preg_split( '/\R/', $raw ) ?: [] ) );
+        return implode( "\n", array_slice( array_values( $lines ), 0, 4 ) );
+    }
+
+    /**
+     * Quick replies shown under the welcome message (as in Sell.AI Services):
+     * the questions set in the Chat window settings; none set = the 1.x quick
+     * actions if they were changed, otherwise three default questions in the
+     * chat language. Empty when switched off.
+     *
+     * @return string[]
+     */
+    public static function quick_replies(): array {
+        if ( ! self::get( 'quick_actions_enabled', 1 ) ) return [];
+        $raw = trim( (string) self::get( 'quick_replies', '' ) );
+        if ( '' !== $raw ) {
+            return array_slice( array_values( array_filter( array_map( 'trim', explode( "\n", $raw ) ) ) ), 0, 4 );
+        }
+        $d      = self::defaults();
+        $legacy = [];
+        $custom = false;
+        for ( $i = 1; $i <= 3; $i++ ) {
+            $msg = trim( (string) self::get( "quick_action_{$i}_msg", '' ) );
+            if ( $msg !== (string) $d["quick_action_{$i}_msg"] || trim( (string) self::get( "quick_action_{$i}_label", '' ) ) !== (string) $d["quick_action_{$i}_label"] ) {
+                $custom = true;
+            }
+            if ( '' !== $msg ) $legacy[] = $msg;
+        }
+        if ( $custom ) return $legacy;
+        return self::default_quick_replies();
+    }
+
+    /** Value of the quick questions field: the saved questions, or the changed 1.x quick actions. */
+    public static function quick_replies_field(): string {
+        $raw = trim( (string) self::get( 'quick_replies', '' ) );
+        if ( '' !== $raw ) return $raw;
+        $list = self::get( 'quick_actions_enabled', 1 ) ? self::quick_replies() : [];
+        return $list === self::default_quick_replies() ? '' : implode( "\n", $list );
+    }
+
+    /** @return string[] Default questions in the chat language. */
+    public static function default_quick_replies(): array {
+        if ( ! class_exists( 'SellAI_I18n' ) ) return [];
+        return [ SellAI_I18n::get( 'quick_bestsellers_msg' ), SellAI_I18n::get( 'quick_sale_msg' ), SellAI_I18n::get( 'quick_gift_msg' ) ];
+    }
+
     public static function save_tab( string $tab, array $in ): bool {
         $current = array_merge( self::defaults(), self::stored() );
         $updates = self::sanitize_tab( $tab, $in );
@@ -369,6 +423,7 @@ class SellAI_Options {
             'chat_icon_url'         => '',
             'welcome_message'       => "Hi! I'm your personal shopping assistant. How can I help you today?",
             'placeholder_text'      => 'Ask me anything about our products...',
+            'widget_style'          => 'classic',
             'primary_color'         => '#7c3aed',
             'position'              => 'bottom-right',
             'offset_x'              => 24,
@@ -376,6 +431,7 @@ class SellAI_Options {
             'chat_width'            => '380',
             'chat_height'           => '560',
             'quick_actions_enabled' => 1,
+            'quick_replies'         => '', // 2.0: one question per line, up to 4 ('' = defaults in the chat language).
             'quick_action_1_label'  => 'Bestsellers',
             'quick_action_1_msg'    => 'Show me your bestselling products',
             'quick_action_2_label'  => 'Promotions',
@@ -400,6 +456,7 @@ class SellAI_Options {
             'industry_template'     => '',
             'store_language'        => 'auto',
             'store_faq'             => '',
+            'store_facts_enabled'   => 1,
             'promotions'            => '',
             // New installs only — existing installs keep legacy_defaults() (see maybe_upgrade_146()).
             'msg_limit_session'     => 50,
@@ -432,6 +489,12 @@ class SellAI_Options {
             'lead_capture_trigger'  => 'out_of_stock',
             'lead_capture_delay'    => 3,
             'lead_notify_admin'     => 1,
+            'lead_notify_email'     => '',
+            'lead_customer_email'   => 0,
+            'lead_confirm_message'  => '',
+            'lead_open'             => 'button', // 2.0: button | auto (as in Sell.AI Services).
+            'lead_customer_subject' => '',
+            'lead_customer_body'    => '',
         ];
 
         // Extension point (E1): Pro can merge extra option defaults.
@@ -463,6 +526,7 @@ class SellAI_Options {
                 $out['welcome_message']  = self::encode_emoji( wp_kses( $in['welcome_message'] ?? $d['welcome_message'], [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] ) );
                 $out['placeholder_text'] = sanitize_text_field( $in['placeholder_text']     ?? $d['placeholder_text'] );
                 $out['primary_color']    = sanitize_hex_color( $in['primary_color'] ?? '#7c3aed' ) ?: '#7c3aed';
+                $out['widget_style']     = self::choice( $in, 'widget_style', [ 'classic', 'soft', 'minimal', 'bold' ], 'classic' );
                 $out['position']         = self::choice( $in, 'position', [ 'bottom-right', 'bottom-left' ], 'bottom-right' );
                 $out['offset_x']         = max( 0, min( 500, (int) ( $in['offset_x'] ?? 24 ) ) );
                 $out['offset_y']         = max( 0, min( 500, (int) ( $in['offset_y'] ?? 24 ) ) );
@@ -525,7 +589,9 @@ class SellAI_Options {
             /* ── New consolidated tabs ── */
             case 'api':
                 $out['openai_api_key'] = self::sanitize_api_key( $in );
-                $out['openai_model']   = self::choice( $in, 'openai_model', [ 'gpt-5', 'gpt-5-mini', 'gpt-4o', 'gpt-4o-mini' ], 'gpt-5' );
+                // 2.0: any OpenAI chat model (field with suggestions, as in Sell.AI Services).
+                $model                 = strtolower( trim( sanitize_text_field( (string) ( $in['openai_model'] ?? '' ) ) ) );
+                $out['openai_model']   = preg_match( '/^[a-z0-9][a-z0-9.\-:]{1,60}$/', $model ) ? $model : 'gpt-5';
                 $out['max_tokens']     = (int) max( 100, min( 4000, $in['max_tokens']  ?? 600 ) );
                 $out['temperature']    = (float) max( 0,  min( 1,   $in['temperature'] ?? 0.7 ) );
                 // The API tab has no on/off field (the status card uses its own
@@ -543,6 +609,7 @@ class SellAI_Options {
                 $out['welcome_message']  = self::encode_emoji( wp_kses( $in['welcome_message'] ?? $d['welcome_message'], [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] ) );
                 $out['placeholder_text'] = sanitize_text_field( $in['placeholder_text']     ?? $d['placeholder_text'] );
                 $out['primary_color']    = sanitize_hex_color( $in['primary_color'] ?? '#7c3aed' ) ?: '#7c3aed';
+                $out['widget_style']     = self::choice( $in, 'widget_style', [ 'classic', 'soft', 'minimal', 'bold' ], 'classic' );
                 $out['position']         = self::choice( $in, 'position', [ 'bottom-right', 'bottom-left' ], 'bottom-right' );
                 $out['offset_x']         = max( 0, min( 500, (int) ( $in['offset_x'] ?? 24 ) ) );
                 $out['offset_y']         = max( 0, min( 500, (int) ( $in['offset_y'] ?? 24 ) ) );
@@ -558,12 +625,16 @@ class SellAI_Options {
                 $out['max_product_cards']   = (int) max( 1, min( 20, $in['max_product_cards'] ?? 6 ) );
                 $out['enable_wishlist']     = ! empty( $in['enable_wishlist'] ) ? 1 : 0;
                 $out['quick_actions_enabled'] = ! empty( $in['quick_actions_enabled'] ) ? 1 : 0;
+                $out['quick_replies']         = self::sanitize_quick_replies( (string) ( $in['quick_replies'] ?? '' ) );
+                $out['hide_on_pages']         = sanitize_textarea_field( $in['hide_on_pages'] ?? '' );
                 for ( $i = 1; $i <= 3; $i++ ) {
                     $out["quick_action_{$i}_label"] = sanitize_text_field( $in["quick_action_{$i}_label"] ?? $d["quick_action_{$i}_label"] );
                     $out["quick_action_{$i}_msg"]   = sanitize_text_field( $in["quick_action_{$i}_msg"]   ?? $d["quick_action_{$i}_msg"] );
                 }
                 break;
 
+            case 'assistant':
+            case 'contact':
             case 'advanced_all':
                 // Everything not in api/design: prompt + behaviour extras + logging + embeddings + export.
                 // ai_persona / industry_template are left untouched (Sell.AI Pro feature since 1.5.0).
@@ -609,6 +680,12 @@ class SellAI_Options {
                 $out['lead_capture_trigger'] = self::choice( $in, 'lead_capture_trigger', [ 'out_of_stock', 'after_n_messages', 'proactive' ], 'out_of_stock' );
                 $out['lead_capture_delay']   = (int) max( 1, min( 20, $in['lead_capture_delay'] ?? 3 ) );
                 $out['lead_notify_admin']    = ! empty( $in['lead_notify_admin'] ) ? 1 : 0;
+                $out['lead_notify_email']    = sanitize_email( (string) ( $in['lead_notify_email'] ?? '' ) );
+                $out['lead_customer_email']  = ! empty( $in['lead_customer_email'] ) ? 1 : 0;
+                $out['lead_confirm_message'] = mb_substr( sanitize_textarea_field( (string) ( $in['lead_confirm_message'] ?? '' ) ), 0, 500 );
+                $out['lead_open']             = self::choice( $in, 'lead_open', [ 'button', 'auto' ], 'button' );
+                $out['lead_customer_subject'] = mb_substr( sanitize_text_field( (string) ( $in['lead_customer_subject'] ?? '' ) ), 0, 190 );
+                $out['lead_customer_body']    = mb_substr( sanitize_textarea_field( (string) ( $in['lead_customer_body'] ?? '' ) ), 0, 2000 );
                 // Wishlist is rendered on the Design tab; changed here only when submitted (settings import).
                 $out['enable_wishlist']        = ! empty( $in['enable_wishlist'] ) ? 1 : 0;
                 break;

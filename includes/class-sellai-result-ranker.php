@@ -320,6 +320,30 @@ class SellAI_Result_Ranker {
             }
         }
 
+        // 2.0: a synonym of a query word counts as that word ("pendrive"
+        // asked, "flash drive" in the title), otherwise products found only
+        // through synonyms got the low-coverage penalty and were dropped.
+        $syn_in_title = false;
+        $syn_matched  = false;
+        if ( ! empty( $syn_only ) ) {
+            $syn_target = $data['title_lower'] . ' ' . $data['ai_keywords_lower'] . ' ' . $data['cats_tags_lower'];
+            foreach ( $syn_only as $syn ) {
+                $syn = mb_strtolower( (string) $syn );
+                if ( mb_strlen( $syn ) < 3 ) continue;
+                if ( mb_strpos( $data['title_lower'], $syn ) !== false ) {
+                    $syn_in_title = true;
+                    $syn_matched  = true;
+                    break;
+                }
+                if ( mb_strpos( $syn_target, $syn ) !== false ) {
+                    $syn_matched = true;
+                }
+            }
+            if ( $syn_matched && $global_matched < $term_count ) {
+                $global_matched++;
+            }
+        }
+
         $global_coverage = min( 1.0, $global_matched / $term_count );
 
         // Coverage bonus: reward products matching more query terms
@@ -334,14 +358,10 @@ class SellAI_Result_Ranker {
         // 4. SYNONYM MATCHING — bonus for synonym-only matches
         // ══════════════════════════════════════════════════════════════
 
-        if ( ! empty( $syn_only ) ) {
-            $syn_target = $data['title_lower'] . ' ' . $data['ai_keywords_lower'] . ' ' . $data['cats_tags_lower'];
-            foreach ( $syn_only as $syn ) {
-                if ( mb_strlen( $syn ) >= 3 && mb_strpos( $syn_target, $syn ) !== false ) {
-                    $score += $w['synonym_bonus'];
-                    break;
-                }
-            }
+        if ( $syn_in_title ) {
+            $score += $w['synonym_bonus'] * 3; // A synonym in the title is almost a title match.
+        } elseif ( $syn_matched ) {
+            $score += $w['synonym_bonus'];
         }
 
         // ══════════════════════════════════════════════════════════════
@@ -440,7 +460,7 @@ class SellAI_Result_Ranker {
 
         // 12a. Description-only penalty
         $penalty_applied = 0.0;
-        if ( ! $has_strong && $score > 0 ) {
+        if ( ! $has_strong && ! $syn_matched && $score > 0 ) {
             $penalty_applied += $w['penalty_desc_only'];
             $score += $w['penalty_desc_only'];
         }
@@ -464,7 +484,7 @@ class SellAI_Result_Ranker {
             $cat_penalty_val = self::compute_category_penalty( $data, $cat_slug );
             if ( $cat_penalty_val < 0 ) {
                 $has_title_strong = ( $title_result['matched'] > 0
-                                      && $title_result['quality'] >= 0.65 );
+                                      && $title_result['quality'] >= 0.65 ) || $syn_in_title;
                 if ( ! $has_title_strong ) {
                     $penalty_applied += $cat_penalty_val;
                     $score           += $cat_penalty_val;

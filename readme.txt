@@ -2,9 +2,9 @@
 Contributors: creatywniwsiecipl
 Tags: woocommerce, chatbot, ai, openai, product search
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.5.3
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -47,15 +47,22 @@ AI-powered sales chatbot for WooCommerce. Helps customers find products, capture
 * Supports WooCommerce variable products and product variations
 * Compatible with WooCommerce block-based cart and checkout (HPOS)
 
-**Lead Capture**
+**Contact form and enquiries**
 
-* Collect customer emails when a product is out of stock
-* Configurable trigger: out of stock, after N messages, or proactive
-* Email notification to admin on new lead
-* Lead management panel with status tracking (new / contacted / converted / dismissed)
+* When a customer needs a person (an order question, a custom or bulk order, a product that is out of stock), the chat offers a short contact form, filled in from the conversation
+* Customers leave a name and a phone number or e-mail address; a phone number or e-mail typed in the chat becomes a one-tap enquiry and is not sent to OpenAI
+* E-mail to you with an AI summary of the conversation ("Reply" answers the customer), optional confirmation e-mail to the customer
+* Enquiries tab with statuses (new / contacted / done / closed), notes, the conversation and CSV export; "missed contacts" shows customers who wanted contact but sent no enquiry
+
+**Knowledge base**
+
+* Import pages of your site (shipping, returns, terms, FAQ, about us …) or write your own entries; the parts matching each question go to the AI
+* Edited pages are marked as changed and imported again with one click
+* Shipping costs, free shipping threshold, payment methods and store address read from WooCommerce, always current
 
 **Customization**
 
+* Four widget styles: Classic, Soft, Minimal and Bold
 * Brand colors, chat icon (6 built-in icons or your own image), widget position (bottom left or bottom right), size
 * Custom welcome message and placeholder text
 * Hide chatbot on specific pages (page IDs or URLs)
@@ -66,8 +73,9 @@ AI-powered sales chatbot for WooCommerce. Helps customers find products, capture
 
 **Admin Panel**
 
-* Dashboard: today's conversations, messages, leads, and chat-assisted revenue
-* Chat log viewer with session grouping, filtering, and search
+* Native WordPress look, one "Sell.AI" menu with tabs: Start, Enquiries, Conversations, Analytics, Search & AI, Settings, System (the same layout as the other Sell.AI plugins)
+* Start: setup checklist, new enquiries, conversations and chat-assisted sales
+* Conversations: one row per conversation, the full transcript, viewed products and enquiries
 * Search index management (rebuild, reconcile, status)
 * Synonym manager for search accuracy
 * Diagnostics page: PHP/WC version, DB tables, cron status, API connection test
@@ -152,7 +160,7 @@ Pro adds semantic (vector) search, AI product enrichment, an AI synonym generato
 
 = What languages does it support? =
 
-The AI automatically responds in whatever language your customer writes in — no configuration needed. The admin panel is available in English, Polish, German, French, Spanish and Italian. The chat widget labels are available in those languages plus Dutch, Czech, Portuguese and Swedish.
+The AI automatically responds in whatever language your customer writes in — no configuration needed. The admin panel is available in English, Polish, German, French, Spanish and Italian. The chat widget labels are available in those languages plus Dutch, Czech, Portuguese and Swedish. All texts are standard WordPress translations (.po / .mo files), so they can also be translated on translate.wordpress.org.
 
 = Does it slow down my store? =
 
@@ -194,13 +202,37 @@ No other external services are used by this plugin.
 == Screenshots ==
 
 1. Chat widget on a store page — customer asks a question and gets product recommendations with Add to Cart buttons
-2. Dashboard — today's conversations, messages, leads, and revenue
+2. Start — setup checklist, enquiries, conversations and sales after a chat
 3. Settings — API & model, appearance with live preview, and behaviour, organised in tabs
-4. Leads (Analytics → Leads) — captured e-mails with product context, status tracking and CSV export
-5. Conversation log (Analytics → Conversations) — sessions with viewed products, filters by role, date and text
+4. Enquiries — contact requests from the chat with status, notes, the conversation and CSV export
+5. Conversations — one row per conversation with viewed products and the full transcript
 6. Search & AI — search index status and a synonym manager that expands customer queries
 
 == Changelog ==
+
+= 2.0.0 =
+* New admin panel in the native WordPress look, the same as the other Sell.AI plugins: one "Sell.AI" menu item with tabs Start, Enquiries, Conversations, Analytics, Search & AI, Settings and System, a chat on/off switch in the header and the number of new enquiries in the menu. Old links (Analytics → Logs, Analytics → Leads) still work.
+* New: Start tab with a setup checklist, new enquiries, conversations and sales after a chat.
+* New: contact form and enquiries (replaces the e-mail lead form). When a customer wants help from a person, the chat shows a "Leave your contact details" button; the form is filled in from the conversation and takes a name and a phone number or e-mail address. If the customer types a phone number or e-mail address in the chat, it is not sent to OpenAI: the chat offers a one-tap enquiry instead. You get an e-mail with an AI summary of the conversation ("Reply" answers the customer); the customer can get a confirmation e-mail. Settings: Settings → Contact form and enquiries.
+* New: Enquiries tab with statuses, internal notes, the conversation, "Reply by e-mail" and CSV export. Existing leads are kept and shown as enquiries.
+* New: Conversations tab with one row per conversation, the transcript, viewed products, enquiries and "missed contacts" (customers who wanted to be contacted but sent no enquiry).
+* New: knowledge base (Search & AI → Knowledge base). Import the pages of your site (suggested: shipping, returns, terms, FAQ, contact, about us; page builders included) or write your own entries. For each question the assistant gets the parts that match it, so long pages are fine. Pages edited on the site are marked as changed and can be imported again with one click. Replaces "Fetch content" and the PDF/DOCX upload of the settings, which did not work; texts saved there are moved into the knowledge base.
+* New: store facts from WooCommerce. The assistant knows your shipping zones and methods with their costs, the free shipping threshold, the payment methods and the store address straight from the WooCommerce settings, always current. Can be switched off on the Knowledge base tab.
+* Settings that Sell.AI Chatbot and Sell.AI Services share are set the same way in both: same names, order, choices and help texts (chat on/off, model, creativity, tone, additional information, extra instructions, quick replies, style, colour, position, enquiry form, how the form opens, confirmation e-mail with its own subject and text using {name} and {business}, limits). Shop-only options follow under "More".
+* Settings simplified into five tabs, as in Sell.AI Services: AI connection, Assistant, Chat window, Enquiries, Limits and data. Rarely used options are under "More".
+* Quick questions (replaces the three quick action pairs): one question per line, up to 4, shown as buttons in the chat; empty = default questions in the chat language. Quick actions changed in 1.x keep working.
+* The language settings are removed: the admin panel uses the language of your WordPress profile and the chat the language of the site (also with WPML / Polylang). Developers can force the chat language with the `sellai_widget_locale` filter.
+* New: widget styles Classic (as before), Soft, Minimal and Bold. Settings → Appearance → Style.
+* Translations: all texts are now standard WordPress translations (.po / .mo), ready for translate.wordpress.org. The admin panel and chat languages chosen in the settings now work also for languages that are not installed in WordPress. New files for Dutch, Czech, Portuguese and Swedish (chat texts).
+* Fix: new and edited products are indexed again automatically (the index job had no handler outside the request that scheduled it, so changes reached the search only after a manual rebuild). A daily check adds missing products and removes deleted ones.
+* Fix: synonyms (your synonym list, store terms, Sell.AI Pro AI synonyms) now find products by their title, keywords and description, not only by category and tag names; products found through a synonym are no longer dropped by the ranking.
+* Fix: a normal question starting with a capital letter ("Znajdź produkt", "Gniazdo białe") was treated as a product code, so the assistant said it had found "the product with the code you gave". A code now needs a digit (or is an upper-case code with a dash); sizes, units, prices and dates are not codes; a 3–4 digit number counts when the message says "code" / "nr" or is just the number.
+* Fix: searching by product code (e.g. "419134", "AM-N12110-00") works again: the code pattern contained invisible characters and never matched.
+* Faster search in large catalogs: the AI keyword scan runs only when the index finds few products, the category / tag / attribute lookup is one database query instead of one per word and taxonomy, and the index statistics are cached.
+* Rebuilding the search index keeps the old index while it runs (it was emptied first, so the chat found few products during a rebuild of a large catalog).
+* Fix: deleting the plugin with "Delete all data" no longer removes temporary data (transients) of Sell.AI Stock, Returns and Services.
+* For developers: new actions `sellai_enquiry_created`, `sellai_lead_sidebar`, `sellai_conversation_sidebar`, filters `sellai_admin_main_tabs`, `sellai_setup_steps`, `sellai_chat_contact`, `sellai_widget_strings`, `sellai_form_mention_pattern`; knowledge base: actions `sellai_knowledge_saved`, `sellai_knowledge_deleted`, `sellai_knowledge_source_changed`, `sellai_knowledge_tab_cards`, filters `sellai_knowledge_select`, `sellai_knowledge_post_types`, `sellai_store_facts`. The `sellai_lead_captured` action and the admin page slugs are unchanged.
+* Works with Sell.AI Chatbot Pro 5.x; Pro 6.0 shows enquiries with phone numbers in its e-mail report and CSV export.
 
 = 1.5.3 =
 * Fix: the assistant could quote internal catalog codes such as "INSTOCK" to customers and guess dispatch or delivery times. It now describes availability in plain words and states delivery times only when the shop provides them.
@@ -307,6 +339,9 @@ No other external services are used by this plugin.
 * Initial release on WordPress.org
 
 == Upgrade Notice ==
+
+= 2.0.0 =
+New admin panel, contact form and enquiries instead of the e-mail lead form, a knowledge base from your pages, store facts from WooCommerce, four widget styles and WordPress translations. Your settings, conversations and leads are kept. Back up your database before updating, as for every major version.
 
 = 1.5.3 =
 Adds the extension points that Sell.AI Pro 5.3 needs for delivery times in the chat. No changes for the free chatbot.

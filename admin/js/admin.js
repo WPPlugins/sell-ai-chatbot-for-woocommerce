@@ -115,13 +115,9 @@
         });
 
         // ---- Live preview (Appearance tab only) ----------------------------
-        if (window.location.search.indexOf('tab=design') > -1 || window.location.search.indexOf('tab=appearance') > -1) {
-            // Don't rebuild if static preview already exists in page
-            if (!$('#sellai-live-preview').length) {
-                buildPreview();
-            } else {
-                $preview = $('#sellai-live-preview');
-            }
+        // 2.0: no live preview (the style pictures show the look, as in Sell.AI Services).
+        if ($('#sellai-live-preview').length) {
+            $preview = $('#sellai-live-preview');
             updatePreview();
 
             $('input[name="sellai_settings[chat_title]"], textarea[name="sellai_settings[welcome_message]"], input[name="sellai_settings[placeholder_text]"]')

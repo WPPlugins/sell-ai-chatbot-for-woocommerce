@@ -21,7 +21,7 @@ class SellAI_Frontend {
             'sellai-chat',
             SELLAI_PLUGIN_URL . 'public/css/chatbot.css',
             [],
-            SELLAI_VERSION
+            sellai_asset_ver( 'public/css/chatbot.css' )
         );
         // Push link tag to the very end of <head> so theme CSS loads first
         add_filter( 'style_loader_tag', [ __CLASS__, 'push_style_last' ], 10, 2 );
@@ -30,7 +30,7 @@ class SellAI_Frontend {
             'sellai-chat',
             SELLAI_PLUGIN_URL . 'public/js/chatbot.js',
             [ 'jquery' ],
-            SELLAI_VERSION,
+            sellai_asset_ver( 'public/js/chatbot.js' ),
             true
         );
 
@@ -40,16 +40,10 @@ class SellAI_Frontend {
             $product_id = $post->ID ?? 0;
         }
 
-        // Build quick_btns array for JS
+        // Quick replies (2.0, as in Sell.AI Services): the button text is the question sent.
         $quick_btns = [];
-        if ( SellAI_Options::get( 'quick_actions_enabled', 1 ) ) {
-            for ( $i = 1; $i <= 3; $i++ ) {
-                $label   = trim( SellAI_Options::get( "quick_action_{$i}_label", '' ) );
-                $message = trim( SellAI_Options::get( "quick_action_{$i}_msg",   '' ) );
-                if ( $label !== '' && $message !== '' ) {
-                    $quick_btns[] = compact( 'label', 'message' );
-                }
-            }
+        foreach ( SellAI_Options::quick_replies() as $q ) {
+            $quick_btns[] = [ 'label' => $q, 'message' => $q ];
         }
 
         $config = [
@@ -68,8 +62,11 @@ class SellAI_Frontend {
             'user_logged_in'   => is_user_logged_in(),
             'lead_capture_enabled' => (bool) SellAI_Options::get( 'lead_capture_enabled', 0 ),
             'lead_capture_trigger' => SellAI_Options::get( 'lead_capture_trigger', 'out_of_stock' ),
+            'enquiry_open'         => SellAI_Options::get( 'lead_open', 'button' ),
             'lead_capture_delay'   => (int) SellAI_Options::get( 'lead_capture_delay', 3 ),
             'privacy_url'          => get_privacy_policy_url(),
+            // 2.0: contact form as in Sell.AI Services (consent text with the policy link, escaped HTML).
+            'enquiry_consent'      => SellAI_Leads::consent_html(),
             'currency_symbol'  => html_entity_decode( get_woocommerce_currency_symbol() ),
             // Shop price format for totals rendered in JS (e.g. "Est. total").
             'price_format'     => [

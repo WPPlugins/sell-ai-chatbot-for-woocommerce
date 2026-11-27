@@ -71,8 +71,24 @@ class SellAI_Search_Indexer {
         add_action( 'added_post_meta',   [ __CLASS__, 'on_meta_update' ], 10, 3 );
         // Action Scheduler batch handler
         add_action( self::AS_HOOK, [ __CLASS__, 'run_batch' ] );
-        // Nightly reconciliation (piggyback on embeddings nightly)
-        add_action( 'sellai_embeddings_nightly', [ __CLASS__, 'reconcile' ] );
+        // 2.0: the single-product job must have a handler in every request (it
+        // runs later, in Action Scheduler / WP-Cron), not only in the request
+        // that scheduled it — before, edits and new products were never indexed.
+        add_action( self::SINGLE_HOOK, [ __CLASS__, 'index_product' ] );
+        // Daily: index missing products, drop rows of removed ones.
+        add_action( self::RECONCILE_HOOK, [ __CLASS__, 'reconcile' ] );
+        add_action( 'init', [ __CLASS__, 'schedule_reconcile' ] );
+    }
+
+    const SINGLE_HOOK    = 'sellai_token_index_single';
+    const RECONCILE_HOOK = 'sellai_search_reconcile';
+    const HEALTH_CACHE   = 'sellai_index_health';
+
+    /** Schedule the daily reconciliation once. */
+    public static function schedule_reconcile(): void {
+        if ( ! wp_next_scheduled( self::RECONCILE_HOOK ) ) {
+            wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::RECONCILE_HOOK );
+        }
     }
 
     /* ──────────────────────────────── TABLE CREATION ── */
@@ -102,15 +118,13 @@ class SellAI_Search_Indexer {
 
     public static function schedule_index_product( int $product_id ): void {
         if ( ! self::is_product( $product_id ) ) return;
-        // Use Action Scheduler if available; otherwise direct WP-Cron
+        // One pending job per product (stock updates, imports and bulk edits
+        // save the same product many times).
         if ( function_exists( 'as_schedule_single_action' ) ) {
-            as_schedule_single_action( time() + 5, 'sellai_token_index_single', [ $product_id ], 'wooaic' );
-            if ( ! has_action( 'sellai_token_index_single', [ __CLASS__, 'index_product' ] ) ) {
-                add_action( 'sellai_token_index_single', [ __CLASS__, 'index_product' ] );
-            }
-        } else {
-            wp_schedule_single_event( time() + 5, 'sellai_token_index_single', [ $product_id ] );
-            add_action( 'sellai_token_index_single', [ __CLASS__, 'index_product' ] );
+            if ( function_exists( 'as_has_scheduled_action' ) && as_has_scheduled_action( self::SINGLE_HOOK, [ $product_id ], 'wooaic' ) ) return;
+            as_schedule_single_action( time() + 5, self::SINGLE_HOOK, [ $product_id ], 'wooaic' );
+        } elseif ( ! wp_next_scheduled( self::SINGLE_HOOK, [ $product_id ] ) ) {
+            wp_schedule_single_event( time() + 5, self::SINGLE_HOOK, [ $product_id ] );
         }
     }
 
@@ -133,24 +147,15 @@ class SellAI_Search_Indexer {
      * Wipes the table and enqueues batches via Action Scheduler.
      */
     public static function build_full_index(): bool {
+        // The lock expires by itself if a batch dies; each batch renews it.
         if ( get_transient( self::LOCK_KEY ) ) return false; // already running
-        set_transient( self::LOCK_KEY, 1, HOUR_IN_SECONDS * 2 );
-        // Safety: release lock if PHP dies unexpectedly mid-batch
-        register_shutdown_function( function () {
-            delete_transient( 'sellai_token_index_running' );
-        } );
+        set_transient( self::LOCK_KEY, 1, HOUR_IN_SECONDS );
 
-        global $wpdb;
-        $table = $wpdb->prefix . self::TABLE;
-
-        // Ensure table exists before truncating (safe on repeat activations)
+        // 2.0: the index is NOT emptied first. Every product is re-indexed in
+        // place (index_product replaces its rows), so search keeps working
+        // during a rebuild of a large catalog; rows of removed products are
+        // dropped at the end.
         self::create_table();
-
-        // Wipe existing index — fallback to DELETE if TRUNCATE fails (permission issues)
-        $truncated = $wpdb->query( "TRUNCATE TABLE {$table}" );
-        if ( $truncated === false ) {
-            $wpdb->query( "DELETE FROM {$table}" );
-        }
 
         $total = (int) wp_count_posts( 'product' )->publish;
         update_option( self::PROGRESS_KEY, [
@@ -178,12 +183,15 @@ class SellAI_Search_Indexer {
 
         if ( empty( $product_ids ) ) {
             // Done
+            self::delete_orphans();
             $progress = get_option( self::PROGRESS_KEY, [] );
             $progress['status'] = 'complete';
             update_option( self::PROGRESS_KEY, $progress, false );
             delete_transient( self::LOCK_KEY );
+            delete_transient( self::HEALTH_CACHE );
             return;
         }
+        set_transient( self::LOCK_KEY, 1, HOUR_IN_SECONDS );
 
         $batch_start   = microtime( true );
         $indexed_count = 0;
@@ -194,7 +202,6 @@ class SellAI_Search_Indexer {
                 $progress['indexed'] = $offset + $indexed_count;
                 $progress['offset']  = $offset + $indexed_count;
                 update_option( self::PROGRESS_KEY, $progress, false );
-                delete_transient( self::LOCK_KEY );
                 self::enqueue_batch( $offset + $indexed_count );
                 return;
             }
@@ -438,27 +445,27 @@ class SellAI_Search_Indexer {
      * @param  int   $limit              Max number of products to return.
      * @return array  [ ['product_id' => X, 'source_score' => Y, 'source' => 'token_index'] ]
      */
-    public static function token_search( array $normalized_tokens, int $limit = 40 ): array {
+    public static function token_search( array $normalized_tokens, int $limit = 40, int $require_all = 0 ): array {
         if ( empty( $normalized_tokens ) ) return [];
         if ( ! class_exists( 'SellAI_Result_Ranker' ) ) return [];
 
         global $wpdb;
         $table = $wpdb->prefix . self::TABLE;
 
-        // Build IN clause with placeholders
-        $placeholders = implode( ', ', array_fill( 0, count( $normalized_tokens ), '%s' ) );
-
-        // Also add stem prefixes: for each token ≥ 4 chars, also match prefix tokens
-        // This handles "kabel" matching "kabl" stems already stored
-        $all_tokens = $normalized_tokens;
-        foreach ( $normalized_tokens as $t ) {
-            if ( mb_strlen( $t ) >= 5 ) {
-                // Add a truncated form to match stems stored in the index
-                $all_tokens[] = mb_substr( $t, 0, mb_strlen( $t ) - 1 );
+        // Also add stem prefixes: for each token ≥ 5 chars, also match the
+        // token without its last letter ("kabel" → "kabe" stems stored).
+        // Not for phrase lookups ($require_all), which count distinct words.
+        $all_tokens = array_slice( array_values( array_unique( $normalized_tokens ) ), 0, 40 );
+        if ( ! $require_all ) {
+            foreach ( $all_tokens as $t ) {
+                if ( mb_strlen( $t ) >= 5 ) {
+                    $all_tokens[] = mb_substr( $t, 0, mb_strlen( $t ) - 1 );
+                }
             }
         }
-        $all_tokens = array_values( array_unique( $all_tokens ) );
+        $all_tokens    = array_values( array_unique( $all_tokens ) );
         $placeholders2 = implode( ', ', array_fill( 0, count( $all_tokens ), '%s' ) );
+        $having        = $require_all > 0 ? $wpdb->prepare( ' HAVING COUNT(DISTINCT normalized_token) >= %d', $require_all ) : '';
 
         // Query: sum of weights for each matching product, ordered by relevance
         $sql = $wpdb->prepare(
@@ -468,7 +475,7 @@ class SellAI_Search_Indexer {
                     GROUP_CONCAT(DISTINCT source_field ORDER BY weight DESC) AS matched_fields
              FROM {$table}
              WHERE normalized_token IN ({$placeholders2})
-             GROUP BY product_id
+             GROUP BY product_id{$having}
              ORDER BY source_score DESC
              LIMIT %d",
             array_merge( $all_tokens, [ $limit * 3 ] ) // over-fetch to allow post-filtering
@@ -494,36 +501,50 @@ class SellAI_Search_Indexer {
     /* ──────────────────────────── SYNC HEALTH / RECONCILE ── */
 
     /**
-     * Find products whose post_modified is newer than their last index time.
-     * Called nightly by the embeddings nightly cron.
+     * Daily: schedule products that are missing from the index (new products
+     * whose job was lost, imports without hooks) and drop rows of products
+     * that are no longer published.
      */
     public static function reconcile(): void {
         global $wpdb;
         $table = $wpdb->prefix . self::TABLE;
 
-        // Products modified after their last indexed time
-        $stale = $wpdb->get_col(
+        $missing = $wpdb->get_col(
             "SELECT p.ID FROM {$wpdb->posts} p
-             LEFT JOIN (
-                 SELECT product_id, MAX(0) as placeholder FROM {$table} GROUP BY product_id
-             ) si ON p.ID = si.product_id
-             WHERE p.post_type = 'product'
-               AND p.post_status = 'publish'
-               AND (
-                   si.product_id IS NULL
-               )
-             LIMIT 500"
+             WHERE p.post_type = 'product' AND p.post_status = 'publish'
+               AND NOT EXISTS ( SELECT 1 FROM {$table} si WHERE si.product_id = p.ID )
+             ORDER BY p.ID ASC
+             LIMIT 2000"
         );
-
-        foreach ( $stale as $pid ) {
+        foreach ( $missing as $pid ) {
             self::schedule_index_product( (int) $pid );
         }
+        self::delete_orphans();
+        delete_transient( self::HEALTH_CACHE );
+    }
+
+    /** Remove index rows of products that are not published any more. */
+    public static function delete_orphans(): void {
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE;
+        $wpdb->query(
+            "DELETE si FROM {$table} si
+             LEFT JOIN {$wpdb->posts} p ON p.ID = si.product_id AND p.post_type = 'product' AND p.post_status = 'publish'
+             WHERE p.ID IS NULL"
+        );
     }
 
     /**
-     * Return index health stats for the admin panel.
+     * Index health for the admin panel. Cached for 10 minutes: counting the
+     * rows of a large index on every page load slows the panel down.
      */
-    public static function get_health_stats(): array {
+    public static function get_health_stats( bool $fresh = false ): array {
+        $cached = $fresh ? false : get_transient( self::HEALTH_CACHE );
+        if ( is_array( $cached ) ) {
+            $cached['index_status'] = ( get_option( self::PROGRESS_KEY, [] )['status'] ?? 'idle' );
+            return $cached;
+        }
+
         global $wpdb;
         $table = $wpdb->prefix . self::TABLE;
 
@@ -534,26 +555,22 @@ class SellAI_Search_Indexer {
 
         $stale_count = (int) $wpdb->get_var(
             "SELECT COUNT(*) FROM {$wpdb->posts} p
-             LEFT JOIN {$table} si ON p.ID = si.product_id
-             WHERE p.post_type = 'product'
-               AND p.post_status = 'publish'
-               AND si.product_id IS NULL"
+             WHERE p.post_type = 'product' AND p.post_status = 'publish'
+               AND NOT EXISTS ( SELECT 1 FROM {$table} si WHERE si.product_id = p.ID )"
         );
 
-        return [
+        $stats = [
             'indexed_products' => $indexed_count,
             'total_products'   => $total_products,
-            'coverage_pct'     => $total_products > 0
-                ? round( $indexed_count / $total_products * 100, 1 )
-                : 0,
+            'coverage_pct'     => $total_products > 0 ? round( min( $indexed_count, $total_products ) / $total_products * 100, 1 ) : 0,
             'total_tokens'     => $total_tokens,
-            'avg_tokens'       => $indexed_count > 0
-                ? round( $total_tokens / $indexed_count, 1 )
-                : 0,
+            'avg_tokens'       => $indexed_count > 0 ? round( $total_tokens / $indexed_count, 1 ) : 0,
             'stale_products'   => $stale_count,
             'index_status'     => $progress['status'] ?? 'idle',
             'last_started'     => $progress['started'] ?? null,
         ];
+        set_transient( self::HEALTH_CACHE, $stats, 10 * MINUTE_IN_SECONDS );
+        return $stats;
     }
 
     /* ──────────────────────────────── HELPERS ── */

@@ -65,7 +65,7 @@ jQuery(function($){
                 // API key: clear the field and untick "remove" so a later save cannot remove the key again.
                 if (r.data && typeof r.data.has_key !== 'undefined' && $('#sellai_api_key').length) {
                     $('#sellai_api_key').val('').attr('placeholder', r.data.key_hint).data('has-key', r.data.has_key ? '1' : '0');
-                    $('#sellai_api_key_remove').prop('checked', false);
+                    $('#sellai_api_key_remove').prop('checked', false).val('');
                     $('#sellai-api-key-saved').toggle(!!r.data.has_key);
                 }
                 $st.text('✓ ' + SellAI_Admin.i18n.saved).css('color','var(--sa-green)');

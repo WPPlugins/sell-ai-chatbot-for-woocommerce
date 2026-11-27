@@ -9,6 +9,7 @@ class SellAI_Admin {
 
     public static function init() {
         add_action( 'admin_menu',            [ __CLASS__, 'add_menu' ] );
+        add_action( 'admin_head',            [ __CLASS__, 'hide_submenus' ] );
         add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_assets' ] );
         add_action( 'admin_notices',         [ __CLASS__, 'maybe_redirect_on_activation' ] );
         add_action( 'admin_notices',         [ __CLASS__, 'render_api_error_notice' ] );
@@ -17,6 +18,9 @@ class SellAI_Admin {
         add_filter( 'plugin_action_links_' . plugin_basename( SELLAI_PLUGIN_FILE ), [ __CLASS__, 'action_links' ] );
         add_action( 'sellai_cleanup_old_logs', [ __CLASS__, 'cleanup_old_logs' ] );
         add_action( 'admin_init',            [ __CLASS__, 'handle_global_toggle' ] );
+        add_action( 'admin_init',            [ __CLASS__, 'maybe_legacy_redirect' ] );
+        add_filter( 'parent_file',           [ __CLASS__, 'parent_file' ] );
+        add_filter( 'submenu_file',          [ __CLASS__, 'submenu_file' ], 10, 2 );
         add_action( 'admin_init',            [ __CLASS__, 'handle_notice_dismiss' ] );
         add_action( 'admin_post_sellai_use_neutral_prompt', [ __CLASS__, 'handle_use_neutral_prompt' ] );
 
@@ -26,6 +30,7 @@ class SellAI_Admin {
         // v2.22.0 — Search engine admin AJAX
         add_action( 'wp_ajax_sellai_index_rebuild',       [ __CLASS__, 'handle_index_rebuild' ] );
         add_action( 'wp_ajax_sellai_index_status',        [ __CLASS__, 'handle_index_status' ] );
+        add_action( 'wp_ajax_sellai_search_test', [ __CLASS__, 'handle_search_test' ] );
         add_action( 'wp_ajax_sellai_index_reconcile',     [ __CLASS__, 'handle_index_reconcile' ] );
         add_action( 'wp_ajax_sellai_index_clear_lock',    [ __CLASS__, 'handle_index_clear_lock' ] );
         add_action( 'wp_ajax_sellai_synonym_list',         [ __CLASS__, 'handle_synonym_list' ] );
@@ -132,22 +137,27 @@ class SellAI_Admin {
         $opts['global_enabled'] = $state ? 1 : 0;
         update_option( SellAI_Options::OPTION_KEY, $opts );
 
-        wp_safe_redirect( admin_url( 'admin.php?page=sellai-settings&toggled=1' ) );
+        // Back to the tab the switch was used on.
+        $back = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : 'sellai-settings';
+        $back = isset( self::main_tabs()[ $back ] ) ? $back : 'sellai-settings';
+        wp_safe_redirect( admin_url( 'admin.php?page=' . $back . '&toggled=1' ) );
         exit;
+    }
+
+    /** @var string[] Submenu slugs hidden on admin_head. */
+    private static array $hidden_submenus = [];
+
+    /** Hide the submenu entries (the tabs replace them). */
+    public static function hide_submenus(): void {
+        foreach ( self::$hidden_submenus as $slug ) {
+            remove_submenu_page( 'sellai-dashboard', $slug );
+        }
     }
 
     /* ── Admin menu ─────────────────────────────────────────────── */
     public static function add_menu() {
-        // Switch locale for menu labels (admin_menu fires before page render)
-        $admin_locale = SellAI_Options::get( 'admin_locale', '' );
-        if ( $admin_locale === 'en' ) {
-            unload_textdomain( 'sell-ai-chatbot-for-woocommerce' );
-        } elseif ( $admin_locale !== '' && $admin_locale !== get_locale() && function_exists( 'switch_to_locale' ) ) {
-            switch_to_locale( $admin_locale );
-        }
-
         add_menu_page(
-            'Sell.AI',
+            __( 'Sell.AI Chatbot', 'sell-ai-chatbot-for-woocommerce' ),
             'Sell.AI',
             sellai_capability(),
             'sellai-dashboard',
@@ -155,37 +165,206 @@ class SellAI_Admin {
             'dashicons-format-chat',
             58
         );
-        add_submenu_page( 'sellai-dashboard', __('Dashboard','sell-ai-chatbot-for-woocommerce'), __('Dashboard','sell-ai-chatbot-for-woocommerce'),      sellai_capability(), 'sellai-dashboard', [ __CLASS__, 'render_dashboard_page' ] );
-        add_submenu_page( 'sellai-dashboard', __('Settings','sell-ai-chatbot-for-woocommerce'), __('Settings','sell-ai-chatbot-for-woocommerce'), sellai_capability(), 'sellai-settings',  [ __CLASS__, 'render_settings_page' ] );
 
-        $new_leads   = SellAI_Leads::count_new();
-        $data_label  = __('Analytics','sell-ai-chatbot-for-woocommerce') . ( $new_leads ? ' <span class="awaiting-mod">' . (int) $new_leads . '</span>' : '' );
-        add_submenu_page( 'sellai-dashboard', __('Analytics','sell-ai-chatbot-for-woocommerce'), $data_label, sellai_capability(), 'sellai-data',   [ __CLASS__, 'render_data_page' ] );
-        add_submenu_page( 'sellai-dashboard', __('Search & AI','sell-ai-chatbot-for-woocommerce'), __('Search & AI','sell-ai-chatbot-for-woocommerce'), sellai_capability(), 'sellai-search-ai', [ __CLASS__, 'render_search_ai_page' ] );
-        add_submenu_page( 'sellai-dashboard', __('System','sell-ai-chatbot-for-woocommerce'), __('System','sell-ai-chatbot-for-woocommerce'),   sellai_capability(), 'sellai-system', [ __CLASS__, 'render_system_page' ] );
+        // New enquiries count on the menu item. Added after add_menu_page, so the
+        // page hook names (…_page_sellai-data) do not change with the count.
+        $new_leads = SellAI_Leads::count_new();
+        $label     = '';
+        if ( $new_leads > 0 ) {
+            $label .= ' <span class="awaiting-mod count-' . (int) $new_leads . '"><span class="pending-count" aria-hidden="true">' . (int) $new_leads . '</span><span class="screen-reader-text">'
+                /* translators: %s: number of new enquiries */
+                . esc_html( sprintf( _n( '%s new enquiry', '%s new enquiries', $new_leads, 'sell-ai-chatbot-for-woocommerce' ), number_format_i18n( $new_leads ) ) ) . '</span></span>';
+        }
+        if ( '' !== $label ) {
+            global $menu;
+            foreach ( (array) $menu as $i => $item ) {
+                if ( isset( $item[2] ) && 'sellai-dashboard' === $item[2] ) {
+                    $menu[ $i ][0] .= $label; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+                    break;
+                }
+            }
+        }
+
+        // One menu item, as in Sell.AI Returns, Stock and Services: the pages are
+        // tabs of one screen (self::main_tabs()). They keep their own slugs, so
+        // links, bookmarks and add-ons (Sell.AI Pro hooks on "sellai-settings",
+        // "sellai-data" …) keep working; their submenu entries are hidden below.
+        $pages = [
+            'sellai-dashboard'     => [ __( 'Start', 'sell-ai-chatbot-for-woocommerce' ), 'render_dashboard_page' ],
+            'sellai-leads'         => [ __( 'Enquiries', 'sell-ai-chatbot-for-woocommerce' ), 'render_leads_page' ],
+            'sellai-conversations' => [ __( 'Conversations', 'sell-ai-chatbot-for-woocommerce' ), 'render_conversations_page' ],
+            'sellai-data'          => [ __( 'Analytics', 'sell-ai-chatbot-for-woocommerce' ), 'render_data_page' ],
+            'sellai-search-ai'     => [ __( 'Search & AI', 'sell-ai-chatbot-for-woocommerce' ), 'render_search_ai_page' ],
+            'sellai-settings'      => [ __( 'Settings', 'sell-ai-chatbot-for-woocommerce' ), 'render_settings_page' ],
+            'sellai-system'        => [ __( 'System', 'sell-ai-chatbot-for-woocommerce' ), 'render_system_page' ],
+        ];
+        foreach ( $pages as $slug => $page ) {
+            add_submenu_page( 'sellai-dashboard', $page[0], $page[0], sellai_capability(), $slug, [ __CLASS__, $page[1] ] );
+        }
 
         // Legacy redirects — keep old URLs working (bookmarks, direct links)
-        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-logs',               [ __CLASS__, 'render_legacy_redirect' ] );
-        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-leads',              [ __CLASS__, 'render_legacy_redirect' ] );
-        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-analytics',          [ __CLASS__, 'render_legacy_redirect' ] );
-        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-enrichment',         [ __CLASS__, 'render_legacy_redirect' ] );
-        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-diagnostics',        [ __CLASS__, 'render_legacy_redirect' ] );
-        add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), 'sellai-search-maintenance', [ __CLASS__, 'render_legacy_redirect' ] );
-
-        // Remove legacy pages from the visible sidebar (keep handlers active for URL redirects)
-        foreach ( [ 'sellai-logs', 'sellai-leads', 'sellai-analytics', 'sellai-enrichment', 'sellai-diagnostics', 'sellai-search-maintenance' ] as $_slug ) {
-            remove_submenu_page( 'sellai-dashboard', $_slug );
+        $legacy = [ 'sellai-logs', 'sellai-analytics', 'sellai-enrichment', 'sellai-diagnostics', 'sellai-search-maintenance' ];
+        foreach ( $legacy as $_slug ) {
+            add_submenu_page( 'sellai-dashboard', '', '', sellai_capability(), $_slug, [ __CLASS__, 'render_legacy_redirect' ] );
         }
+
+        // Only the top-level item is visible (pages are reached through the tabs).
+        // The submenu entries are removed on admin_head, after WordPress checked
+        // access to the page: removed during admin_menu, the pages would have no
+        // parent and WordPress would refuse them ("not allowed to access").
+        self::$hidden_submenus = array_merge( array_keys( $pages ), $legacy );
 
         // Extension point (F): Pro can register extra submenu pages (e.g. License).
         // Passes the plugin's top-level menu slug. No listeners by default.
         do_action( 'sellai_admin_menu', 'sellai-dashboard' );
     }
 
+    /* ── One screen with tabs (as in Sell.AI Returns, Stock and Services) ── */
+
+    /**
+     * Main tabs of the plugin screen: page slug => label. Every tab is its own
+     * admin page (own slug), so add-ons keep hooking on "sellai-settings" etc.
+     *
+     * @return array<string,string>
+     */
+    public static function main_tabs(): array {
+        $tabs = [
+            'sellai-dashboard'     => __( 'Start', 'sell-ai-chatbot-for-woocommerce' ),
+            'sellai-leads'         => __( 'Enquiries', 'sell-ai-chatbot-for-woocommerce' ),
+            'sellai-conversations' => __( 'Conversations', 'sell-ai-chatbot-for-woocommerce' ),
+            'sellai-data'          => __( 'Analytics', 'sell-ai-chatbot-for-woocommerce' ),
+            'sellai-search-ai'     => __( 'Search & AI', 'sell-ai-chatbot-for-woocommerce' ),
+            'sellai-settings'      => __( 'Settings', 'sell-ai-chatbot-for-woocommerce' ),
+            'sellai-system'        => __( 'System', 'sell-ai-chatbot-for-woocommerce' ),
+        ];
+        /**
+         * Filters the main tabs of the Sell.AI screen (page slug => label).
+         * A tab added here must be an admin page registered by the add-on.
+         *
+         * @since 2.0.0
+         *
+         * @param array<string,string> $tabs Tabs.
+         */
+        $filtered = apply_filters( 'sellai_admin_main_tabs', $tabs );
+        return is_array( $filtered ) && $filtered ? $filtered : $tabs;
+    }
+
+    /**
+     * Current admin page slug of the plugin, or ''.
+     */
+    public static function current_page(): string {
+        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        return isset( self::main_tabs()[ $page ] ) ? $page : '';
+    }
+
+    /**
+     * Keep the "Sell.AI" menu item open and highlighted on every tab.
+     *
+     * @param mixed $parent_file Parent file.
+     * @return mixed
+     */
+    public static function parent_file( $parent_file ) {
+        return '' !== self::current_page() ? 'sellai-dashboard' : $parent_file;
+    }
+
+    /**
+     * @param mixed $submenu_file Submenu file.
+     * @param mixed $parent_file  Parent file.
+     * @return mixed
+     */
+    public static function submenu_file( $submenu_file, $parent_file = '' ) {
+        return '' !== self::current_page() ? 'sellai-dashboard' : $submenu_file;
+    }
+
+    /**
+     * Opens the plugin screen: <div class="wrap">, title bar, main tabs,
+     * notices and the second-level tabs (WordPress "subsubsub" links).
+     * Close it with self::page_footer().
+     *
+     * @param string               $page     Current page slug.
+     * @param array<string,string> $sub_tabs Second-level tabs: slug => label.
+     * @param string               $sub      Current second-level tab.
+     * @param array                $args     'sub_arg' (query arg, default 'tab'), 'sub_counts' (slug => int).
+     */
+    public static function page_header( string $page, array $sub_tabs = [], string $sub = '', array $args = [] ): void {
+        $sub_arg    = (string) ( $args['sub_arg'] ?? 'tab' );
+        $sub_counts = (array) ( $args['sub_counts'] ?? [] );
+        $new_leads  = SellAI_Leads::count_new();
+        $enabled    = (bool) SellAI_Options::get( 'global_enabled', 1 );
+        $toggle_url = wp_nonce_url( add_query_arg( [ 'action' => 'sellai_toggle_global', 'state' => $enabled ? '0' : '1', 'page' => $page ], admin_url( 'admin.php' ) ), 'sellai_toggle_global' );
+        ?>
+        <div class="wrap sellai-admin sellai-admin-wrap">
+            <div class="sellai-topbar">
+                <span class="sellai-logo" aria-hidden="true">S</span>
+                <h1><?php esc_html_e( 'Sell.AI Chatbot', 'sell-ai-chatbot-for-woocommerce' ); ?></h1>
+                <span class="sellai-version">v<?php echo esc_html( SELLAI_VERSION ); ?></span>
+                <span class="sellai-topbar-status">
+                    <span class="sellai-status-dot <?php echo $enabled ? 'is-on' : 'is-off'; ?>" aria-hidden="true"></span>
+                    <?php echo $enabled ? esc_html__( 'Chat is on', 'sell-ai-chatbot-for-woocommerce' ) : esc_html__( 'Chat is off', 'sell-ai-chatbot-for-woocommerce' ); ?>
+                    <a href="<?php echo esc_url( $toggle_url ); ?>"><?php echo $enabled ? esc_html__( 'Turn off', 'sell-ai-chatbot-for-woocommerce' ) : esc_html__( 'Turn on', 'sell-ai-chatbot-for-woocommerce' ); ?></a>
+                </span>
+            </div>
+            <hr class="wp-header-end">
+            <nav class="nav-tab-wrapper sellai-nav-tabs">
+                <?php foreach ( self::main_tabs() as $slug => $label ) : ?>
+                    <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . $slug ) ); ?>" class="nav-tab<?php echo $slug === $page ? ' nav-tab-active' : ''; ?>"><?php echo esc_html( $label ); ?><?php if ( 'sellai-leads' === $slug && $new_leads > 0 ) : ?> <span class="sellai-count"><?php echo esc_html( number_format_i18n( $new_leads ) ); ?></span><?php endif; ?></a>
+                <?php endforeach; ?>
+            </nav>
+            <?php if ( count( $sub_tabs ) > 1 ) : ?>
+                <ul class="subsubsub sellai-subtabs">
+                    <?php $i = 0; foreach ( $sub_tabs as $slug => $label ) : $i++; ?>
+                        <li><a href="<?php echo esc_url( admin_url( 'admin.php?page=' . $page . '&' . rawurlencode( $sub_arg ) . '=' . rawurlencode( (string) $slug ) ) ); ?>" class="<?php echo (string) $slug === $sub ? 'current' : ''; ?>"><?php echo esc_html( $label ); ?><?php if ( ! empty( $sub_counts[ $slug ] ) ) : ?> <span class="count">(<?php echo esc_html( number_format_i18n( (int) $sub_counts[ $slug ] ) ); ?>)</span><?php endif; ?></a><?php echo $i < count( $sub_tabs ) ? ' |' : ''; ?></li>
+                    <?php endforeach; ?>
+                </ul>
+                <br class="clear">
+            <?php endif; ?>
+            <div class="sellai-tab">
+        <?php
+    }
+
+    /**
+     * Closes self::page_header().
+     */
+    public static function page_footer(): void {
+        echo '</div></div>';
+    }
+
+    /**
+     * Old addresses: pages merged into the tabs, and the former Analytics
+     * tabs "logs" / "leads" (now own tabs). Runs before any output.
+     */
+    public static function maybe_legacy_redirect(): void {
+        if ( ! is_admin() || wp_doing_ajax() || ! sellai_can_manage() ) {
+            return;
+        }
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only redirects.
+        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+        $tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+        // phpcs:enable
+        $target = '';
+        if ( 'sellai-data' === $page && 'logs' === $tab ) {
+            $target = admin_url( 'admin.php?page=sellai-conversations' );
+        } elseif ( 'sellai-data' === $page && 'leads' === $tab ) {
+            $target = admin_url( 'admin.php?page=sellai-leads' );
+        } elseif ( in_array( $page, [ 'sellai-logs', 'sellai-analytics', 'sellai-enrichment', 'sellai-diagnostics', 'sellai-search-maintenance' ], true ) ) {
+            $map    = [
+                'sellai-logs'               => admin_url( 'admin.php?page=sellai-conversations' ),
+                'sellai-analytics'          => self::analytics_url(),
+                'sellai-enrichment'         => admin_url( 'admin.php?page=sellai-search-ai&tab=index' ),
+                'sellai-diagnostics'        => admin_url( 'admin.php?page=sellai-system&tab=diagnostics' ),
+                'sellai-search-maintenance' => admin_url( 'admin.php?page=sellai-search-ai&tab=index' ),
+            ];
+            $target = $map[ $page ];
+        }
+        if ( '' !== $target ) {
+            wp_safe_redirect( $target );
+            exit;
+        }
+    }
+
     public static function render_legacy_redirect() {
         $map = [
-            'sellai-logs'               => admin_url( 'admin.php?page=sellai-data&tab=logs' ),
-            'sellai-leads'              => admin_url( 'admin.php?page=sellai-data&tab=leads' ),
+            'sellai-logs'               => admin_url( 'admin.php?page=sellai-conversations' ),
             'sellai-analytics'          => self::analytics_url(),
             'sellai-enrichment'         => admin_url( 'admin.php?page=sellai-search-ai&tab=index' ),
             'sellai-diagnostics'        => admin_url( 'admin.php?page=sellai-system&tab=diagnostics' ),
@@ -205,9 +384,9 @@ class SellAI_Admin {
         wp_enqueue_style( 'wp-color-picker' );
         wp_enqueue_script( 'wp-color-picker' );
         wp_enqueue_media();
-        wp_enqueue_style(  'sellai-admin', SELLAI_PLUGIN_URL . 'admin/css/admin.css', [], SELLAI_VERSION );
-        wp_enqueue_script( 'sellai-admin', SELLAI_PLUGIN_URL . 'admin/js/admin.js', [ 'jquery', 'wp-color-picker' ], SELLAI_VERSION, true );
-        wp_enqueue_script( 'sellai-setup-wizard', SELLAI_PLUGIN_URL . 'admin/js/setup-wizard.js', [ 'jquery' ], SELLAI_VERSION, true );
+        wp_enqueue_style(  'sellai-admin', SELLAI_PLUGIN_URL . 'admin/css/admin.css', [], sellai_asset_ver( 'admin/css/admin.css' ) );
+        wp_enqueue_script( 'sellai-admin', SELLAI_PLUGIN_URL . 'admin/js/admin.js', [ 'jquery', 'wp-color-picker' ], sellai_asset_ver( 'admin/js/admin.js' ), true );
+        wp_enqueue_script( 'sellai-setup-wizard', SELLAI_PLUGIN_URL . 'admin/js/setup-wizard.js', [ 'jquery' ], sellai_asset_ver( 'admin/js/setup-wizard.js' ), true );
         $localize_data = [
             'nonce'   => wp_create_nonce( 'sellai_admin_nonce' ),
             'ajaxurl' => admin_url( 'admin-ajax.php' ),
@@ -218,13 +397,13 @@ class SellAI_Admin {
 
         // Page-specific scripts
         if ( strpos( $hook, 'sellai-settings' ) !== false ) {
-            wp_enqueue_script( 'sellai-settings', SELLAI_PLUGIN_URL . 'admin/js/sellai-settings.js', [ 'sellai-admin' ], SELLAI_VERSION, true );
+            wp_enqueue_script( 'sellai-settings', SELLAI_PLUGIN_URL . 'admin/js/sellai-settings.js', [ 'sellai-admin' ], sellai_asset_ver( 'admin/js/sellai-settings.js' ), true );
         }
         if ( strpos( $hook, 'sellai-system' ) !== false || strpos( $hook, 'sellai-search-ai' ) !== false ) {
-            wp_enqueue_script( 'sellai-system', SELLAI_PLUGIN_URL . 'admin/js/sellai-system.js', [ 'sellai-admin' ], SELLAI_VERSION, true );
+            wp_enqueue_script( 'sellai-system', SELLAI_PLUGIN_URL . 'admin/js/sellai-system.js', [ 'sellai-admin' ], sellai_asset_ver( 'admin/js/sellai-system.js' ), true );
         }
         if ( strpos( $hook, 'sellai-data' ) !== false ) {
-            wp_enqueue_script( 'sellai-data', SELLAI_PLUGIN_URL . 'admin/js/sellai-data.js', [ 'sellai-admin' ], SELLAI_VERSION, true );
+            wp_enqueue_script( 'sellai-data', SELLAI_PLUGIN_URL . 'admin/js/sellai-data.js', [ 'sellai-admin' ], sellai_asset_ver( 'admin/js/sellai-data.js' ), true );
         }
     }
 
@@ -239,32 +418,55 @@ class SellAI_Admin {
             return;
         }
 
-        global $wpdb;
-        $logs_t  = $wpdb->prefix . 'sellai_chat_logs';
-        $leads_t = $wpdb->prefix . 'sellai_leads';
-        $conv_t  = $wpdb->prefix . 'sellai_conversions';
-        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names are $wpdb->prefix constants, no user input.
-        $today_stats = [
-            'conversations' => (int) $wpdb->get_var( "SELECT COUNT(DISTINCT session_id) FROM `{$logs_t}` WHERE DATE(created_at)=CURDATE()" ),
-            'messages'      => (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$logs_t}` WHERE DATE(created_at)=CURDATE() AND role='user'" ),
-            'leads'         => (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$leads_t}` WHERE DATE(created_at)=CURDATE()" ),
-            // Chat-assisted revenue: paid / on-hold orders, minus refunds (see SellAI_Conversion).
-            'revenue'       => (float) $wpdb->get_var( "SELECT COALESCE(SUM(" . SellAI_Conversion::revenue_value_sql() . "),0) FROM `{$conv_t}` WHERE " . SellAI_Conversion::revenue_where() . " AND DATE(created_at)=CURDATE()" ),
+        $opts  = array_merge( SellAI_Options::defaults(), (array) SellAI_Options::get() );
+        $index = class_exists( 'SellAI_Search_Indexer' ) ? SellAI_Search_Indexer::get_health_stats() : [ 'indexed_products' => 0, 'total_products' => 0 ];
+        $defaults = SellAI_Options::defaults();
+        $steps = [
+            [
+                'done'  => '' !== (string) $opts['openai_api_key'],
+                'label' => __( 'Connect your OpenAI API key', 'sell-ai-chatbot-for-woocommerce' ),
+                'url'   => admin_url( 'admin.php?page=sellai-settings&tab=api' ),
+            ],
+            [
+                'done'  => (int) $index['indexed_products'] > 0,
+                'label' => __( 'Build the product search index', 'sell-ai-chatbot-for-woocommerce' ),
+                'url'   => admin_url( 'admin.php?page=sellai-search-ai&tab=index' ),
+            ],
+            [
+                'done'  => '' !== trim( (string) $opts['store_faq'] ) || ( class_exists( 'SellAI_Knowledge' ) && SellAI_Knowledge::count( [ 'active' => 1 ] ) > 0 ),
+                'label' => __( 'Describe your store: shipping, returns, payment, contact', 'sell-ai-chatbot-for-woocommerce' ),
+                'url'   => admin_url( 'admin.php?page=sellai-search-ai&tab=knowledge' ),
+            ],
+            [
+                'done'  => (string) $opts['welcome_message'] !== (string) ( $defaults['welcome_message'] ?? '' ) || (string) $opts['primary_color'] !== (string) ( $defaults['primary_color'] ?? '' ),
+                'label' => __( 'Set the welcome message, colour and style of the chat', 'sell-ai-chatbot-for-woocommerce' ),
+                'url'   => admin_url( 'admin.php?page=sellai-settings&tab=design' ),
+            ],
+            [
+                'done'  => (bool) $opts['lead_capture_enabled'],
+                'label' => __( 'Turn on the contact form, so customers can leave their details', 'sell-ai-chatbot-for-woocommerce' ),
+                'url'   => admin_url( 'admin.php?page=sellai-settings&tab=contact' ),
+            ],
         ];
+        /**
+         * Filters the setup checklist on the Start tab.
+         *
+         * @since 2.0.0
+         *
+         * @param array $steps [ done, label, url ].
+         */
+        $steps = (array) apply_filters( 'sellai_setup_steps', $steps );
 
-        $last_log    = $wpdb->get_var( "SELECT MAX(created_at) FROM `{$logs_t}`" );
-        $recent_logs = $wpdb->get_results(
-            "SELECT session_id, MIN(created_at) as started,
-                    (SELECT message FROM `{$logs_t}` l2 WHERE l2.session_id = l1.session_id AND l2.role='user' ORDER BY l2.id ASC LIMIT 1) as first_message,
-                    COUNT(*) as msg_count
-             FROM `{$logs_t}` l1 GROUP BY session_id ORDER BY started DESC LIMIT 5"
-        );
-        $recent_leads = $wpdb->get_results( "SELECT * FROM `{$leads_t}` ORDER BY created_at DESC LIMIT 5" );
-        $health = [
-            'api_key_set'     => ! empty( SellAI_Options::get( 'openai_api_key' ) ),
-            'chatbot_enabled' => (bool) SellAI_Options::get( 'global_enabled', 1 ),
-            'last_log_date'   => $last_log,
+        global $wpdb;
+        $logs_t = $wpdb->prefix . 'sellai_chat_logs';
+        $today  = gmdate( 'Y-m-d 00:00:00', strtotime( current_time( 'mysql' ) ) );
+        $conv_stats = [
+            'today' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT session_id) FROM `{$logs_t}` WHERE created_at >= %s", $today ) ),
+            'week'  => self::overview_stats( 7 )['conversations'],
+            'total' => (int) $wpdb->get_var( "SELECT COUNT(DISTINCT session_id) FROM `{$logs_t}`" ),
         ];
+        $missed = SellAI_Conversations::count_missed( gmdate( 'Y-m-d H:i:s', strtotime( current_time( 'mysql' ) ) - 7 * DAY_IN_SECONDS ) );
+        $week   = self::overview_stats( 7 );
 
         include SELLAI_PLUGIN_DIR . 'admin/views/dashboard.php';
     }
@@ -274,9 +476,11 @@ class SellAI_Admin {
         // Extension point: add-ons (Sell.AI Pro) can register extra tabs.
         $extra_tabs = SellAI_Options::extra_settings_tabs();
         $tabs       = [
-            'api'      => SellAI_I18n::ui( 'tab_api',        'API & Model' ),
-            'design'   => SellAI_I18n::ui( 'tab_appearance',  'Appearance & Behaviour' ),
-            'advanced' => SellAI_I18n::ui( 'tab_advanced',    'Advanced' ),
+            'api'       => __( 'AI connection', 'sell-ai-chatbot-for-woocommerce' ),
+            'assistant' => __( 'Assistant', 'sell-ai-chatbot-for-woocommerce' ),
+            'design'    => __( 'Chat window', 'sell-ai-chatbot-for-woocommerce' ),
+            'contact'   => __( 'Enquiries', 'sell-ai-chatbot-for-woocommerce' ),
+            'advanced'  => __( 'Limits and data', 'sell-ai-chatbot-for-woocommerce' ),
         ] + $extra_tabs;
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab switcher, no data mutation.
         $raw_tab    = sanitize_text_field( wp_unslash( $_GET['tab'] ?? '' ) );
@@ -295,9 +499,9 @@ class SellAI_Admin {
      * @return array<string, string>
      */
     public static function data_tabs(): array {
+        // Conversations and enquiries are own tabs since 2.0 (old links redirect).
         $builtin = [
-            'logs'  => __( 'Conversations', 'sell-ai-chatbot-for-woocommerce' ),
-            'leads' => __( 'Leads', 'sell-ai-chatbot-for-woocommerce' ),
+            'overview' => __( 'Overview', 'sell-ai-chatbot-for-woocommerce' ),
         ];
         $tabs = apply_filters( 'sellai_data_tabs', $builtin );
         if ( ! is_array( $tabs ) ) {
@@ -306,11 +510,16 @@ class SellAI_Admin {
         $clean = [];
         foreach ( $tabs as $slug => $label ) {
             $slug = sanitize_key( (string) $slug );
-            if ( $slug !== '' && is_string( $label ) ) {
+            if ( $slug !== '' && is_string( $label ) && ! in_array( $slug, [ 'logs', 'leads' ], true ) ) {
                 $clean[ $slug ] = $label;
             }
         }
-        return $clean + $builtin;
+        // The Pro dashboard replaces the basic overview.
+        if ( isset( $clean['analytics'] ) ) {
+            unset( $clean['overview'] );
+            return $clean;
+        }
+        return $builtin + $clean;
     }
 
     /**
@@ -323,77 +532,41 @@ class SellAI_Admin {
             : admin_url( 'admin.php?page=sellai-data' );
     }
 
-    /* ── Dane: Analytics + Logs + Leads ─────────────────────────── */
-    public static function render_data_page() {
-        $tabs  = self::data_tabs();
-        $raw   = sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab switcher.
-        $tab   = isset( $tabs[ $raw ] ) ? $raw : (string) array_key_first( $tabs );
+    /**
+     * Basic figures of the last $days days (free Analytics overview, Start tab).
+     *
+     * @return array{conversations:int, messages:int, leads:int, orders:int, revenue:float}
+     */
+    public static function overview_stats( int $days ): array {
         global $wpdb;
+        $since  = gmdate( 'Y-m-d H:i:s', strtotime( current_time( 'mysql' ) ) - max( 1, $days ) * DAY_IN_SECONDS );
+        $logs   = $wpdb->prefix . 'sellai_chat_logs';
+        $leads  = $wpdb->prefix . 'sellai_leads';
+        $conv_t = $wpdb->prefix . 'sellai_conversions';
+        return [
+            'conversations' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT session_id) FROM `{$logs}` WHERE created_at >= %s", $since ) ),
+            'messages'      => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$logs}` WHERE role='user' AND created_at >= %s", $since ) ),
+            'leads'         => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$leads}` WHERE created_at >= %s", $since ) ),
+            'orders'        => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$conv_t}` WHERE " . SellAI_Conversion::revenue_where() . ' AND created_at >= %s', $since ) ),
+            'revenue'       => (float) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(' . SellAI_Conversion::revenue_value_sql() . "),0) FROM `{$conv_t}` WHERE " . SellAI_Conversion::revenue_where() . ' AND created_at >= %s', $since ) ),
+        ];
+    }
 
-        if ( $tab === 'logs' ) {
-            $per_page    = 50;
-            $page        = max( 1, (int) ( isset( $_GET['paged'] ) ? sanitize_text_field( wp_unslash( $_GET['paged'] ) ) : 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $table       = esc_sql( $wpdb->prefix . 'sellai_chat_logs' );
-            $conv_table  = esc_sql( $wpdb->prefix . 'sellai_conversions' );
-            $role_filter = sanitize_text_field( wp_unslash( $_GET['role_filter'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $date_from   = sanitize_text_field( wp_unslash( $_GET['date_from'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $date_to     = sanitize_text_field( wp_unslash( $_GET['date_to'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $search      = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $conditions2 = [];
-            if ( $role_filter && in_array( $role_filter, [ 'user', 'assistant' ], true ) ) {
-                $conditions2[] = $wpdb->prepare( 'role = %s', $role_filter );
-            }
-            if ( $date_from ) {
-                $conditions2[] = $wpdb->prepare( 'DATE(created_at) >= %s', $date_from );
-            }
-            if ( $date_to ) {
-                $conditions2[] = $wpdb->prepare( 'DATE(created_at) <= %s', $date_to );
-            }
-            if ( $search ) {
-                $conditions2[] = $wpdb->prepare( 'message LIKE %s', '%' . $wpdb->esc_like( $search ) . '%' );
-            }
-            $where_sql2 = $conditions2 ? 'WHERE ' . implode( ' AND ', $conditions2 ) : '';
+    /* ── Enquiries and Conversations (own tabs since 2.0) ──────── */
+    public static function render_leads_page() {
+        SellAI_Admin_Leads::render();
+    }
 
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table}` {$where_sql2}" );
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
-            $logs  = $wpdb->get_results( $wpdb->prepare(
-                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-                "SELECT * FROM `{$table}` {$where_sql2} ORDER BY created_at DESC LIMIT %d OFFSET %d",
-                $per_page,
-                ( $page - 1 ) * $per_page
-            ) );
-            $filters = compact( 'role_filter', 'date_from', 'date_to', 'search' );
-            // Build session → product_ids map from conversions table
-            $session_product_ids = [];
-            if ( ! empty( $logs ) ) {
-                $session_ids = array_unique( array_column( $logs, 'session_id' ) );
-                $placeholders = implode( ',', array_fill( 0, count( $session_ids ), '%s' ) );
-                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-                $conv_rows = $wpdb->get_results(
-                    $wpdb->prepare(
-                        "SELECT DISTINCT session_id, product_id FROM {$conv_table} WHERE session_id IN ({$placeholders}) AND product_id > 0",
-                        ...$session_ids
-                    )
-                );
-                foreach ( $conv_rows as $cr ) {
-                    $session_product_ids[ $cr->session_id ][] = (int) $cr->product_id;
-                }
-            }
-        }
+    public static function render_conversations_page() {
+        SellAI_Admin_Conversations::render();
+    }
 
-        if ( $tab === 'leads' ) {
-            $per_page = 50;
-            $page     = max( 1, (int) ( isset( $_GET['paged'] ) ? sanitize_text_field( wp_unslash( $_GET['paged'] ) ) : 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $table    = esc_sql( $wpdb->prefix . 'sellai_leads' );
-            $total    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table}`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $leads    = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} ORDER BY created_at DESC LIMIT %d OFFSET %d", $per_page, ($page-1)*$per_page ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        }
-
-        // Total sessions — used by the analytics upgrade banner regardless of active tab.
-        $logs_t_all = $wpdb->prefix . 'sellai_chat_logs'; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $total_sessions = (int) $wpdb->get_var( "SELECT COUNT(DISTINCT session_id) FROM `{$logs_t_all}`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-
+    /* ── Analytics ─────────────────────────────────────────────── */
+    public static function render_data_page() {
+        $tabs = self::data_tabs();
+        $raw  = sanitize_key( wp_unslash( $_GET['tab'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab switcher.
+        $tab  = isset( $tabs[ $raw ] ) ? $raw : (string) array_key_first( $tabs );
+        $stats = 'overview' === $tab ? [ 7 => self::overview_stats( 7 ), 30 => self::overview_stats( 30 ) ] : [];
         include SELLAI_PLUGIN_DIR . 'admin/views/data.php';
     }
 
@@ -409,7 +582,7 @@ class SellAI_Admin {
         $table_stats = [];
         // Extension point (I): Pro can register extra managed tables (e.g. sellai_embeddings).
         // No listeners by default = the current table list is used unchanged.
-        $managed_tables = apply_filters( 'sellai_managed_tables', [ 'sellai_chat_logs','sellai_conversions','sellai_leads','sellai_search_index' ] );
+        $managed_tables = apply_filters( 'sellai_managed_tables', [ 'sellai_chat_logs','sellai_conversions','sellai_leads','sellai_search_index','sellai_knowledge' ] );
         foreach ( $managed_tables as $tbl ) {
             $full   = $wpdb->prefix . $tbl;
             $exists = (bool) $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $full ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -448,8 +621,9 @@ class SellAI_Admin {
         // Extension point: Pro can register extra tabs (e.g. 'rag', 'enrichment').
         // No listeners by default = only the built-in tabs exist.
         $tabs  = apply_filters( 'sellai_search_ai_tabs', [
-            'index'    => __( 'Search Index', 'sell-ai-chatbot-for-woocommerce' ),
-            'synonyms' => __( 'Synonyms', 'sell-ai-chatbot-for-woocommerce' ),
+            'index'     => __( 'Search Index', 'sell-ai-chatbot-for-woocommerce' ),
+            'knowledge' => __( 'Knowledge base', 'sell-ai-chatbot-for-woocommerce' ),
+            'synonyms'  => __( 'Synonyms', 'sell-ai-chatbot-for-woocommerce' ),
         ] );
         $valid = array_keys( $tabs );
         $tab   = in_array( sanitize_text_field( wp_unslash( $_GET['tab'] ?? '' ) ), $valid, true ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : 'index'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -470,6 +644,18 @@ class SellAI_Admin {
      */
     public static function render_api_error_notice() {
         if ( ! self::is_plugin_screen() ) return;
+
+        // 2.0: PHP fatal error during a chat answer (the visitor saw a generic error).
+        $php = get_option( SellAI_Ajax::LAST_PHP_ERROR_OPTION );
+        if ( is_array( $php ) && ! empty( $php['time'] ) && time() - (int) $php['time'] < DAY_IN_SECONDS ) {
+            printf(
+                '<div class="notice notice-error"><p><strong>%1$s</strong></p><p><code>%2$s</code> (%3$s, %4$s)</p></div>',
+                esc_html__( 'Sell.AI: a chat answer stopped with a PHP error. Send this message to support.', 'sell-ai-chatbot-for-woocommerce' ),
+                esc_html( (string) ( $php['message'] ?? '' ) ),
+                esc_html( (string) ( $php['where'] ?? '' ) ),
+                esc_html( wp_date( 'Y-m-d H:i', (int) $php['time'] ) )
+            );
+        }
 
         $error = get_option( SellAI_OpenAI::LAST_ERROR_OPTION );
         if ( ! is_array( $error ) || empty( $error['time'] ) || time() - (int) $error['time'] > DAY_IN_SECONDS ) return;
@@ -616,7 +802,7 @@ class SellAI_Admin {
         }
         check_admin_referer( 'sellai_use_neutral_prompt' );
         SellAI_Options::clear_legacy_prompt();
-        wp_safe_redirect( admin_url( 'admin.php?page=sellai-settings&tab=advanced&sellai_neutral_prompt=1' ) );
+        wp_safe_redirect( admin_url( 'admin.php?page=sellai-settings&tab=assistant&sellai_neutral_prompt=1' ) );
         exit;
     }
 
@@ -661,7 +847,71 @@ class SellAI_Admin {
             wp_send_json_error( [ 'message' => 'Indekser wyszukiwania niedostępny.' ] );
         }
 
-        wp_send_json_success( SellAI_Search_Indexer::get_health_stats() );
+        wp_send_json_success( SellAI_Search_Indexer::get_health_stats( true ) );
+    }
+
+    /**
+     * AJAX: run the chat product search for a test question and show what it
+     * found and how (index, synonym, AI keywords, categories, Pro semantic
+     * search), so the shop can see the effect of synonyms, enrichment and RAG.
+     */
+    public static function handle_search_test() {
+        check_ajax_referer( 'sellai_admin_nonce', 'nonce' );
+        if ( ! sellai_can_manage() ) wp_send_json_error( [ 'message' => 'Unauthorized.' ] );
+        $q = isset( $_POST['q'] ) ? mb_substr( sanitize_text_field( wp_unslash( $_POST['q'] ) ), 0, 200 ) : '';
+        if ( '' === trim( $q ) ) wp_send_json_error( [ 'message' => __( 'Type a question.', 'sell-ai-chatbot-for-woocommerce' ) ] );
+
+        $rec = [ 'sources' => [], 'keywords' => [], 'expanded' => [] ];
+        $cb  = static function ( $candidates, $query = '', $analysis = null ) use ( &$rec ) {
+            foreach ( (array) $candidates as $c ) {
+                if ( isset( $c['product_id'] ) ) $rec['sources'][ (int) $c['product_id'] ][] = (string) ( $c['source'] ?? '' );
+            }
+            if ( is_array( $analysis ) ) {
+                $rec['keywords'] = array_values( array_unique( array_merge( (array) ( $analysis['keywords'] ?? [] ), (array) ( $analysis['raw_tokens'] ?? [] ), (array) ( $analysis['stemmed_keywords'] ?? [] ) ) ) );
+                $rec['expanded'] = (array) ( $analysis['expanded_keywords'] ?? [] );
+            }
+            return $candidates;
+        };
+        add_filter( 'sellai_search_candidates', $cb, 999, 3 );
+        $started = microtime( true );
+        try {
+            SellAI_Product_Context::build_system_prompt( 0, $q );
+        } catch ( \Throwable $e ) {
+            remove_filter( 'sellai_search_candidates', $cb, 999 );
+            wp_send_json_error( [ 'message' => $e->getMessage() ] );
+        }
+        $ms = (int) round( ( microtime( true ) - $started ) * 1000 );
+        remove_filter( 'sellai_search_candidates', $cb, 999 );
+
+        $labels = [
+            'token_index' => __( 'Search index', 'sell-ai-chatbot-for-woocommerce' ),
+            'synonym'     => __( 'Synonym', 'sell-ai-chatbot-for-woocommerce' ),
+            'ai_keyword'  => __( 'AI keywords', 'sell-ai-chatbot-for-woocommerce' ),
+            'keyword'     => __( 'Title / description', 'sell-ai-chatbot-for-woocommerce' ),
+            'taxonomy'    => __( 'Category / tag', 'sell-ai-chatbot-for-woocommerce' ),
+            'intent'      => __( 'Category of the need', 'sell-ai-chatbot-for-woocommerce' ),
+            'semantic'    => __( 'Meaning (Pro)', 'sell-ai-chatbot-for-woocommerce' ),
+        ];
+        $rows = [];
+        foreach ( SellAI_Product_Context::get_last_catalog_ids() as $pid ) {
+            $pid  = (int) $pid;
+            $srcs = [];
+            foreach ( array_unique( $rec['sources'][ $pid ] ?? [] ) as $src ) {
+                $srcs[] = $labels[ $src ] ?? $src;
+            }
+            $rows[] = [
+                'name'    => wp_strip_all_tags( get_the_title( $pid ) ),
+                'url'     => (string) get_edit_post_link( $pid, 'raw' ),
+                'sources' => $srcs,
+            ];
+        }
+        $kw  = array_map( 'mb_strtolower', $rec['keywords'] );
+        $syn = array_values( array_diff( array_map( 'mb_strtolower', $rec['expanded'] ), $kw ) );
+        wp_send_json_success( [
+            'rows'     => array_slice( $rows, 0, 20 ),
+            'synonyms' => array_slice( $syn, 0, 20 ),
+            'ms'       => $ms,
+        ] );
     }
 
     public static function handle_index_reconcile() {

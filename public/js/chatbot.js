@@ -30,6 +30,9 @@
             });
         });
 
+        // Contact bar of an offer made earlier in this browser session (2.0).
+        $chats.each(function () { updateEnqBar($(this)); });
+
         $chats.each(function () {
             var $chat = $(this);
             sessionQty[$chat.attr('id')] = 1;
@@ -224,7 +227,7 @@
 
         trackEvent('chat_started');
         removeQuickReplies($chat);
-        $chat.find('.sellai-input').val('').css('height', 'auto');
+        $chat.find('.sellai-input').val('').css('height', '');
         // A class, not .hide(): the stylesheet sets display:flex !important on the strip.
         $chat.find('.sellai-quick-actions').addClass('sellai-qa-used');
         if (text)         appendUserMsg($chat, text);
@@ -239,7 +242,7 @@
             if (leadMsgCount[chatId] >= (SellAI.lead_capture_delay || 3)) {
                 leadFormShown[chatId] = true;
                 // Show lead form after the bot responds (small delay so bot message renders first)
-                setTimeout(function () { showLeadForm($chat, []); }, 1500);
+                setTimeout(function () { showLeadForm($chat); }, 1500);
             }
         }
 
@@ -352,12 +355,14 @@
 
         var accumulated = '';
         var dotsRemoved = false;
+        var finished    = false;
 
         var params = new URLSearchParams({
             action:     'sellai_chat_stream',
             nonce:      SellAI.nonce,
             message:    text,
-            product_id: SellAI.product_id || 0
+            product_id: SellAI.product_id || 0,
+            page_url:   window.location.href
         });
         if (abToken) params.append('sellai_ab', abToken);
 
@@ -373,6 +378,12 @@
             function pump() {
                 return reader.read().then(function(result) {
                     if (result.done) {
+                        // The server closed without an answer (PHP error, timeout):
+                        // never leave the typing dots on screen.
+                        if (!accumulated && !finished) {
+                            $msgWrap.remove();
+                            appendErrMsg($chat, i18n('error_generic'));
+                        }
                         setLoading($chat, false);
                         $chat.find('.sellai-input').focus();
                         return;
@@ -389,12 +400,20 @@
                                 var obj = JSON.parse(line.slice(6));
 
                                 if (obj.error) {
+                                    finished = true;
                                     if (!accumulated) $msgWrap.remove();
                                     appendErrMsg($chat, obj.error);
                                     setLoading($chat, false);
                                     return;
                                 }
 
+                                if (obj.done) finished = true;
+                                if (obj.done && obj.contact) {
+                                    // 2.0: phone / e-mail typed in the chat, not sent to the AI.
+                                    $msgWrap.remove();
+                                    handleContact($chat, obj.contact);
+                                    return;
+                                }
                                 if (obj.done) {
                                     // Replace bubble with fully cleaned text
                                     var cleanText = stripDirectives(accumulated);
@@ -409,7 +428,7 @@
                                         $msgWrap.append(cardsHtml);
                                         updateStickyCartBar($chat, obj.product_cards);
                                     }
-                                    if (obj.lead_capture && SellAI.lead_capture_enabled) showLeadForm($chat, obj.product_cards);
+                                    if (obj.lead_capture && SellAI.lead_capture_enabled) showLeadForm($chat);
                                     processAiDirectives($chat, obj);
                                     if (obj.quick_replies) renderQuickReplies($chat, $msgWrap, obj.quick_replies);
                                     scrollBottom($chat);
@@ -444,6 +463,7 @@
         fd.append('nonce',      SellAI.nonce);
         fd.append('message',    text);
         fd.append('product_id', SellAI.product_id || 0);
+        fd.append('page_url',   window.location.href);
         if (abToken) fd.append('sellai_ab', abToken);
         files.forEach(function (f) { fd.append('sellai_files[]', f, f.name); });
 
@@ -452,12 +472,14 @@
             data: fd, processData: false, contentType: false,
             success: function (res) {
                 $typing.remove();
-                if (res.success) {
+                if (res.success && res.data && res.data.contact) {
+                    handleContact($chat, res.data.contact);
+                } else if (res.success) {
                     // set_qty before building cards
                     if (res.data.set_qty) sessionQty[$chat.attr('id')] = parseInt(res.data.set_qty, 10) || sessionQty[$chat.attr('id')];
                     var chatQty = sessionQty[$chat.attr('id')] || 1;
                     var $botMsg = appendBotMsg($chat, res.data.message, res.data.product_cards, chatQty, res.data.is_comparison, res.data.total_found);
-                    if (res.data.lead_capture && SellAI.lead_capture_enabled) showLeadForm($chat, res.data.product_cards);
+                    if (res.data.lead_capture && SellAI.lead_capture_enabled) showLeadForm($chat);
                     processAiDirectives($chat, res.data);
                     if (res.data.quick_replies) renderQuickReplies($chat, $botMsg, res.data.quick_replies);
                 } else {
@@ -782,6 +804,9 @@
         sessionQty[id] = 1;
         $chat.find('.sellai-messages').empty();
         $chat.find('.sellai-sticky-cart').remove();
+        // New conversation: the contact form offer starts over.
+        try { window.sessionStorage.removeItem(ENQ_OFFER); window.sessionStorage.removeItem(ENQ_SENT); } catch (e) { /* ignore */ }
+        updateEnqBar($chat);
         appendBotMsg($chat, SellAI.welcome);
         renderQuickBtns($chat);
         $.post(SellAI.ajaxurl, { action: 'sellai_clear_chat', nonce: SellAI.nonce });
@@ -1054,67 +1079,231 @@
         scrollBottom($chat);
     }
 
-    /* ══════════════════════════════════════════ LEAD FORM ══ */
-    function showLeadForm($chat, productCards) {
+    /* ══════════════════════════════ CONTACT FORM (2.0, as Sell.AI Services) ══ */
+    // The assistant offers the form (LEAD_CAPTURE / trigger mode): a button under
+    // the answer, then a bar above the input until an enquiry is sent. The form is
+    // pre-filled from the conversation. A phone number or e-mail address typed in
+    // the chat is not sent to the AI: the customer gets a one-tap enquiry instead.
+    var ENQ_OFFER = 'sellai_enq_offer', ENQ_SENT = 'sellai_enq_sent';
+    function enqStore(key, val) {
+        try {
+            if (val === undefined) { return window.sessionStorage.getItem(key); }
+            window.sessionStorage.setItem(key, val);
+        } catch (e) { /* storage blocked: the bar just does not persist */ }
+        return null;
+    }
+    function enqOn() { return !!SellAI.lead_capture_enabled; }
+
+    // The server found a phone number or e-mail address in the message (it was
+    // not sent to the AI): one-tap enquiry, or a thank-you when one was sent.
+    function handleContact($chat, contact) {
+        if (enqStore(ENQ_SENT) === '1') {
+            appendBotMsg($chat, i18n('enq_sent'));
+            return;
+        }
+        showEnqQuick($chat, contact);
+    }
+
+    function updateEnqBar($chat) {
+        var hide = !enqOn() || enqStore(ENQ_OFFER) !== '1' || enqStore(ENQ_SENT) === '1'
+            || $chat.find('.sellai-enq-card, .sellai-enq-cta').length > 0;
+        $chat.find('.sellai-enq-bar').prop('hidden', hide);
+    }
+
+    // Kept name: called by the trigger modes and the AI's LEAD_CAPTURE flag.
+    function showLeadForm($chat) {
+        if (!enqOn() || enqStore(ENQ_SENT) === '1') { return; }
+        enqStore(ENQ_OFFER, '1');
+        $chat.find('.sellai-enq-cta').remove();
+        // "The form opens by itself" (setting, as in Sell.AI Services).
+        if (SellAI.enquiry_open === 'auto' && !$chat.find('.sellai-enq-form').length) {
+            openEnqForm($chat, {});
+            updateEnqBar($chat);
+            return;
+        }
         var $last = $chat.find('.sellai-msg-bot').last();
-        if ($last.find('.sellai-lead-form').length) return;
-
-        // Build context from product cards shown in this message
-        var context = '';
-        if (productCards && productCards.length) {
-            var names = productCards.map(function(p) { return p.name; });
-            context = names.join(', ');
-        }
-        if (!context) {
-            // Fallback: last user message text
-            var $lastUser = $chat.find('.sellai-msg-user .sellai-bubble').last();
-            context = $lastUser.length ? $lastUser.text().substring(0, 200) : document.title;
-        }
-
-        var privacyLink = SellAI.privacy_url
-            ? ' <a href="' + esc(SellAI.privacy_url) + '" target="_blank" rel="noopener">' + esc(i18n('lead_privacy_link')) + '</a>'
-            : '';
-
-        $last.append(
-            '<div class="sellai-lead-form" data-context="' + esc(context) + '">' +
-            '<input type="text"  class="sellai-lead-name"  placeholder="' + esc(i18n('lead_name_ph'))  + '"/>' +
-            '<input type="email" class="sellai-lead-email" placeholder="' + esc(i18n('lead_email_ph')) + '"/>' +
-            '<label class="sellai-lead-consent"><input type="checkbox" class="sellai-lead-consent-cb"/>' +
-            '<span>' + esc(i18n('lead_consent')) + privacyLink + '</span></label>' +
-            '<button class="sellai-lead-submit" type="button">' + esc(i18n('lead_submit')) + '</button>' +
-            '<span class="sellai-lead-result"></span></div>'
-        );
+        var $cta  = $('<button type="button" class="sellai-enq-cta"></button>').text(i18n('enq_cta'));
+        $cta.on('click', function () { $cta.remove(); openEnqForm($chat, {}); });
+        ($last.length ? $last : $chat.find('.sellai-messages')).append($cta);
+        updateEnqBar($chat);
         scrollBottom($chat);
     }
-    $(document).on('click', '.sellai-lead-submit', function () {
-        var $btn   = $(this);
-        var $form  = $btn.closest('.sellai-lead-form');
-        var $result = $form.find('.sellai-lead-result');
-        var email  = $.trim($form.find('.sellai-lead-email').val());
-        var name   = $.trim($form.find('.sellai-lead-name').val());
-        var context = $form.attr('data-context') || document.title;
-        if (!email || email.indexOf('@') < 1) {
-            $result.css('color','#dc2626').text(i18n('lead_invalid_email'));
-            return;
-        }
-        if (!$form.find('.sellai-lead-consent-cb').is(':checked')) {
-            $result.css('color','#dc2626').text(i18n('lead_consent_required'));
-            return;
-        }
-        $btn.prop('disabled', true).text(i18n('lead_saving'));
-        $.post(SellAI.ajaxurl,
-            { action: 'sellai_save_lead', nonce: SellAI.nonce, email: email, name: name, context: context, consent: 1 },
-            function (res) {
-                if (res.success) $form.html('<p class="sellai-lead-success">&#10003; ' + esc(i18n('lead_success')) + '</p>');
-                else {
-                    $btn.prop('disabled', false).text(i18n('lead_submit'));
-                    $result.css('color','#dc2626').text((res.data && res.data.message) || i18n('error_generic'));
-                }
-            }
-        ).fail(function () {
-            $btn.prop('disabled', false).text(i18n('lead_submit'));
-            $result.css('color','#dc2626').text(i18n('error_connection'));
+
+    function enqPost(action, data) {
+        return $.post(SellAI.ajaxurl, $.extend({ action: action, nonce: SellAI.nonce }, data || {}));
+    }
+
+    function enqField($form, name, label, type, opts) {
+        opts = opts || {};
+        var id = 'sellai-enq-' + (opts.prefix || 'f') + '-' + name + '-' + Math.random().toString(36).slice(2, 7);
+        var $wrap = $('<div class="sellai-enq-field"></div>');
+        $('<label></label>').attr('for', id).text(label + (opts.required ? ' *' : '')).appendTo($wrap);
+        var $input = type === 'textarea' ? $('<textarea rows="3"></textarea>') : $('<input>').attr('type', type);
+        $input.attr({ id: id, name: name, maxlength: opts.maxLength || 190 });
+        if (opts.autocomplete) { $input.attr('autocomplete', opts.autocomplete); }
+        $wrap.append($input).append($('<div class="sellai-enq-error"></div>').attr('data-for', name));
+        $form.append($wrap);
+        return $input;
+    }
+
+    function enqConsent($form) {
+        var $wrap = $('<div class="sellai-enq-field sellai-enq-consent"></div>');
+        var $label = $('<label></label>');
+        var $box = $('<input type="checkbox" name="consent" value="1">');
+        // Server-escaped HTML with the privacy policy link.
+        $label.append($box).append($('<span></span>').html(' ' + (SellAI.enquiry_consent || esc(i18n('lead_consent')))));
+        $wrap.append($label).append($('<div class="sellai-enq-error" data-for="consent"></div>'));
+        $form.append($wrap);
+        return $box;
+    }
+
+    function enqErrors($form, data) {
+        $form.find('.sellai-enq-error').text('');
+        var errs = (data && data.errors) || {};
+        var placed = false;
+        Object.keys(errs).forEach(function (k) {
+            var $e = $form.find('.sellai-enq-error[data-for="' + k + '"]');
+            if ($e.length) { $e.text(errs[k]); placed = true; }
         });
+        if (!placed) {
+            $form.find('.sellai-enq-error[data-for="general"]').text((data && data.message) || i18n('enq_error'));
+        }
+    }
+
+    function enqSent($chat, $card, message) {
+        enqStore(ENQ_SENT, '1');
+        $card.remove();
+        var $msg = $('<div class="sellai-msg sellai-msg-bot"><div class="sellai-bubble"></div></div>');
+        $msg.find('.sellai-bubble').text(message || i18n('enq_sent'));
+        $chat.find('.sellai-messages').append($msg);
+        updateEnqBar($chat);
+        scrollBottom($chat);
+    }
+
+    function openEnqForm($chat, preset) {
+        if (!enqOn()) { return; }
+        preset = preset || {};
+        $chat.find('.sellai-enq-quick').remove();
+        var $existing = $chat.find('.sellai-enq-card').first();
+        if ($existing.length) { $existing.find('input, textarea').first().trigger('focus'); return; }
+        enqStore(ENQ_OFFER, '1');
+
+        var $card = $('<div class="sellai-msg sellai-msg-bot sellai-enq-card"><div class="sellai-bubble"></div></div>');
+        var $b = $card.find('.sellai-bubble');
+        $('<strong class="sellai-enq-title"></strong>').text(i18n('enq_title')).appendTo($b);
+        $('<p class="sellai-enq-intro"></p>').text(i18n('enq_intro')).appendTo($b);
+        var $form = $('<form class="sellai-enq-form" novalidate></form>').appendTo($b);
+        var $subject = enqField($form, 'subject', i18n('enq_subject'), 'text', { maxLength: 190 });
+        var $details = enqField($form, 'details', i18n('enq_details'), 'textarea', { maxLength: 2000 });
+        var $name    = enqField($form, 'name', i18n('enq_name'), 'text', { required: true, autocomplete: 'name' });
+        var $phone   = enqField($form, 'phone', i18n('enq_phone'), 'tel', { autocomplete: 'tel', maxLength: 25 });
+        var $email   = enqField($form, 'email', i18n('enq_email'), 'email', { autocomplete: 'email' });
+        $name.val(preset.name || ''); $phone.val(preset.phone || ''); $email.val(preset.email || '');
+        $('<div class="sellai-enq-hint"></div>').text(i18n('enq_phone_or_mail')).appendTo($form);
+        var $pref = $('<fieldset class="sellai-enq-pref"></fieldset>').append($('<legend></legend>').text(i18n('enq_pref')));
+        [['phone', 'enq_pref_phone'], ['email', 'enq_pref_email'], ['any', 'enq_pref_any']].forEach(function (c) {
+            var $r = $('<input type="radio" name="contact_pref">').val(c[0]).prop('checked', c[0] === (preset.pref || 'any'));
+            $('<label></label>').append($r).append(document.createTextNode(' ' + i18n(c[1]))).appendTo($pref);
+        });
+        $form.append($pref);
+        $('<input type="text" name="website" class="sellai-enq-hp" tabindex="-1" autocomplete="off" aria-hidden="true">').appendTo($form);
+        var $consent = enqConsent($form);
+        $form.append('<div class="sellai-enq-error" data-for="general"></div>');
+        var $actions = $('<div class="sellai-enq-actions"></div>').appendTo($form);
+        var $submit = $('<button type="submit" class="sellai-enq-btn"></button>').text(i18n('enq_submit')).appendTo($actions);
+        $('<button type="button" class="sellai-enq-link"></button>').text(i18n('enq_cancel')).appendTo($actions)
+            .on('click', function () { $card.remove(); updateEnqBar($chat); });
+
+        $chat.find('.sellai-messages').append($card);
+        updateEnqBar($chat);
+        scrollBottom($chat);
+        if (window.innerWidth > 768) { $name.trigger('focus'); }
+
+        // Pre-fill "About" and "Details" from the conversation (fields the customer has not typed in).
+        enqPost('sellai_lead_prefill').done(function (res) {
+            if (!res || !res.success || !res.data) { return; }
+            if (!$subject.val() && res.data.subject) { $subject.val(res.data.subject); }
+            if (!$details.val() && res.data.details) { $details.val(res.data.details); }
+        });
+
+        $form.on('submit', function (e) {
+            e.preventDefault();
+            $submit.prop('disabled', true).text(i18n('enq_sending'));
+            enqPost('sellai_save_lead', {
+                subject: $subject.val(), details: $details.val(), name: $name.val(), phone: $phone.val(),
+                email: $email.val(), contact_pref: $form.find('input[name="contact_pref"]:checked').val() || 'any',
+                website: $form.find('input[name="website"]').val(), consent: $consent.is(':checked') ? 1 : '',
+                page_url: window.location.href
+            }).done(function (res) {
+                if (res && res.success) { enqSent($chat, $card, res.data && res.data.message); return; }
+                enqErrors($form, res && res.data);
+            }).fail(function () {
+                enqErrors($form, { message: i18n('enq_error') });
+            }).always(function () {
+                $submit.prop('disabled', false).text(i18n('enq_submit'));
+            });
+        });
+    }
+
+    // One-tap enquiry after the customer typed a phone number or e-mail address.
+    function showEnqQuick($chat, contact) {
+        $chat.find('.sellai-enq-quick, .sellai-enq-card').remove();
+        var prefill = enqPost('sellai_lead_prefill').then(function (res) {
+            return (res && res.success && res.data) ? res.data : {};
+        }, function () { return $.Deferred().resolve({}).promise(); });
+
+        var $card = $('<div class="sellai-msg sellai-msg-bot sellai-enq-card sellai-enq-quick"><div class="sellai-bubble"></div></div>');
+        var $b = $card.find('.sellai-bubble');
+        $('<strong class="sellai-enq-title"></strong>').text(i18n('enq_quick_title')).appendTo($b);
+        var parts = (i18n('enq_quick_intro') || '%s').split('%s');
+        $('<p class="sellai-enq-intro"></p>').append(document.createTextNode(parts[0] || ''))
+            .append($('<strong></strong>').text(contact.value))
+            .append(document.createTextNode(parts.slice(1).join('%s'))).appendTo($b);
+        var $form = $('<form class="sellai-enq-form" novalidate></form>').appendTo($b);
+        var $name = enqField($form, 'name', i18n('enq_name'), 'text', { required: true, autocomplete: 'name', prefix: 'q' });
+        var $consent = enqConsent($form);
+        $('<div class="sellai-enq-hint"></div>').text(i18n('enq_quick_note')).appendTo($form);
+        $form.append('<div class="sellai-enq-error" data-for="general"></div>');
+        var $actions = $('<div class="sellai-enq-actions"></div>').appendTo($form);
+        var $submit = $('<button type="submit" class="sellai-enq-btn"></button>').text(i18n('enq_submit')).appendTo($actions);
+        var preset = function () {
+            var p = { name: $name.val(), pref: contact.type };
+            p[contact.type] = contact.value;
+            return p;
+        };
+        $('<button type="button" class="sellai-enq-link"></button>').text(i18n('enq_quick_more')).appendTo($actions)
+            .on('click', function () { var p = preset(); $card.remove(); openEnqForm($chat, p); });
+
+        $chat.find('.sellai-messages').append($card);
+        updateEnqBar($chat);
+        scrollBottom($chat);
+        if (window.innerWidth > 768) { $name.trigger('focus'); }
+
+        $form.on('submit', function (e) {
+            e.preventDefault();
+            $submit.prop('disabled', true).text(i18n('enq_sending'));
+            prefill.then(function (pre) {
+                return enqPost('sellai_save_lead', {
+                    subject: pre.subject || '', details: pre.details || '', name: $name.val(),
+                    phone: contact.type === 'phone' ? contact.value : '', email: contact.type === 'email' ? contact.value : '',
+                    contact_pref: contact.type, website: '', consent: $consent.is(':checked') ? 1 : '', page_url: window.location.href
+                });
+            }).done(function (res) {
+                if (res && res.success) { enqSent($chat, $card, res.data && res.data.message); return; }
+                var errs = (res && res.data && res.data.errors) || {};
+                // An error with no field here (phone format …): continue in the full form.
+                if (errs.phone || errs.email) { var p = preset(); $card.remove(); openEnqForm($chat, p); return; }
+                enqErrors($form, res && res.data);
+            }).fail(function () {
+                enqErrors($form, { message: i18n('enq_error') });
+            }).always(function () {
+                $submit.prop('disabled', false).text(i18n('enq_submit'));
+            });
+        });
+    }
+
+    $(document).on('click', '.sellai-enq-bar', function () {
+        openEnqForm($(this).closest('.sellai-chat'), {});
     });
 
     /* ════════════════════════════════ CONVERSION TRACKING ══ */

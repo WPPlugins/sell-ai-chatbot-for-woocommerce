@@ -117,45 +117,9 @@ class SellAI_Intent_Detector {
      * @return array  [ { term_id, name, slug, similarity } ]
      */
     public static function find_intent_categories( string $query ): array {
-        if ( ! class_exists( 'SellAI_Embeddings' ) || ! SellAI_Embeddings::is_ready() ) {
-            return self::find_intent_categories_keyword_fallback( $query );
-        }
-
-        $api_key = SellAI_Options::get( 'openai_api_key', '' );
-        if ( ! $api_key ) {
-            return self::find_intent_categories_keyword_fallback( $query );
-        }
-
-        // Get query embedding
-        $query_embedding = self::get_query_embedding( $query, $api_key );
-        if ( ! $query_embedding ) {
-            return self::find_intent_categories_keyword_fallback( $query );
-        }
-
-        // Get category embeddings (cached)
-        $cat_embeddings = self::get_category_embeddings( $api_key );
-        if ( empty( $cat_embeddings ) ) {
-            return self::find_intent_categories_keyword_fallback( $query );
-        }
-
-        // Compare query vs each category
-        $scores = [];
-        foreach ( $cat_embeddings as $cat ) {
-            $sim = self::cosine_similarity( $query_embedding, $cat['embedding'] );
-            if ( $sim > 0.4 ) {
-                $scores[] = [
-                    'term_id'    => $cat['term_id'],
-                    'name'       => $cat['name'],
-                    'slug'       => $cat['slug'],
-                    'similarity' => round( $sim, 4 ),
-                ];
-            }
-        }
-
-        // Sort by similarity DESC
-        usort( $scores, fn( $a, $b ) => $b['similarity'] <=> $a['similarity'] );
-
-        return array_slice( $scores, 0, 3 );
+        // 2.0: the embeddings branch needed a class that never existed, so this
+        // keyword match was always what ran. Kept as the only method.
+        return self::find_intent_categories_keyword_fallback( $query );
     }
 
     /**
@@ -164,12 +128,24 @@ class SellAI_Intent_Detector {
      */
     private static function find_intent_categories_keyword_fallback( string $query ): array {
         $lower = mb_strtolower( trim( $query ) );
-        $terms = get_terms( [
-            'taxonomy'   => 'product_cat',
-            'hide_empty' => true,
-            'fields'     => 'all',
-            'number'     => 200,
-        ] );
+        // All used categories (was: the first 200), cached for an hour.
+        static $terms = null;
+        if ( null === $terms ) {
+            $terms = get_transient( 'sellai_intent_cats' );
+            if ( ! is_array( $terms ) ) {
+                $found = get_terms( [
+                    'taxonomy'   => 'product_cat',
+                    'hide_empty' => true,
+                    'fields'     => 'all',
+                    'number'     => 3000,
+                ] );
+                $terms = [];
+                foreach ( is_wp_error( $found ) ? [] : (array) $found as $t ) {
+                    $terms[] = (object) [ 'term_id' => (int) $t->term_id, 'name' => (string) $t->name, 'slug' => (string) $t->slug ];
+                }
+                set_transient( 'sellai_intent_cats', $terms, HOUR_IN_SECONDS );
+            }
+        }
 
         if ( is_wp_error( $terms ) || empty( $terms ) ) return [];
 
@@ -380,5 +356,6 @@ class SellAI_Intent_Detector {
      */
     public static function clear_cache(): void {
         delete_transient( self::CAT_EMBEDDINGS_KEY );
+        delete_transient( 'sellai_intent_cats' );
     }
 }

@@ -1,32 +1,14 @@
 <?php
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 if ( ! defined( 'ABSPATH' ) ) exit; ?>
-<div class="wrap sellai-admin-wrap">
-
-<div class="sa-topbar">
-    <div class="sa-topbar-left">
-        <img src="<?php echo esc_url( plugins_url( 'admin/images/sellia-icon.svg', SELLAI_PLUGIN_FILE ) ); ?>" alt="Sell.AI" class="sa-topbar-logo-img">
-        <div><h1><?php esc_html_e( 'Search & AI', 'sell-ai-chatbot-for-woocommerce' ); ?></h1></div>
-    </div>
-    <div class="sa-topbar-right">
-        <span style="font-size:12px;color:var(--sa-text-2)">v<?php echo esc_html( SELLAI_VERSION ); ?></span>
-    </div>
-</div>
-
-<div class="sa-tab-nav">
-    <?php foreach ( $tabs as $slug => $label ) : ?>
-    <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-search-ai&tab=' . $slug ) ); ?>"
-       class="<?php echo esc_attr( $tab === $slug ? 'active' : '' ); ?>">
-        <?php echo esc_html( $label ); ?>
-    </a>
-    <?php endforeach; ?>
-</div>
+<?php SellAI_Admin::page_header( 'sellai-search-ai', $tabs, (string) $tab ); ?>
 
 <?php /* ╔═══ SEARCH INDEX ═══ */ if ( $tab === 'index' ) : ?>
 
 <?php
 $nonce_val = wp_create_nonce( 'sellai_admin_nonce' );
 $ajaxurl   = admin_url( 'admin-ajax.php' );
+$idx_stats = class_exists( 'SellAI_Search_Indexer' ) ? SellAI_Search_Indexer::get_health_stats() : [];
 ?>
 
 <div class="sa-cols sa-cols-1">
@@ -39,11 +21,11 @@ $ajaxurl   = admin_url( 'admin-ajax.php' );
     <div style="background:var(--sa-bg);border-radius:8px;padding:14px 16px;margin-bottom:16px">
         <div style="display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center;font-size:13px">
             <span style="color:var(--sa-text-2)"><?php esc_html_e( 'Products in index', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <strong id="sellai-idx-products">—</strong>
+            <strong id="sellai-idx-products"><?php echo isset( $idx_stats['indexed_products'] ) ? esc_html( number_format_i18n( $idx_stats['indexed_products'] ) . ' / ' . number_format_i18n( $idx_stats['total_products'] ) ) : '—'; ?></strong>
             <span style="color:var(--sa-text-2)"><?php esc_html_e( 'Tokens', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <strong id="sellai-idx-tokens">—</strong>
+            <strong id="sellai-idx-tokens"><?php echo isset( $idx_stats['total_tokens'] ) ? esc_html( number_format_i18n( $idx_stats['total_tokens'] ) ) : '—'; ?></strong>
             <span style="color:var(--sa-text-2)"><?php esc_html_e( 'To synchronize', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
-            <strong id="sellai-idx-stale" style="color:#dc2626">—</strong>
+            <strong id="sellai-idx-stale" style="color:<?php echo empty( $idx_stats['stale_products'] ) ? '#16a34a' : '#dc2626'; ?>"><?php echo isset( $idx_stats['stale_products'] ) ? esc_html( number_format_i18n( $idx_stats['stale_products'] ) ) : '—'; ?></strong>
         </div>
         <button type="button" id="sellai-idx-status-btn" class="sa-btn" style="margin-top:12px;font-size:12px;padding:5px 12px">
             <?php esc_html_e( 'Check status', 'sell-ai-chatbot-for-woocommerce' ); ?>
@@ -66,12 +48,56 @@ $ajaxurl   = admin_url( 'admin-ajax.php' );
 </div>
 </div><!-- .sa-cols -->
 
+<div class="sa-card" id="sellai-search-test">
+    <h2><?php esc_html_e( 'Test the search', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+    <p class="description"><?php esc_html_e( 'Type a question as a customer would. You see the products the assistant gets and how each was found, so you can check synonyms, AI keywords and semantic search.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
+    <form id="sellai-search-test-form" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+        <input type="search" id="sellai-search-test-q" class="regular-text" placeholder="<?php esc_attr_e( 'e.g. a warm gift for dad', 'sell-ai-chatbot-for-woocommerce' ); ?>">
+        <button type="submit" class="button button-primary"><?php esc_html_e( 'Search', 'sell-ai-chatbot-for-woocommerce' ); ?></button>
+    </form>
+    <div id="sellai-search-test-out" aria-live="polite"></div>
+</div>
+<script>
+jQuery(function($){
+    var t = <?php echo wp_json_encode( [
+        'searching' => __( 'Searching…', 'sell-ai-chatbot-for-woocommerce' ),
+        'none'      => __( 'No products found.', 'sell-ai-chatbot-for-woocommerce' ),
+        'synonyms'  => __( 'Synonyms used:', 'sell-ai-chatbot-for-woocommerce' ),
+        'nosyn'     => __( 'No synonyms for these words.', 'sell-ai-chatbot-for-woocommerce' ),
+        'product'   => __( 'Product', 'sell-ai-chatbot-for-woocommerce' ),
+        'found'     => __( 'Found by', 'sell-ai-chatbot-for-woocommerce' ),
+        'time'      => __( 'Search time:', 'sell-ai-chatbot-for-woocommerce' ),
+        'error'     => __( 'Error:', 'sell-ai-chatbot-for-woocommerce' ),
+    ] ); ?>;
+    function esc(s){ return $('<div>').text(String(s)).html(); }
+    $('#sellai-search-test-form').on('submit', function(e){
+        e.preventDefault();
+        var q = $('#sellai-search-test-q').val(), $o = $('#sellai-search-test-out').text(t.searching);
+        $.post(SellAI_Admin.ajaxurl, { action: 'sellai_search_test', nonce: SellAI_Admin.nonce, q: q }, function(r){
+            if (!r || !r.success) { $o.text(t.error + ' ' + (r && r.data && r.data.message ? r.data.message : '?')); return; }
+            var d = r.data, h = '<p>' + (d.synonyms.length ? esc(t.synonyms) + ' <strong>' + esc(d.synonyms.join(', ')) + '</strong>' : esc(t.nosyn)) + ' · ' + esc(t.time) + ' ' + d.ms + ' ms</p>';
+            if (!d.rows.length) { h += '<p><em>' + esc(t.none) + '</em></p>'; }
+            else {
+                h += '<table class="widefat striped"><thead><tr><th>' + esc(t.product) + '</th><th>' + esc(t.found) + '</th></tr></thead><tbody>';
+                d.rows.forEach(function(row){ h += '<tr><td>' + (row.url ? '<a href="' + esc(row.url) + '">' + esc(row.name) + '</a>' : esc(row.name)) + '</td><td>' + esc(row.sources.join(', ') || '—') + '</td></tr>'; });
+                h += '</tbody></table>';
+            }
+            $o.html(h);
+        }).fail(function(){ $o.text(t.error + ' HTTP'); });
+    });
+});
+</script>
+
 <?php sellai_upgrade_banner(
     __( 'Semantic Search (RAG)', 'sell-ai-chatbot-for-woocommerce' ),
     __( 'Keyword search only returns exact matches. Semantic Search understands intent: "something warm for winter" finds jackets, sweaters, fleeces — even if those words never appear in the query. Works on every conversation, no extra setup required.', 'sell-ai-chatbot-for-woocommerce' ),
     __( 'Currently active: keyword search only.', 'sell-ai-chatbot-for-woocommerce' ),
     __( 'Upgrade for semantic search →', 'sell-ai-chatbot-for-woocommerce' )
 ); ?>
+
+<?php /* ╔═══ KNOWLEDGE BASE ═══ */ elseif ( $tab === 'knowledge' ) : ?>
+
+    <?php SellAI_Admin_Knowledge::render(); ?>
 
 <?php /* ╔═══ SYNONYMS ═══ */ elseif ( $tab === 'synonyms' ) : ?>
 
@@ -147,4 +173,4 @@ $ajaxurl   = admin_url( 'admin-ajax.php' );
     do_action( 'sellai_search_ai_render_tab', $tab );
 endif; /* /tabs */ ?>
 
-</div><!-- .wrap -->
+<?php SellAI_Admin::page_footer(); ?>

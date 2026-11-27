@@ -128,14 +128,26 @@ class SellAI_Privacy {
 
         $items = [];
         foreach ( $rows as $row ) {
-            $items[] = self::item( 'sellai-leads', __( 'Chatbot leads', 'sell-ai-chatbot-for-woocommerce' ), 'sellai-lead-' . $row['id'], [
+            $fields = [
                 __( 'Email', 'sell-ai-chatbot-for-woocommerce' )   => $row['email'],
                 __( 'Name', 'sell-ai-chatbot-for-woocommerce' )    => $row['name'],
                 __( 'Context', 'sell-ai-chatbot-for-woocommerce' ) => $row['context'],
                 __( 'Status', 'sell-ai-chatbot-for-woocommerce' )  => $row['status'],
                 __( 'Consent', 'sell-ai-chatbot-for-woocommerce' ) => $row['consent_at'] ?? '',
                 __( 'Date', 'sell-ai-chatbot-for-woocommerce' )    => $row['created_at'],
-            ] );
+            ];
+            // 2.0 enquiry fields (internal notes stay with the shop).
+            foreach ( [
+                'phone'   => __( 'Phone', 'sell-ai-chatbot-for-woocommerce' ),
+                'subject' => __( 'About', 'sell-ai-chatbot-for-woocommerce' ),
+                'details' => __( 'Details', 'sell-ai-chatbot-for-woocommerce' ),
+                'summary' => __( 'Conversation summary (AI)', 'sell-ai-chatbot-for-woocommerce' ),
+            ] as $col => $label ) {
+                if ( isset( $row[ $col ] ) && (string) $row[ $col ] !== '' ) {
+                    $fields[ $label ] = $row[ $col ];
+                }
+            }
+            $items[] = self::item( 'sellai-leads', __( 'Chatbot leads', 'sell-ai-chatbot-for-woocommerce' ), 'sellai-lead-' . $row['id'], $fields );
         }
         return [ 'data' => $items, 'done' => count( $rows ) < self::PER_PAGE ];
     }

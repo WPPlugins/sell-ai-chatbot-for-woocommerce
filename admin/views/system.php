@@ -1,26 +1,7 @@
 <?php
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 if ( ! defined( 'ABSPATH' ) ) exit; ?>
-<div class="wrap sellai-admin-wrap">
-
-<div class="sa-topbar">
-    <div class="sa-topbar-left">
-        <img src="<?php echo esc_url( plugins_url( 'admin/images/sellia-icon.svg', SELLAI_PLUGIN_FILE ) ); ?>" alt="Sell.AI" class="sa-topbar-logo-img">
-        <div><h1><?php esc_html_e( 'System', 'sell-ai-chatbot-for-woocommerce' ); ?></h1></div>
-    </div>
-    <div class="sa-topbar-right">
-        <span style="font-size:12px;color:var(--sa-text-2)">v<?php echo esc_html( SELLAI_VERSION ); ?></span>
-    </div>
-</div>
-
-<div class="sa-tab-nav">
-    <?php foreach ( $tabs as $slug => $label ) : ?>
-    <a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-system&tab=' . $slug ) ); ?>"
-       class="<?php echo esc_attr( $tab === $slug ? 'active' : '' ); ?>">
-        <?php echo esc_html( $label ); ?>
-    </a>
-    <?php endforeach; ?>
-</div>
+<?php SellAI_Admin::page_header( 'sellai-system', $tabs, (string) $tab ); ?>
 
 <?php /* ╔═══ DIAGNOSTICS ═══ */ if ( $tab === 'diagnostics' ) : ?>
 
@@ -128,7 +109,8 @@ $badge = function( $ok, $yes, $no ) use ( &$sellai_badge_kses ) {
             'sellai_conversions'  => __( 'Conversions', 'sell-ai-chatbot-for-woocommerce' ),
             'sellai_leads'        => __( 'Leads', 'sell-ai-chatbot-for-woocommerce' ),
             'sellai_search_index' => __( 'Search index', 'sell-ai-chatbot-for-woocommerce' ),
-            // The knowledge base is an option (SellAI_Knowledge_Base::OPTION_KEY), not a table.
+            'sellai_knowledge'    => __( 'Knowledge base', 'sell-ai-chatbot-for-woocommerce' ),
+            // Synonyms and brands are an option (SellAI_Knowledge_Base::OPTION_KEY), not a table.
         ];
         // Extension point (I): Pro can register extra managed tables (e.g. sellai_embeddings).
         // No listeners by default = the current table list is displayed unchanged.
@@ -187,4 +169,4 @@ $search_debug_on = class_exists( 'SellAI_Options' ) && (bool) SellAI_Options::ge
     do_action( 'sellai_system_render_tab', $tab, $diag );
 endif; /* /tabs */ ?>
 
-</div><!-- .wrap -->
+<?php SellAI_Admin::page_footer(); ?>

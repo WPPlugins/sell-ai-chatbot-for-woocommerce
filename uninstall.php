@@ -33,6 +33,8 @@ $tables = [
     'sellai_search_log',
     'sellai_search_index',
     'sellai_knowledge_base',
+    'sellai_knowledge', // 2.0 knowledge base
+    'sellai_pro_kb_vectors', // Sell.AI Pro knowledge base embeddings
 ];
 
 foreach ( $tables as $table ) {
@@ -68,6 +70,11 @@ $options = [
     'sellai_db_version',
     'sellai_db_upgrade_lock',
     'sellai_db_upgrade_retry',
+    'sellai_knowledge_schema',
+    'sellai_last_php_error',
+    'sellai_doc_faq',
+    'sellai_doc_terms',
+    'sellai_doc_privacy',
     // Sell.AI Pro leftovers (settings backup of the import, email report state, A/B tests)
     'sellai_settings_backup',
     'sellai_pro_digest_last_sent',
@@ -103,8 +110,10 @@ $cron_hooks = [
     'sellai_index_single_product',
     'sellai_backfill_order_status',
     'sellai_db_upgrade',
+    'sellai_search_reconcile',
     'sellai_pro_digest', // Sell.AI Pro email report
     'sellai_pro_ab_check', // Sell.AI Pro A/B test end-date check
+    'sellai_pro_kb_index', 'sellai_pro_kb_reimport', 'sellai_pro_kb_weekly', // Sell.AI Pro knowledge base
 ];
 
 // wp_unschedule_hook() removes every event of the hook whatever its arguments
@@ -126,15 +135,28 @@ foreach ( $transients as $transient ) {
     delete_site_transient( $transient );
 }
 
-// Also delete any sellai_* transients stored in the options table.
-// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- uninstall cleanup, no caching appropriate.
-$wpdb->query(
-    $wpdb->prepare(
-        "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
-        '_transient_sellai_%',
-        '_transient_timeout_sellai_%'
-    )
-);
+// Also delete this plugin's dynamic transients (per session, per IP, caches).
+// Only the Chatbot's own prefixes: Sell.AI Stock, Returns and Services also
+// use "sellai_" names and must keep their data.
+$transient_prefixes = [
+    'sellai_daily_requests_', 'sellai_daylimit_', 'sellai_iplimit_', 'sellai_msgcount_',
+    'sellai_guided_', 'sellai_hist_', 'sellai_intent_', 'sellai_lastcat_', 'sellai_price_',
+    'sellai_shown_', 'sellai_sort_', 'sellai_stage_', 'sellai_qu_', 'sellai_lead_', 'sellai_trk_',
+    'sellai_known_brands', 'sellai_store_term_map', 'sellai_token_index_running', 'sellai_cat_embeddings',
+    'sellai_ai_synonym_map', 'sellai_enrichment_', 'sellai_store_facts', 'sellai_index_health', 'sellai_intent_cats',
+    'sellai_pro_', // Sell.AI Chatbot Pro
+];
+foreach ( $transient_prefixes as $prefix ) {
+    $like = $wpdb->esc_like( $prefix ) . '%';
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- uninstall cleanup, no caching appropriate.
+    $wpdb->query(
+        $wpdb->prepare(
+            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+            '_transient_' . $like,
+            '_transient_timeout_' . $like
+        )
+    );
+}
 
 /* ── 5. Remove per-user trial notice dismissal meta ─────────────── */
 delete_metadata( 'user', 0, 'sellai_trial_notice_dismissed_days', '', true );
