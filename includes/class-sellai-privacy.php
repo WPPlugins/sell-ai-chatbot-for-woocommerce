@@ -57,6 +57,10 @@ class SellAI_Privacy {
             'exporter_friendly_name' => __( 'Sell.AI chat messages', 'sell-ai-chatbot-for-woocommerce' ),
             'callback'               => [ __CLASS__, 'export_chat_logs' ],
         ];
+        $exporters['sellai-feedback'] = [
+            'exporter_friendly_name' => __( 'Sell.AI chatbot answer ratings', 'sell-ai-chatbot-for-woocommerce' ),
+            'callback'               => [ __CLASS__, 'export_feedback' ],
+        ];
         $exporters['sellai-conversations'] = [
             'exporter_friendly_name' => __( 'Sell.AI conversation summaries', 'sell-ai-chatbot-for-woocommerce' ),
             'callback'               => [ __CLASS__, 'export_conversations' ],
@@ -89,6 +93,10 @@ class SellAI_Privacy {
         $erasers['sellai-chat-logs'] = [
             'eraser_friendly_name' => __( 'Sell.AI chat messages', 'sell-ai-chatbot-for-woocommerce' ),
             'callback'             => [ __CLASS__, 'erase_chat_logs' ],
+        ];
+        $erasers['sellai-feedback'] = [
+            'eraser_friendly_name' => __( 'Sell.AI chatbot answer ratings', 'sell-ai-chatbot-for-woocommerce' ),
+            'callback'             => [ __CLASS__, 'erase_feedback' ],
         ];
         $erasers['sellai-product-interest'] = [
             'eraser_friendly_name' => __( 'Sell.AI viewed products', 'sell-ai-chatbot-for-woocommerce' ),
@@ -297,6 +305,33 @@ class SellAI_Privacy {
         return self::erase_rows( 'sellai_chat_logs', $email, true );
     }
 
+    /** Answer ratings and their comments (2.1). */
+    public static function erase_feedback( string $email, int $page = 1 ): array {
+        if ( ! class_exists( 'SellAI_Feedback' ) || ! SellAI_Feedback::ready() ) return self::erase_result( 0 );
+        return self::erase_rows( SellAI_Feedback::TABLE, $email, false );
+    }
+
+    public static function export_feedback( string $email, int $page = 1 ): array {
+        if ( ! class_exists( 'SellAI_Feedback' ) || ! SellAI_Feedback::ready() ) return [ 'data' => [], 'done' => true ];
+        global $wpdb;
+        [ $where, $args ] = self::subject_where( $email, false );
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            "SELECT id, session_id, rating, comment, created_at FROM {$wpdb->prefix}" . SellAI_Feedback::TABLE . "
+             WHERE {$where} ORDER BY id ASC LIMIT %d OFFSET %d",
+            array_merge( $args, [ self::PER_PAGE, self::offset( $page ) ] )
+        ), ARRAY_A );
+        $items = [];
+        foreach ( (array) $rows as $row ) {
+            $items[] = self::item( 'sellai-feedback', __( 'Chatbot answer ratings', 'sell-ai-chatbot-for-woocommerce' ), 'sellai-feedback-' . $row['id'], [
+                __( 'Session', 'sell-ai-chatbot-for-woocommerce' ) => $row['session_id'],
+                __( 'Rating', 'sell-ai-chatbot-for-woocommerce' )  => (int) $row['rating'] > 0 ? __( 'Helpful', 'sell-ai-chatbot-for-woocommerce' ) : __( 'Not helpful', 'sell-ai-chatbot-for-woocommerce' ),
+                __( 'Comment', 'sell-ai-chatbot-for-woocommerce' ) => $row['comment'],
+                __( 'Date', 'sell-ai-chatbot-for-woocommerce' )    => $row['created_at'],
+            ] );
+        }
+        return [ 'data' => $items, 'done' => count( (array) $rows ) < self::PER_PAGE ];
+    }
+
     public static function erase_product_interest( string $email, int $page = 1 ): array {
         return self::erase_rows( 'sellai_product_interest', $email, true );
     }
@@ -406,6 +441,7 @@ class SellAI_Privacy {
                 __( 'If you place an order within %d days after chatting, the chat session identifier is saved with your order (order attribution). It is a random identifier: no name, email address or message text is added to the order.', 'sell-ai-chatbot-for-woocommerce' ),
                 class_exists( 'SellAI_Conversion' ) ? SellAI_Conversion::attribution_window_days() : 7
             ) ) . '</p>';
+        $content .= '<p>' . esc_html__( 'If you rate an answer of the assistant (thumbs up or down) and optionally add a comment, we store the rating and the comment with the chat session identifier to improve the assistant.', 'sell-ai-chatbot-for-woocommerce' ) . '</p>';
         /**
          * Whether the store can run A/B tests of the assistant (Sell.AI Pro),
          * which adds the 'sellai_ab' cookie to the suggested text.

@@ -94,6 +94,23 @@ if ( isset( $_GET['toggled'] ) ) : // phpcs:ignore WordPress.Security.NonceVerif
                 }
                 ?>
             </p>
+            <?php
+            // 2.1: answer ratings (thumbs up / down) in the last 30 days.
+            $fb = class_exists( 'SellAI_Feedback' ) && SellAI_Feedback::enabled() ? SellAI_Feedback::stats( 30 ) : null;
+            if ( $fb && ( $fb['up'] + $fb['down'] ) > 0 ) :
+                ?>
+                <p class="sellai-feedback-stats">
+                    <?php
+                    printf(
+                        /* translators: 1: helpful answers, 2: not helpful answers, 3: percentage of helpful answers */
+                        esc_html__( 'Answer ratings (30 days): 👍 %1$s · 👎 %2$s (%3$s%% helpful).', 'sell-ai-chatbot-for-woocommerce' ),
+                        esc_html( number_format_i18n( $fb['up'] ) ),
+                        esc_html( number_format_i18n( $fb['down'] ) ),
+                        esc_html( number_format_i18n( round( 100 * $fb['up'] / ( $fb['up'] + $fb['down'] ) ) ) )
+                    );
+                    ?>
+                </p>
+            <?php endif; ?>
             <p><a href="<?php echo esc_url( admin_url( 'admin.php?page=sellai-conversations' ) ); ?>"><?php esc_html_e( 'View conversations →', 'sell-ai-chatbot-for-woocommerce' ); ?></a></p>
         </div>
         <?php if ( ! ( class_exists( 'SellAI_Pro_Detector' ) && SellAI_Pro_Detector::is_installed() ) && apply_filters( 'sellai_show_upgrade_banners', true ) ) : ?>

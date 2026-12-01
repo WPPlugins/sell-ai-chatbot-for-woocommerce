@@ -93,7 +93,8 @@ class SellAI_DB_Upgrade {
             && ( ! class_exists( 'SellAI_Knowledge' ) || SellAI_Knowledge::ready() )
             && (int) get_option( 'sellai_conversations_schema', 0 ) >= SellAI_Conversations::SCHEMA_VERSION
             && SellAI_Conversion::has_order_columns()
-            && (int) get_option( SellAI_Conversations::INDEX_OPTION, 0 ) >= SellAI_Conversations::INDEX_VERSION;
+            && (int) get_option( SellAI_Conversations::INDEX_OPTION, 0 ) >= SellAI_Conversations::INDEX_VERSION
+            && ( ! class_exists( 'SellAI_Feedback' ) || SellAI_Feedback::ready() );
     }
 
     /**
@@ -254,7 +255,10 @@ class SellAI_DB_Upgrade {
         // Knowledge base (2.0.0): table + the 1.x store documents moved into it.
         $ok_kb = class_exists( 'SellAI_Knowledge' ) ? SellAI_Knowledge::upgrade() : true;
 
-        return $ok_leads && $ok_conv && $idx_ok && $ok_orders && $ok_kb;
+        // Answer ratings (2.1): a new table, nothing altered.
+        $ok_fb = ! class_exists( 'SellAI_Feedback' ) || SellAI_Feedback::ready() || SellAI_Feedback::create_table();
+
+        return $ok_leads && $ok_conv && $idx_ok && $ok_orders && $ok_kb && $ok_fb;
     }
 
     /**
@@ -299,6 +303,9 @@ class SellAI_DB_Upgrade {
         SellAI_Conversations::create_tables();
         if ( class_exists( 'SellAI_Knowledge' ) ) {
             SellAI_Knowledge::create_table();
+        }
+        if ( class_exists( 'SellAI_Feedback' ) ) {
+            SellAI_Feedback::create_table();
         }
         if ( class_exists( 'SellAI_Search_Log' ) ) {
             SellAI_Search_Log::create_table();

@@ -17,16 +17,11 @@ jQuery(function($){
     // Smart triggers body toggle
     $('#sellai-triggers-master').on('change',function(){ $('#sellai-triggers-body').toggle(this.checked); });
 
-    // Range sliders
-    $('#chat_width_range').on('input', function() { $('#chat_width_val').val($(this).val()); });
-    $('#chat_width_val').on('input', function() {
-        var v = parseInt($(this).val(), 10);
-        if (!isNaN(v) && v >= 280 && v <= 900) $('#chat_width_range').val(v);
-    });
-    $('#chat_height_range').on('input', function() { $('#chat_height_val').val($(this).val()); });
-    $('#chat_height_val').on('input', function() {
-        var v = parseInt($(this).val(), 10);
-        if (!isNaN(v) && v >= 300 && v <= 900) $('#chat_height_range').val(v);
+    // Window size (2.1): a size fills the width / height fields; "Custom" shows them.
+    $(document).on('change', 'input[name="sellai_chat_size"]', function () {
+        var $r = $(this), custom = $r.val() === 'custom';
+        $('.sellai-size-custom').prop('hidden', !custom);
+        if (!custom) { $('#chat_width_val').val($r.data('w')); $('#chat_height_val').val($r.data('h')); }
     });
 
     // Live preview

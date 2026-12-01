@@ -58,6 +58,9 @@ class SellAI_Ajax {
             if ( $direct['quick_replies'] ) {
                 $payload['quick_replies'] = $direct['quick_replies'];
             }
+            if ( $direct['form'] ) {
+                $payload['form'] = $direct['form'];
+            }
             wp_send_json_success( $payload );
         }
 
@@ -338,7 +341,7 @@ class SellAI_Ajax {
 
         // Log to DB
         SellAI_Session::log_to_db( $session_id, 'user',      $user_message, 0 );
-        SellAI_Session::log_to_db( $session_id, 'assistant', $clean_reply, $tokens );
+        $log_id = SellAI_Session::log_to_db( $session_id, 'assistant', $clean_reply, $tokens );
 
         // Build product cards if needed
         $product_cards = [];
@@ -453,6 +456,11 @@ class SellAI_Ajax {
         ];
         if ( $signals['quick_replies'] ) {
             $response['quick_replies'] = $signals['quick_replies']; // plain text, validated
+        } elseif ( $signals['follow_ups'] ) {
+            $response['follow_ups'] = $signals['follow_ups']; // plain text, validated (2.1)
+        }
+        if ( $log_id ) {
+            $response['log_id'] = $log_id; // answer feedback (2.1)
         }
         wp_send_json_success( $response );
     }
@@ -494,6 +502,9 @@ class SellAI_Ajax {
             $done = [ 'done' => true, 'product_cards' => [], 'cart_ids' => [], 'wishlist_ids' => [], 'lead_capture' => false, 'is_comparison' => false ];
             if ( $direct['quick_replies'] ) {
                 $done['quick_replies'] = $direct['quick_replies'];
+            }
+            if ( $direct['form'] ) {
+                $done['form'] = $direct['form'];
             }
             echo 'data: ' . wp_json_encode( [ 'text' => $direct['message'] ] ) . "\n\n";
             echo 'data: ' . wp_json_encode( $done ) . "\n\n";
@@ -755,7 +766,7 @@ class SellAI_Ajax {
         SellAI_Session::append( $session_id, 'user',      $user_message );
         SellAI_Session::append( $session_id, 'assistant', $raw_reply );
         SellAI_Session::log_to_db( $session_id, 'user',      $user_message, 0 );
-        SellAI_Session::log_to_db( $session_id, 'assistant', $clean_reply, $tokens );
+        $log_id = SellAI_Session::log_to_db( $session_id, 'assistant', $clean_reply, $tokens );
 
         // Build product cards
         $product_cards        = [];
@@ -865,6 +876,11 @@ class SellAI_Ajax {
         ];
         if ( $signals['quick_replies'] ) {
             $final['quick_replies'] = $signals['quick_replies']; // plain text, validated
+        } elseif ( $signals['follow_ups'] ) {
+            $final['follow_ups'] = $signals['follow_ups']; // plain text, validated (2.1)
+        }
+        if ( $log_id ) {
+            $final['log_id'] = $log_id; // answer feedback (2.1)
         }
         echo 'data: ' . wp_json_encode( $final ) . "\n\n";
         flush();
@@ -1317,7 +1333,7 @@ class SellAI_Ajax {
      * (the widget renders Markdown links and bold), logged like an FAQ answer and
      * not added to the OpenAI history.
      *
-     * @return array{message: string, quick_replies: string[]}|null Null when no add-on answers.
+     * @return array{message: string, quick_replies: string[], form: array|null}|null Null when no add-on answers.
      */
     private static function pre_chat_reply( string $session_id, string $user_message, int $product_id ): ?array {
         /**
@@ -1331,6 +1347,9 @@ class SellAI_Ajax {
          *     @type string[] $quick_replies Optional tappable answers (validated like QUICK_REPLIES).
          *     @type string   $log_message   Optional text logged instead of the visitor's message,
          *                                   e.g. with an e-mail address masked.
+         *     @type array    $form          Optional form shown under the answer (since 2.1.0):
+         *                                   [ 'type' => 'order_lookup', 'fields' => [ 'number', 'email' ],
+         *                                   'number' => order number already given ]. See sanitize_reply_form().
          * }
          * @param string $user_message Visitor's message (sanitized).
          * @param array  $context {
@@ -1364,7 +1383,28 @@ class SellAI_Ajax {
             $wpdb->insert( $table, [ 'session_id' => $session_id, 'user_id' => 0, 'role' => 'assistant', 'message' => $message, 'tokens_used' => 0, 'created_at' => current_time( 'mysql' ) ] );
         }
 
-        return [ 'message' => $message, 'quick_replies' => $quick ];
+        return [ 'message' => $message, 'quick_replies' => $quick, 'form' => self::sanitize_reply_form( $reply['form'] ?? null ) ];
+    }
+
+    /**
+     * A form an add-on shows under its answer (2.1.0). Only the order lookup
+     * form is known: fields 'number' and / or 'email', plus the order number
+     * already given (shown, not editable). Anything else → null.
+     *
+     * @param mixed $form From the 'sellai_pre_chat_reply' answer.
+     * @return array{type: string, fields: string[], number: string}|null
+     */
+    public static function sanitize_reply_form( $form ): ?array {
+        if ( ! is_array( $form ) || ( $form['type'] ?? '' ) !== 'order_lookup' ) {
+            return null;
+        }
+        $fields = array_values( array_intersect( [ 'number', 'email' ], array_map( 'strval', (array) ( $form['fields'] ?? [] ) ) ) );
+        if ( ! $fields ) {
+            return null;
+        }
+        $number = is_scalar( $form['number'] ?? null ) ? trim( sanitize_text_field( (string) $form['number'] ) ) : '';
+        $number = preg_match( '/^[\p{L}\p{N}#\/._-]{1,40}$/u', $number ) ? $number : '';
+        return [ 'type' => 'order_lookup', 'fields' => $fields, 'number' => in_array( 'number', $fields, true ) ? '' : $number ];
     }
 
     /**
@@ -1425,12 +1465,13 @@ class SellAI_Ajax {
      * @param string $session_id    Chat session.
      * @param string $raw_reply     Raw model output.
      * @param bool   $is_comparison Comparison answer (its prompt has no STAGE tag → 'comparing').
-     * @return array{stage: string, quick_replies: string[], has_products: bool}
+     * @return array{stage: string, quick_replies: string[], follow_ups: string[], has_products: bool}
      */
     private static function reply_signals( string $session_id, string $raw_reply, bool $is_comparison ): array {
         $out = [
             'stage'         => '',
             'quick_replies' => [],
+            'follow_ups'    => [],
             'has_products'  => ! empty( SellAI_Product_Context::extract_product_recommendations( $raw_reply ) ),
         ];
         if ( SellAI_Product_Context::stage_detection_enabled() ) {
@@ -1460,6 +1501,10 @@ class SellAI_Ajax {
                 ] );
                 $out['quick_replies'] = SellAI_Product_Context::sanitize_quick_replies( $options );
             }
+        }
+        // 2.1: what the customer may ask next — only when the answer offers no quick replies.
+        if ( ! $out['quick_replies'] && SellAI_Product_Context::follow_ups_enabled() ) {
+            $out['follow_ups'] = SellAI_Product_Context::extract_follow_ups( $raw_reply );
         }
         return $out;
     }

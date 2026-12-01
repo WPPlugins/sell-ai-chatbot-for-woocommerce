@@ -34,6 +34,7 @@ $tables = [
     'sellai_search_index',
     'sellai_knowledge_base',
     'sellai_knowledge', // 2.0 knowledge base
+    'sellai_feedback', // 2.1 answer ratings
     'sellai_pro_kb_vectors', // Sell.AI Pro knowledge base embeddings
 ];
 
@@ -64,6 +65,7 @@ $options = [
     'sellai_legacy_prompt',
     'sellai_daily_limit_hit',
     'sellai_leads_schema',
+    'sellai_feedback_schema',
     'sellai_conversations_schema',
     'sellai_analytics_indexes',
     'sellai_conversions_schema',

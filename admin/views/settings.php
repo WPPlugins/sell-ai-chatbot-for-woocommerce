@@ -105,6 +105,7 @@ if ( $tab === 'assistant' ) {
                         'soft'    => __( 'Soft', 'sell-ai-chatbot-for-woocommerce' ),
                         'minimal' => __( 'Minimal', 'sell-ai-chatbot-for-woocommerce' ),
                         'bold'    => __( 'Bold', 'sell-ai-chatbot-for-woocommerce' ),
+                        'glass'   => __( 'Glass', 'sell-ai-chatbot-for-woocommerce' ),
                     ];
                     foreach ( $sellai_styles as $sellai_style => $sellai_style_label ) :
                         ?>
@@ -120,7 +121,57 @@ if ( $tab === 'assistant' ) {
         </tr>
     <?php sellai_settings_row( $opts, 'primary_color', 'color', __( 'Colour', 'sell-ai-chatbot-for-woocommerce' ), '' ); ?>
     <?php sellai_settings_row( $opts, 'position', 'select', __( 'Position', 'sell-ai-chatbot-for-woocommerce' ), '', [ 'choices' => [ 'bottom-right' => __( 'Bottom right', 'sell-ai-chatbot-for-woocommerce' ), 'bottom-left' => __( 'Bottom left', 'sell-ai-chatbot-for-woocommerce' ) ] ] ); ?>
+        <tr>
+            <th scope="row"><?php esc_html_e( 'Window size', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
+            <td>
+                <?php
+                // 2.1: sizes to click instead of two sliders; "Custom" shows the pixels.
+                $sellai_w     = (int) ( $opts['chat_width'] ?? 380 );
+                $sellai_h     = (int) ( $opts['chat_height'] ?? 560 );
+                $sellai_sizes = [
+                    'compact'  => [ __( 'Compact', 'sell-ai-chatbot-for-woocommerce' ), 340, 520 ],
+                    'standard' => [ __( 'Standard', 'sell-ai-chatbot-for-woocommerce' ), 380, 560 ],
+                    'large'    => [ __( 'Large', 'sell-ai-chatbot-for-woocommerce' ), 440, 680 ],
+                ];
+                $sellai_size = 'custom';
+                foreach ( $sellai_sizes as $sellai_key => $sellai_def ) {
+                    if ( $sellai_def[1] === $sellai_w && $sellai_def[2] === $sellai_h ) $sellai_size = $sellai_key;
+                }
+                ?>
+                <fieldset class="sellai-sizes">
+                    <legend class="screen-reader-text"><?php esc_html_e( 'Window size', 'sell-ai-chatbot-for-woocommerce' ); ?></legend>
+                    <?php foreach ( $sellai_sizes + [ 'custom' => [ __( 'Custom', 'sell-ai-chatbot-for-woocommerce' ), $sellai_w, $sellai_h ] ] as $sellai_key => $sellai_def ) : ?>
+                        <label class="sellai-size-option">
+                            <input type="radio" name="sellai_chat_size" value="<?php echo esc_attr( $sellai_key ); ?>" data-w="<?php echo (int) $sellai_def[1]; ?>" data-h="<?php echo (int) $sellai_def[2]; ?>" <?php checked( $sellai_size, $sellai_key ); ?> />
+                            <span class="sellai-size-card">
+                                <span class="sellai-size-frame"><span class="sellai-size-win" style="width:<?php echo (int) round( $sellai_def[1] / 14 ); ?>px;height:<?php echo (int) round( $sellai_def[2] / 14 ); ?>px"></span></span>
+                                <strong><?php echo esc_html( $sellai_def[0] ); ?></strong>
+                                <small class="sellai-size-dims"><?php echo 'custom' === $sellai_key ? esc_html__( 'your size', 'sell-ai-chatbot-for-woocommerce' ) : esc_html( $sellai_def[1] . ' × ' . $sellai_def[2] ); ?></small>
+                            </span>
+                        </label>
+                    <?php endforeach; ?>
+                </fieldset>
+                <div class="sellai-size-custom"<?php echo 'custom' === $sellai_size ? '' : ' hidden'; ?>>
+                    <label><?php esc_html_e( 'Width', 'sell-ai-chatbot-for-woocommerce' ); ?> <input type="number" name="sellai_settings[chat_width]" id="chat_width_val" class="small-text" value="<?php echo esc_attr( (string) $sellai_w ); ?>" min="320" max="900" /> px</label>
+                    <label><?php esc_html_e( 'Height', 'sell-ai-chatbot-for-woocommerce' ); ?> <input type="number" name="sellai_settings[chat_height]" id="chat_height_val" class="small-text" value="<?php echo esc_attr( (string) $sellai_h ); ?>" min="400" max="900" /> px</label>
+                </div>
+                <p class="description"><?php esc_html_e( 'On computers. On phones the chat fills almost the whole screen. Customers can also make the window larger with the button in its header.', 'sell-ai-chatbot-for-woocommerce' ); ?></p>
+            </td>
+        </tr>
     <?php sellai_settings_row( $opts, 'placeholder_text', 'text', __( 'Message field placeholder', 'sell-ai-chatbot-for-woocommerce' ), '' ); ?>
+    <?php sellai_settings_row( $opts, 'launcher_style', 'select', __( 'Chat button', 'sell-ai-chatbot-for-woocommerce' ), __( 'On phones the button is always round.', 'sell-ai-chatbot-for-woocommerce' ), [ 'choices' => [ 'pill' => __( 'Icon and text', 'sell-ai-chatbot-for-woocommerce' ), 'round' => __( 'Round, icon only', 'sell-ai-chatbot-for-woocommerce' ) ] ] ); ?>
+    <?php sellai_settings_row( $opts, 'launcher_label', 'text', __( 'Button text', 'sell-ai-chatbot-for-woocommerce' ), __( 'Empty = "Ask AI" in the chat language.', 'sell-ai-chatbot-for-woocommerce' ), [ 'placeholder' => SellAI_I18n::get( 'launcher_label' ) ] ); ?>
+    <?php sellai_settings_row( $opts, 'launcher_thumbs', 'bool', __( 'Product photos in the button', 'sell-ai-chatbot-for-woocommerce' ), __( 'On phones, show 2 photos of the welcome screen products in the round button instead of the icon.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'showcase', 'select', __( 'Products on the welcome screen', 'sell-ai-chatbot-for-woocommerce' ), __( 'Photos of up to 3 products under the welcome message. A tap asks the assistant about them.', 'sell-ai-chatbot-for-woocommerce' ), [ 'choices' => [
+        'bestsellers' => __( 'Best sellers', 'sell-ai-chatbot-for-woocommerce' ),
+        'featured'    => __( 'Featured products', 'sell-ai-chatbot-for-woocommerce' ),
+        'sale'        => __( 'Products on sale', 'sell-ai-chatbot-for-woocommerce' ),
+        'latest'      => __( 'Newest products', 'sell-ai-chatbot-for-woocommerce' ),
+        'manual'      => __( 'Products I choose', 'sell-ai-chatbot-for-woocommerce' ),
+        'off'         => __( 'None', 'sell-ai-chatbot-for-woocommerce' ),
+    ] ] ); ?>
+    <?php sellai_settings_row( $opts, 'showcase_ids', 'text', __( 'Chosen products', 'sell-ai-chatbot-for-woocommerce' ), __( 'Product IDs separated by commas (for "Products I choose").', 'sell-ai-chatbot-for-woocommerce' ), [ 'placeholder' => '12, 34, 56' ] ); ?>
+    <?php sellai_settings_row( $opts, 'ai_notice', 'bool', __( 'AI notice', 'sell-ai-chatbot-for-woocommerce' ), __( 'Show under the welcome message that an AI answers, with a link to the privacy policy.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
         <tr>
             <th><?php esc_html_e( 'Button icon', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
             <td>
@@ -178,8 +229,16 @@ if ( $tab === 'assistant' ) {
     <h2><?php esc_html_e( 'Products in the chat', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
     <table class="form-table" role="presentation">
     <?php sellai_settings_row( $opts, 'show_product_cards', 'bool', __( 'Product cards', 'sell-ai-chatbot-for-woocommerce' ), __( 'Show products as cards.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'cards_layout', 'select', __( 'Card layout', 'sell-ai-chatbot-for-woocommerce' ), __( 'In a row, several products scroll sideways and a cart button sits on each photo.', 'sell-ai-chatbot-for-woocommerce' ), [ 'choices' => [ 'carousel' => __( 'In a row (carousel)', 'sell-ai-chatbot-for-woocommerce' ), 'list' => __( 'List', 'sell-ai-chatbot-for-woocommerce' ) ] ] ); ?>
     <?php sellai_settings_row( $opts, 'enable_cart_add', 'bool', __( 'Add to cart', 'sell-ai-chatbot-for-woocommerce' ), __( '"Add to cart" button on the cards.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
     <?php sellai_settings_row( $opts, 'enable_wishlist', 'bool', __( 'Wishlist', 'sell-ai-chatbot-for-woocommerce' ), __( '"Add to wishlist" button (needs YITH WooCommerce Wishlist or a compatible plugin).', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    </table>
+</div>
+<div class="sa-card">
+    <h2><?php esc_html_e( 'Answers', 'sell-ai-chatbot-for-woocommerce' ); ?></h2>
+    <table class="form-table" role="presentation">
+    <?php sellai_settings_row( $opts, 'follow_ups', 'bool', __( 'Follow-up questions', 'sell-ai-chatbot-for-woocommerce' ), __( 'Under an answer, suggest 2-3 questions the customer may ask next.', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
+    <?php sellai_settings_row( $opts, 'feedback_enabled', 'bool', __( 'Answer ratings', 'sell-ai-chatbot-for-woocommerce' ), __( 'Thumbs up / down under answers. Ratings and comments are shown in Conversations (needs conversation logging).', 'sell-ai-chatbot-for-woocommerce' ) ); ?>
     </table>
 </div>
 <details class="sa-card">
@@ -210,25 +269,6 @@ if ( $tab === 'assistant' ) {
             </td>
         </tr>
         <tr>
-            <th><?php esc_html_e( 'Window size', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
-            <td>
-                <div class="sellai-size-row">
-                    <label><?php esc_html_e( 'W.', 'sell-ai-chatbot-for-woocommerce' ); ?></label>
-                    <input type="range" min="280" max="900" value="<?php echo esc_attr($opts['chat_width']); ?>" class="sellai-range" id="chat_width_range" />
-                    <input type="number" name="sellai_settings[chat_width]" id="chat_width_val" class="sellai-range-num"
-                           value="<?php echo esc_attr($opts['chat_width']); ?>" min="280" max="900" />
-                    <span class="sellai-range-unit">px</span>
-                </div>
-                <div class="sellai-size-row" style="margin-top:8px;">
-                    <label><?php esc_html_e( 'H.', 'sell-ai-chatbot-for-woocommerce' ); ?></label>
-                    <input type="range" min="300" max="900" value="<?php echo esc_attr($opts['chat_height']); ?>" class="sellai-range" id="chat_height_range" />
-                    <input type="number" name="sellai_settings[chat_height]" id="chat_height_val" class="sellai-range-num"
-                           value="<?php echo esc_attr($opts['chat_height']); ?>" min="300" max="900" />
-                    <span class="sellai-range-unit">px</span>
-                </div>
-            </td>
-        </tr>
-        <tr>
             <th><?php esc_html_e( 'Product cards shown', 'sell-ai-chatbot-for-woocommerce' ); ?></th>
             <td>
                 <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
@@ -249,7 +289,7 @@ if ( $tab === 'assistant' ) {
             </td>
         </tr>
     <?php sellai_settings_row( $opts, 'products_in_context', 'int', __( 'Products considered per reply', 'sell-ai-chatbot-for-woocommerce' ), __( '5–100.', 'sell-ai-chatbot-for-woocommerce' ), [ 'min' => 5, 'max' => 100 ] ); ?>
-    <tr><th scope="row"><?php esc_html_e( 'Shortcodes', 'sell-ai-chatbot-for-woocommerce' ); ?></th><td><code>[sellai_chatbot]</code> <?php esc_html_e( 'chat in the page content', 'sell-ai-chatbot-for-woocommerce' ); ?><br><code>[sellai_fullpage]</code> <?php esc_html_e( 'full page chat', 'sell-ai-chatbot-for-woocommerce' ); ?></td></tr>
+    <tr><th scope="row"><?php esc_html_e( 'Shortcodes', 'sell-ai-chatbot-for-woocommerce' ); ?></th><td><code>[sellai_chatbot]</code> <?php esc_html_e( 'chat in the page content: a search bar with suggested questions, the answers open right below it', 'sell-ai-chatbot-for-woocommerce' ); ?> (<code>title="…" placeholder="…" products="1" height="600px"</code>; <code>layout="window"</code> <?php esc_html_e( 'for a chat window', 'sell-ai-chatbot-for-woocommerce' ); ?>)<br><code>[sellai_fullpage]</code> <?php esc_html_e( 'full page chat', 'sell-ai-chatbot-for-woocommerce' ); ?><br><code>[sellai_fullpage title="…" welcome="…" height="720px"]</code> <?php esc_html_e( 'heading and text of the start screen, chat height (px or vh)', 'sell-ai-chatbot-for-woocommerce' ); ?><br><code>[sellai_recommendations limit="4" context="auto"]</code> <?php esc_html_e( 'products picked for the visitor with "Add to cart" and "Ask AI"; context: auto, cart, history or popular', 'sell-ai-chatbot-for-woocommerce' ); ?></td></tr>
     </table>
     </div>
 </details>

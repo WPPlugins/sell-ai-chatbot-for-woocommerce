@@ -240,9 +240,12 @@ class SellAI_Session {
 
     /**
      * Persist chat message to DB log.
+     *
+     * @return int Row ID (0 = logging off or the insert failed); since 2.1 the
+     *             widget rates an answer by this ID.
      */
-    public static function log_to_db( string $session_id, string $role, string $message, int $tokens = 0 ) {
-        if ( ! SellAI_Options::get( 'enable_logging', 1 ) ) return;
+    public static function log_to_db( string $session_id, string $role, string $message, int $tokens = 0 ): int {
+        if ( ! SellAI_Options::get( 'enable_logging', 1 ) ) return 0;
 
         global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- direct insert for chat logging; wp_cache not applicable.
@@ -258,5 +261,6 @@ class SellAI_Session {
             ],
             [ '%s', '%d', '%s', '%s', '%d', '%s' ]
         );
+        return (int) $wpdb->insert_id;
     }
 }

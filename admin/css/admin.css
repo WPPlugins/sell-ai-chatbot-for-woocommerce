@@ -702,6 +702,11 @@ details.sa-card > .sa-details-body > .form-table:first-child { margin-top: 0; }
 .sellai-line { max-width: 85%; padding: 8px 12px; border-radius: 8px; background: #f6f7f7; }
 .sellai-line-user { align-self: flex-end; background: #fbefe8; }
 .sellai-line-meta { font-size: 11px; color: #646970; margin-bottom: 2px; }
+.sellai-rating { font-weight: 600; }
+.sellai-rating-up { color: #008a20; }
+.sellai-rating-down { color: #b32d2e; }
+.sellai-rating-comment { font-size: 12px; color: #b32d2e; margin-top: 4px; font-style: italic; }
+.sellai-feedback-stats { font-size: 13px; }
 .sellai-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 8px 0 16px; }
 .sellai-dl dt { color: #646970; }
 .sellai-dl dd { margin: 0; word-break: break-word; }
@@ -751,3 +756,18 @@ details.sa-card > .sa-details-body > .form-table:first-child { margin-top: 0; }
 .sellai-admin details.sa-card > summary:hover { background: none !important; color: #2271b1; }
 .sellai-admin details.sa-card[open] > summary { border-bottom: 0 !important; padding-bottom: 4px !important; }
 .sellai-admin details.sa-card > .sa-details-body { padding: 0 0 16px !important; }
+
+/* Window size (2.1) */
+.sellai-sizes { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; border: 0; padding: 0; }
+.sellai-size-option { position: relative; margin: 0; cursor: pointer; }
+.sellai-size-option input { position: absolute; opacity: 0; }
+.sellai-size-card { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 112px; padding: 10px 8px 8px; border: 2px solid #dcdcde; border-radius: 10px; background: #fff; text-align: center; }
+.sellai-size-option input:checked + .sellai-size-card { border-color: #2271b1; box-shadow: 0 0 0 1px #2271b1; }
+.sellai-size-option input:focus-visible + .sellai-size-card { outline: 2px solid #2271b1; outline-offset: 2px; }
+.sellai-size-frame { display: flex; align-items: flex-end; justify-content: flex-end; width: 84px; height: 62px; padding: 4px; border-radius: 6px; background: #f0f0f1; box-sizing: border-box; }
+.sellai-size-win { display: block; max-width: 76px; max-height: 54px; border-radius: 4px; background: #2271b1; opacity: .85; }
+.sellai-size-card strong { font-size: 13px; }
+.sellai-size-dims { color: #646970; font-size: 11px; }
+.sellai-size-custom { display: flex; gap: 16px; flex-wrap: wrap; margin: 4px 0 6px; }
+.sellai-size-custom[hidden] { display: none; }
+.sellai-size-custom label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }

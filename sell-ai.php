@@ -3,7 +3,7 @@
  * Plugin Name:       Sell.AI Chatbot for WooCommerce
  * Plugin URI:        https://trysellai.com
  * Description:       AI-powered sales chatbot for WooCommerce. Helps customers find products, answers questions and boosts conversions. Powered by OpenAI GPT-5.
- * Version:           2.0.0
+ * Version:           2.1.0
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            creatywniwsieci.pl
@@ -20,7 +20,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'SELLAI_VERSION',     '2.0.0' );
+define( 'SELLAI_VERSION',     '2.1.0' );
 define( 'SELLAI_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'SELLAI_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'SELLAI_PLUGIN_FILE', __FILE__ );
@@ -149,6 +149,7 @@ add_action( 'plugins_loaded', function () {
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-leads.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-knowledge.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-store-facts.php';
+    require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-feedback.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-privacy.php';
     require_once SELLAI_PLUGIN_DIR . 'includes/class-sellai-db-upgrade.php';
     require_once SELLAI_PLUGIN_DIR . 'admin/class-sellai-admin.php';
@@ -241,6 +242,7 @@ add_action( 'plugins_loaded', function () {
     SellAI_Leads::init();
     SellAI_Knowledge::init();
     SellAI_Store_Facts::init();
+    SellAI_Feedback::init();
     SellAI_Privacy::init();
     SellAI_Conversations::init();
 
@@ -348,6 +350,7 @@ function sellai_activate() {
     if ( ! class_exists( 'SellAI_Search_Log' ) )    require_once $dir . 'includes/class-sellai-search-log.php';
     if ( ! class_exists( 'SellAI_Search_Indexer' ) ) require_once $dir . 'includes/class-sellai-search-indexer.php';
     if ( ! class_exists( 'SellAI_Knowledge' ) )      require_once $dir . 'includes/class-sellai-knowledge.php'; // 2.0: knowledge base table.
+    if ( ! class_exists( 'SellAI_Feedback' ) )       require_once $dir . 'includes/class-sellai-feedback.php'; // 2.1: answer ratings table.
 
     add_option( 'sellai_version', SELLAI_VERSION );
     add_option( 'sellai_do_activation_redirect', true );

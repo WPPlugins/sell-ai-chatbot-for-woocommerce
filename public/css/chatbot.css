@@ -248,193 +248,186 @@ body.sellai-no-scroll {
     top:         auto !important;
     width:       100% !important;
     max-width:   100% !important;
-    height:      var(--sellai-height, 560px) !important;
-    max-height:  80vh !important;
-    min-height:  300px !important;
+    height:      var(--sellai-inline-height, var(--sellai-height, 560px)) !important;
+    max-height:  85vh !important;
+    min-height:  360px !important;
     transform:   none !important;
     opacity:     1 !important;
     pointer-events: all !important;
-    border-radius: 12px !important;
-    box-shadow:  0 4px 24px rgba(0,0,0,.10) !important;
+    border-radius: 22px !important;
+    border:      1px solid rgba(15,23,42,.08) !important;
+    box-shadow:  0 24px 60px -28px rgba(15,23,42,.35), 0 2px 6px rgba(15,23,42,.04) !important;
+    margin:      24px 0 !important;
+}
+@media (max-width: 480px) {
+    .sellai-chat.sellai-inline:not(.sellai-fullpage) { height: var(--sellai-inline-height, 75dvh) !important; border-radius: 18px !important; margin: 16px 0 !important; }
 }
 
-/* Full-page shortcode embed — [sellai_fullpage]
-   Designed as a dedicated page experience, not just a larger bubble.
-   Two-column layout on desktop: sidebar left + conversation right.
-   Single column on mobile. */
-
-/* Reset bubble positioning for fullpage context */
+/* ================================================================
+   FULL-PAGE CHAT — [sellai_fullpage] (2.1)
+   Start screen: icon, heading, welcome text, the question field in the
+   middle, suggested questions as cards and product tiles. After the first
+   message: the conversation in a centred column, the field at the bottom.
+   ================================================================ */
 .sellai-chat.sellai-fullpage {
-    position:     static !important;
-    bottom:       auto !important;
-    right:        auto !important;
-    left:         auto !important;
-    top:          auto !important;
-    transform:    none !important;
-    width:        100% !important;
-    max-width:    100% !important;
-    height:       auto !important;
-    max-height:   none !important;
-    min-height:   none !important;
-    border-radius: 0 !important;
-    box-shadow:   none !important;
-    opacity:      1 !important;
-    pointer-events: all !important;
-    display:      grid !important;
-    grid-template-columns: 260px 1fr !important;
-    grid-template-rows: auto 1fr auto !important;
-    grid-template-areas:
-        "sidebar header"
-        "sidebar messages"
-        "sidebar input" !important;
-    min-height:   calc(100vh - 200px) !important;
-    background:   #f5f5f5 !important;
-    border:       1px solid #e5e5e5 !important;
-    border-radius: 20px !important;
-    overflow:     hidden !important;
+    --sellai-fp-col: 720px;
+    position: relative !important; inset: auto !important; transform: none !important; opacity: 1 !important; pointer-events: all !important;
+    display: flex !important; flex-direction: column !important;
+    width: 100% !important; max-width: 100% !important; min-width: 0 !important;
+    height: var(--sellai-fp-height, min(760px, calc(100dvh - 120px))) !important;
+    min-height: 520px !important; max-height: none !important;
+    border-radius: 24px !important; border: 1px solid rgba(15,23,42,.08) !important;
+    background:
+        radial-gradient(900px 420px at 50% -120px, var(--sellai-primary-a15), transparent 70%),
+        radial-gradient(600px 300px at 100% 100%, var(--sellai-primary-a07), transparent 70%),
+        #fff !important;
+    box-shadow: 0 30px 80px -30px rgba(15,23,42,.25), 0 2px 6px rgba(15,23,42,.04) !important;
+    overflow: hidden !important;
 }
-
-/* Header — spans right columns only */
+/* Slim header */
 .sellai-chat.sellai-fullpage .sellai-header {
-    grid-area:    header !important;
-    border-bottom: 1px solid rgba(255,255,255,.1) !important;
-    border-radius: 0 !important;
-    padding:      16px 24px !important;
+    background: transparent !important; color: var(--sellai-text) !important; border: 0 !important; border-radius: 0 !important;
+    padding: 10px 16px !important; border-bottom: 1px solid rgba(15,23,42,.06) !important;
+    -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important;
 }
-
-/* Messages area */
+.sellai-chat.sellai-fullpage .sellai-title { color: var(--sellai-text) !important; }
+.sellai-chat.sellai-fullpage .sellai-status { color: var(--sellai-muted) !important; opacity: 1 !important; }
+.sellai-chat.sellai-fullpage .sellai-avatar { background: var(--sellai-primary) !important; border-radius: 12px !important; }
+.sellai-chat.sellai-fullpage .sellai-header-actions [role="button"] {
+    background: rgba(15,23,42,.05) !important; color: #374151 !important; width: auto !important; max-width: none !important; padding: 0 12px !important; gap: 6px !important;
+}
+.sellai-chat.sellai-fullpage .sellai-header-actions [role="button"]:hover { background: rgba(15,23,42,.1) !important; }
+.sellai-chat.sellai-fullpage .sellai-header-actions svg, .sellai-chat.sellai-fullpage .sellai-header-actions path { fill: currentColor !important; color: #374151 !important; }
+.sellai-chat.sellai-fullpage .sellai-btn-clear::after {
+    content: attr(title) !important; font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; color: #374151 !important;
+}
+.sellai-chat.sellai-fullpage.is-empty .sellai-header { display: none !important; }
+.sellai-chat.sellai-fullpage.is-empty { overflow-y: auto !important; scrollbar-width: thin !important; }
+.sellai-chat.sellai-fullpage.is-empty .sellai-messages { padding-top: 24px !important; }
+/* Conversation column */
 .sellai-chat.sellai-fullpage .sellai-messages {
-    grid-area:    messages !important;
-    max-height:   none !important;
-    height:       100% !important;
-    min-height:   400px !important;
-    padding:      24px 32px !important;
-    background:   #ffffff !important;
+    flex: 1 1 auto !important; min-height: 0 !important; background: transparent !important; gap: 12px !important;
+    padding: 20px max(16px, calc((100% - var(--sellai-fp-col)) / 2)) 8px !important;
 }
-
-/* Input area */
+.sellai-chat.sellai-fullpage .sellai-msg { max-width: 86% !important; }
+.sellai-chat.sellai-fullpage .sellai-bubble { font-size: 14px !important; line-height: 1.55 !important; padding: 10px 14px !important; border-radius: 18px !important; }
+.sellai-chat.sellai-fullpage .sellai-msg-bot .sellai-bubble { background: #fff !important; box-shadow: 0 1px 3px rgba(15,23,42,.08), 0 0 0 1px rgba(15,23,42,.04) !important; border-bottom-left-radius: 6px !important; }
+.sellai-chat.sellai-fullpage .sellai-msg-user .sellai-bubble { border-bottom-right-radius: 6px !important; }
+.sellai-chat.sellai-fullpage .sellai-quick-actions { display: none !important; }
+.sellai-chat.sellai-fullpage .sellai-sticky-cart { background: transparent !important; border-top: 0 !important; padding: 6px max(20px, calc((100% - var(--sellai-fp-col)) / 2)) !important; }
+/* Question field */
 .sellai-chat.sellai-fullpage .sellai-input-area {
-    grid-area:    input !important;
-    background:   #ffffff !important;
-    border-top:   1px solid #f0f0f0 !important;
-    padding:      16px 24px !important;
-    border-radius: 0 !important;
+    background: #fff !important; border: 1px solid rgba(15,23,42,.1) !important; border-radius: 24px !important;
+    margin: 6px max(14px, calc((100% - var(--sellai-fp-col)) / 2)) 14px !important; padding: 5px 5px 5px 12px !important; border-radius: 20px !important;
+    box-shadow: 0 12px 32px -12px rgba(15,23,42,.25), 0 2px 6px rgba(15,23,42,.05) !important; transition: box-shadow .2s, border-color .2s !important;
 }
-
-.sellai-chat.sellai-fullpage .sellai-input {
-    border-radius: 12px !important;
-    font-size:    15px !important;
-    padding:      12px 16px !important;
+.sellai-chat.sellai-fullpage .sellai-input-area:focus-within { border-color: var(--sellai-primary) !important; box-shadow: 0 0 0 4px var(--sellai-primary-a15), 0 12px 32px -12px rgba(15,23,42,.25) !important; }
+.sellai-chat.sellai-fullpage .sellai-input { border: 0 !important; background: transparent !important; font-size: 15px !important; padding: 10px 6px !important; height: 42px; box-shadow: none !important; }
+.sellai-chat.sellai-fullpage .sellai-btn-send { width: 38px !important; height: 38px !important; min-width: 38px !important; max-width: 38px !important; min-height: 38px !important; max-height: 38px !important; border-radius: 12px !important; }
+/* Start screen: everything centred vertically */
+.sellai-chat.sellai-fullpage.is-empty .sellai-messages { flex: 0 0 auto !important; margin-top: auto !important; overflow: visible !important; padding-bottom: 8px !important; }
+.sellai-chat.sellai-fullpage.is-empty .sellai-input-area { flex: 0 0 auto !important; }
+.sellai-chat.sellai-fullpage.is-empty .sellai-input-area { margin-bottom: 14px !important; }
+.sellai-fp-below { margin: 0 auto auto !important; padding: 0 16px 18px !important; width: 100% !important; max-width: calc(var(--sellai-fp-col) + 32px) !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; gap: 16px !important; }
+.sellai-fp-start { display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center !important; gap: 6px !important; width: 100% !important; animation: sellai-fp-in .5s ease both !important; }
+@keyframes sellai-fp-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.sellai-fp-icon {
+    width: 48px !important; height: 48px !important; border-radius: 15px !important; padding: 11px !important; margin-bottom: 6px !important;
+    background: linear-gradient(135deg, var(--sellai-primary), var(--sellai-primary-dark)) !important; color: #fff !important;
+    box-shadow: 0 10px 26px -8px var(--sellai-primary), inset 0 1px 0 rgba(255,255,255,.35) !important; box-sizing: border-box !important;
 }
-
-/* ── Fullpage sidebar ── */
-.sellai-fp-sidebar {
-    grid-area:    sidebar;
-    background:   #fafafa;
-    border-right: 1px solid #ebebeb;
-    padding:      24px 16px;
-    display:      flex;
-    flex-direction: column;
-    gap:          8px;
-    overflow-y:   auto;
+.sellai-fp-icon svg, .sellai-fp-icon img { width: 100% !important; height: 100% !important; display: block !important; fill: #fff !important; object-fit: cover !important; border-radius: 8px !important; }
+.sellai-fp-icon path { fill: #fff !important; }
+.sellai-fp-title { margin: 0 !important; padding: 0 !important; font: 700 clamp(21px, 2.4vw, 26px)/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; letter-spacing: -.02em !important; color: var(--sellai-text) !important; border: 0 !important; }
+.sellai-fp-welcome { max-width: 500px !important; font-size: 14px !important; line-height: 1.5 !important; color: #4b5563 !important; margin: 0 !important; }
+.sellai-fp-welcome a { color: var(--sellai-primary) !important; }
+.sellai-fp-suggest-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; animation: sellai-fp-in .5s .08s ease both !important; }
+.sellai-fp-suggest {
+    display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; width: 100% !important; height: auto !important;
+    margin: 0 !important; padding: 10px 14px !important; text-align: left !important; cursor: pointer !important; font: 500 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    color: var(--sellai-text) !important; background: rgba(255,255,255,.8) !important; border: 1px solid rgba(15,23,42,.08) !important; border-radius: 13px !important;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04) !important; text-transform: none !important; letter-spacing: 0 !important; appearance: none !important;
+    transition: transform .15s, box-shadow .15s, border-color .15s !important;
 }
-
-.sellai-fp-brand {
-    display:      flex;
-    align-items:  center;
-    gap:          10px;
-    margin-bottom: 20px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid #ebebeb;
+.sellai-fp-suggest:hover, .sellai-fp-suggest:focus-visible { transform: translateY(-2px) !important; border-color: var(--sellai-primary) !important; box-shadow: 0 10px 24px -10px rgba(15,23,42,.3) !important; outline: none !important; background: #fff !important; color: var(--sellai-text) !important; }
+.sellai-fp-suggest-go { color: var(--sellai-primary) !important; font-size: 14px !important; flex: 0 0 auto !important; }
+.sellai-fp-products-row { animation: sellai-fp-in .5s .16s ease both !important; }
+.sellai-fp-label { font-size: 11px !important; font-weight: 700 !important; text-transform: uppercase !important; letter-spacing: .08em !important; color: var(--sellai-muted) !important; margin: 0 0 8px 2px !important; }
+.sellai-fp-tiles { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 10px !important; }
+.sellai-fp-tile {
+    display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 2px !important; margin: 0 !important; padding: 6px 6px 10px !important; height: auto !important;
+    background: #fff !important; border: 1px solid rgba(15,23,42,.06) !important; border-radius: 15px !important; cursor: pointer !important; text-align: left !important;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04) !important; color: var(--sellai-text) !important; font: inherit !important; appearance: none !important; text-transform: none !important;
+    transition: transform .2s, box-shadow .2s !important;
 }
-
-.sellai-fp-brand-logo {
-    width:        32px; height: 32px;
-    background:   #1a1a1a;
-    border-radius: 9px;
-    display:      flex; align-items: center; justify-content: center;
-    font-size:    12px; font-weight: 800; color: #fff;
-    letter-spacing: -.03em;
-}
-img.sellai-fp-brand-logo-img {
-    width: 32px; height: 32px;
-    border-radius: 9px;
-    object-fit: contain;
-    background: #fff;
-    flex-shrink: 0;
-}
-
-.sellai-fp-brand-name {
-    font-size:    14px; font-weight: 700;
-    color:        #1a1a1a;
-    letter-spacing: -.03em;
-}
-
-.sellai-fp-section-title {
-    font-size:    10px; font-weight: 600;
-    color:        #aaaaaa;
-    text-transform: uppercase; letter-spacing: .08em;
-    padding:      4px 12px;
-    margin-top:   8px;
-}
-
-.sellai-fp-quick-btn {
-    display:      flex; align-items: center; gap: 10px;
-    padding:      10px 12px;
-    border-radius: 10px;
-    font-size:    13px; color: #444444;
-    cursor:       pointer;
-    transition:   background .15s, color .15s;
-    border:       none; background: transparent; width: 100%; text-align: left;
-    font-family:  inherit;
-}
-.sellai-fp-quick-btn:hover {
-    background:   rgba(0,0,0,.05);
-    color:        #000000;
-}
-.sellai-fp-quick-btn-icon {
-    font-size:    16px; flex-shrink: 0;
-    width:        28px; height: 28px;
-    background:   rgba(0,0,0,.06);
-    border-radius: 7px;
-    display:      flex; align-items: center; justify-content: center;
-}
-
-.sellai-fp-spacer { flex: 1; }
-
-.sellai-fp-footer {
-    font-size:    11px; color: #bbbbbb;
-    text-align:   center; padding-top: 16px;
-    border-top:   1px solid #ebebeb;
-}
-
-/* Fullpage: bubble styles are larger */
-.sellai-chat.sellai-fullpage .sellai-bubble {
-    max-width:    70% !important;
-    font-size:    14px !important;
-    line-height:  1.6 !important;
-}
-
-.sellai-chat.sellai-fullpage .sellai-product-cards-row {
-    gap:          12px !important;
-}
-
-/* Mobile fullpage: single column */
+.sellai-fp-tile:hover, .sellai-fp-tile:focus-visible { transform: translateY(-3px) !important; box-shadow: 0 16px 30px -14px rgba(15,23,42,.35) !important; outline: none !important; background: #fff !important; color: var(--sellai-text) !important; }
+.sellai-fp-tile-img { display: block !important; aspect-ratio: 4 / 3 !important; border-radius: 10px !important; overflow: hidden !important; background: #f4f4f5 !important; margin-bottom: 5px !important; }
+.sellai-fp-tile-img img { width: 100% !important; height: 100% !important; object-fit: cover !important; display: block !important; margin: 0 !important; transition: transform .3s !important; }
+.sellai-fp-tile:hover .sellai-fp-tile-img img { transform: scale(1.05) !important; }
+.sellai-fp-tile-name { font-size: 12px !important; font-weight: 600 !important; line-height: 1.3 !important; padding: 0 4px !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; }
+.sellai-fp-tile-price { font-size: 12px !important; color: var(--sellai-muted) !important; padding: 0 4px !important; }
+.sellai-fp-below .sellai-ai-notice { text-align: center !important; }
+/* Phones and narrow columns */
 @media (max-width: 768px) {
-    .sellai-chat.sellai-fullpage {
-        grid-template-columns: 1fr !important;
-        grid-template-areas:
-            "header"
-            "messages"
-            "input" !important;
-        border-radius: 12px !important;
-        min-height:   calc(100dvh - 120px) !important;
+    .sellai-chat.sellai-fullpage { border-radius: 18px !important; height: var(--sellai-fp-height, calc(100dvh - 90px)) !important; min-height: 460px !important; }
+    .sellai-chat.sellai-fullpage .sellai-bubble { font-size: 14px !important; padding: 9px 13px !important; }
+    .sellai-chat.sellai-fullpage .sellai-header { padding: 8px 12px !important; }
+    .sellai-chat.sellai-fullpage .sellai-input-area { margin: 6px 10px 10px !important; }
+    .sellai-chat.sellai-fullpage.is-empty .sellai-messages { padding: 20px 16px 6px !important; }
+    .sellai-fp-below { padding: 0 14px 14px !important; gap: 14px !important; }
+    .sellai-fp-title { font-size: 21px !important; }
+    .sellai-chat.sellai-fullpage .sellai-msg { max-width: 92% !important; }
+    .sellai-chat.sellai-fullpage .sellai-btn-clear::after { display: none !important; }
+    .sellai-fp-suggest-grid { display: flex !important; overflow-x: auto !important; scrollbar-width: none !important; margin: 0 -14px !important; padding: 0 14px !important; scroll-snap-type: x mandatory !important; }
+    .sellai-fp-suggest-grid::-webkit-scrollbar { display: none !important; }
+    .sellai-fp-suggest { flex: 0 0 auto !important; width: auto !important; max-width: 220px !important; scroll-snap-align: start !important; padding: 8px 12px !important; font-size: 13px !important; border-radius: 999px !important; }
+    .sellai-fp-tiles { display: flex !important; overflow-x: auto !important; scrollbar-width: none !important; margin: 0 -14px !important; padding: 0 14px 4px !important; scroll-snap-type: x mandatory !important; }
+    .sellai-fp-tiles::-webkit-scrollbar { display: none !important; }
+    .sellai-fp-tile { flex: 0 0 116px !important; scroll-snap-align: start !important; }
+    .sellai-fp-welcome { font-size: 13.5px !important; }
+    .sellai-fp-icon { width: 44px !important; height: 44px !important; padding: 10px !important; border-radius: 14px !important; }
+}
+/* ── [sellai_chatbot] in the page content (2.1): a search bar first ── */
+.sellai-chat.sellai-fullpage.sellai-fp-compact { --sellai-fp-col: 100%; height: var(--sellai-fp-height, 620px) !important; min-height: 420px !important; animation: sellai-fp-in .35s ease both !important; }
+.sellai-chat.sellai-fullpage.sellai-fp-compact.is-empty {
+    height: auto !important; min-height: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important;
+    border-radius: 0 !important; overflow: visible !important; animation: none !important; margin: 16px 0 !important;
+}
+.sellai-fp-compact.is-empty .sellai-messages { padding: 0 0 12px !important; }
+.sellai-fp-compact .sellai-fp-start:empty { display: none !important; }
+.sellai-fp-compact.is-empty .sellai-messages:has(.sellai-fp-start:empty) { display: none !important; }
+.sellai-fp-compact .sellai-fp-start { align-items: flex-start !important; text-align: left !important; gap: 4px !important; }
+.sellai-fp-compact .sellai-fp-title { font-size: 22px !important; }
+.sellai-fp-compact .sellai-fp-welcome { max-width: none !important; }
+.sellai-chat.sellai-fullpage.sellai-fp-compact.is-empty .sellai-input-area {
+    margin: 0 0 12px !important; padding: 6px 6px 6px 14px !important; border-radius: 18px !important;
+    box-shadow: 0 10px 30px -14px rgba(15,23,42,.35), 0 1px 3px rgba(15,23,42,.06) !important;
+}
+.sellai-chat.sellai-fullpage.sellai-fp-compact.is-empty .sellai-input { height: 46px; font-size: 16px !important; }
+.sellai-chat.sellai-fullpage.sellai-fp-compact.is-empty .sellai-btn-send { width: 42px !important; height: 42px !important; min-width: 42px !important; max-width: 42px !important; min-height: 42px !important; max-height: 42px !important; }
+.sellai-fp-compact .sellai-fp-below { padding: 0 !important; margin: 0 !important; max-width: none !important; gap: 14px !important; }
+.sellai-fp-compact .sellai-fp-suggest-grid { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+.sellai-fp-compact .sellai-fp-suggest { width: auto !important; max-width: 100% !important; flex: 0 0 auto !important; padding: 7px 13px !important; border-radius: 999px !important; font-size: 13px !important; gap: 6px !important; }
+.sellai-fp-compact .sellai-fp-suggest-go { font-size: 12px !important; }
+.sellai-fp-compact .sellai-fp-below .sellai-ai-notice { text-align: left !important; }
+@media (max-width: 768px) {
+    .sellai-chat.sellai-fullpage.sellai-fp-compact {
+        width: 100% !important; max-width: 100% !important; margin: 16px 0 !important; border-radius: 18px !important;
+        border: 1px solid rgba(15,23,42,.08) !important; height: var(--sellai-fp-height, 78dvh) !important; min-height: 380px !important;
     }
-    .sellai-fp-sidebar { display: none !important; }
-    .sellai-chat.sellai-fullpage .sellai-messages { padding: 16px !important; }
-    .sellai-chat.sellai-fullpage .sellai-input-area { padding: 12px 16px !important; }
+    .sellai-chat.sellai-fullpage.sellai-fp-compact.is-empty { border: 0 !important; }
+    .sellai-fp-compact .sellai-fp-suggest-grid { flex-wrap: nowrap !important; overflow-x: auto !important; margin: 0 !important; padding: 0 !important; }
+    .sellai-chat.sellai-fullpage.sellai-fp-compact.is-empty .sellai-messages { padding: 0 0 10px !important; }
+    .sellai-chat.sellai-fullpage.sellai-fp-compact.is-empty .sellai-input-area { margin: 0 0 10px !important; }
+    .sellai-fp-compact .sellai-fp-title { font-size: 19px !important; }
 }
 
+/* Product cards a bit smaller in the full-page column */
+.sellai-chat.sellai-fullpage .sellai-cards-carousel .sellai-pcard { flex-basis: 164px !important; width: 164px !important; }
+.sellai-chat.sellai-fullpage .sellai-quick-reply { font-size: 12.5px !important; padding: 5px 12px !important; min-height: 30px !important; }
+@media (prefers-reduced-motion: reduce) {
+    .sellai-fp-start, .sellai-fp-suggest-grid, .sellai-fp-products-row { animation: none !important; }
+}
 
 /* Mobile: full screen */
 @media (max-width: 480px) {
@@ -1562,102 +1555,73 @@ img.sellai-fp-brand-logo-img {
 }
 
 /* ================================================================
-   RECOMMENDATIONS WIDGET (shortcode)
+   RECOMMENDATIONS — [sellai_recommendations] (2.1)
    ================================================================ */
-.sellai-recs-widget {
-    margin:       24px 0 !important;
+.sellai-recs-widget { margin: 28px 0 !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; color: var(--sellai-text) !important; }
+.sellai-recs-widget *, .sellai-recs-widget *::before, .sellai-recs-widget *::after { box-sizing: border-box !important; }
+.sellai-recs-head { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 0 14px !important; }
+.sellai-recs-spark {
+    width: 30px !important; height: 30px !important; border-radius: 10px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    background: linear-gradient(135deg, var(--sellai-primary), var(--sellai-primary-dark)) !important; color: #fff !important; flex: 0 0 auto !important;
+    box-shadow: 0 6px 16px -6px var(--sellai-primary) !important;
 }
-.sellai-recs-title {
-    font-size:    18px !important;
-    font-weight:  700 !important;
-    margin:       0 0 16px !important;
-    color:        #111 !important;
-}
-.sellai-recs-grid {
-    display:      grid !important;
-    grid-template-columns: repeat(var(--sellai-recs-cols, 3), 1fr) !important;
-    gap:          16px !important;
-}
-@media (max-width: 768px) {
-    .sellai-recs-grid { grid-template-columns: repeat(2, 1fr) !important; }
-}
-@media (max-width: 480px) {
-    .sellai-recs-grid { grid-template-columns: 1fr !important; }
-}
+.sellai-recs-spark svg { width: 17px !important; height: 17px !important; display: block !important; }
+.sellai-recs-title { margin: 0 !important; padding: 0 !important; font: 700 20px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; letter-spacing: -.01em !important; color: var(--sellai-text) !important; border: 0 !important; }
+.sellai-recs-grid { display: grid !important; grid-template-columns: repeat(var(--sellai-recs-cols, 4), minmax(0, 1fr)) !important; gap: 14px !important; margin: 0 !important; padding: 0 !important; }
 .sellai-rec-card {
-    border:          1px solid #e5e7eb !important;
-    border-radius:   10px !important;
-    overflow:        hidden !important;
-    background:      #fff !important;
-    transition:      box-shadow .2s !important;
+    display: flex !important; flex-direction: column !important; margin: 0 !important; padding: 6px !important; background: #fff !important;
+    border: 1px solid rgba(15,23,42,.07) !important; border-radius: 18px !important; box-shadow: 0 1px 2px rgba(15,23,42,.04) !important;
+    transition: transform .2s ease, box-shadow .2s ease !important; min-width: 0 !important;
 }
-.sellai-rec-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.1) !important; }
-.sellai-rec-img-wrap {
-    display:         block !important;
-    aspect-ratio:    1 !important;
-    overflow:        hidden !important;
-    background:      #f9fafb !important;
+.sellai-rec-card:hover { transform: translateY(-3px) !important; box-shadow: 0 18px 34px -18px rgba(15,23,42,.35) !important; }
+.sellai-rec-img-wrap { position: relative !important; display: block !important; aspect-ratio: 1 / 1 !important; border-radius: 13px !important; overflow: hidden !important; background: #f4f4f5 !important; }
+.sellai-rec-img-wrap img { width: 100% !important; height: 100% !important; object-fit: cover !important; display: block !important; margin: 0 !important; transition: transform .35s ease !important; }
+.sellai-rec-card:hover .sellai-rec-img-wrap img { transform: scale(1.05) !important; }
+.sellai-rec-badge {
+    position: absolute !important; top: 8px !important; left: 8px !important; padding: 3px 9px !important; border-radius: 999px !important;
+    background: #dc2626 !important; color: #fff !important; font-size: 11px !important; font-weight: 700 !important; line-height: 1.4 !important; letter-spacing: .02em !important;
 }
-.sellai-rec-img-wrap img {
-    width:           100% !important;
-    height:          100% !important;
-    object-fit:      cover !important;
-    transition:      transform .25s !important;
-}
-.sellai-rec-card:hover .sellai-rec-img-wrap img { transform: scale(1.04) !important; }
-.sellai-rec-body {
-    padding:         12px !important;
-}
+.sellai-rec-body { display: flex !important; flex-direction: column !important; gap: 4px !important; padding: 10px 6px 4px !important; flex: 1 1 auto !important; }
 .sellai-rec-name {
-    display:         block !important;
-    font-size:       13px !important;
-    font-weight:     600 !important;
-    color:           #111 !important;
-    text-decoration: none !important;
-    margin-bottom:   4px !important;
-    line-height:     1.35 !important;
+    font-size: 14px !important; font-weight: 600 !important; line-height: 1.3 !important; color: var(--sellai-text) !important; text-decoration: none !important;
+    display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important;
 }
-.sellai-rec-name:hover { color: var(--sellai-primary, #7c3aed) !important; }
-.sellai-rec-price {
-    font-size:       14px !important;
-    font-weight:     700 !important;
-    color:           var(--sellai-primary, #7c3aed) !important;
-    margin-bottom:   10px !important;
+.sellai-rec-name:hover { color: var(--sellai-primary) !important; }
+.sellai-rec-price { font-size: 14px !important; font-weight: 600 !important; color: var(--sellai-text) !important; }
+.sellai-rec-price del { color: var(--sellai-muted) !important; font-weight: 400 !important; font-size: 12px !important; margin-right: 4px !important; }
+.sellai-rec-price ins { text-decoration: none !important; color: #dc2626 !important; background: none !important; }
+.sellai-rec-actions { display: flex !important; gap: 6px !important; margin-top: auto !important; padding-top: 8px !important; }
+.sellai-rec-btn-cart, .sellai-rec-btn-view, .sellai-rec-ask {
+    display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important; height: 36px !important; margin: 0 !important;
+    padding: 0 12px !important; border-radius: 11px !important; font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    cursor: pointer !important; text-decoration: none !important; text-transform: none !important; letter-spacing: 0 !important; box-shadow: none !important;
+    appearance: none !important; white-space: nowrap !important; transition: background .15s, color .15s, border-color .15s !important;
 }
-.sellai-rec-btn-cart {
-    width:           100% !important;
-    background:      var(--sellai-primary, #7c3aed) !important;
-    color:           #fff !important;
-    border:          none !important;
-    border-radius:   7px !important;
-    padding:         8px 0 !important;
-    font-size:       12px !important;
-    font-weight:     600 !important;
-    cursor:          pointer !important;
-    transition:      opacity .15s !important;
+.sellai-rec-btn-cart { flex: 1 1 auto !important; background: var(--sellai-primary) !important; color: #fff !important; border: 0 !important; }
+.sellai-rec-btn-cart:hover { background: var(--sellai-primary-dark) !important; color: #fff !important; }
+.sellai-rec-btn-cart svg, .sellai-rec-ask svg { width: 15px !important; height: 15px !important; display: block !important; flex: 0 0 auto !important; }
+.sellai-rec-btn-cart.is-busy { opacity: .6 !important; cursor: wait !important; }
+.sellai-rec-btn-cart.added { background: #16a34a !important; cursor: default !important; }
+.sellai-rec-btn-view { flex: 1 1 auto !important; background: #fff !important; color: var(--sellai-text) !important; border: 1px solid rgba(15,23,42,.12) !important; }
+.sellai-rec-btn-view:hover { border-color: var(--sellai-primary) !important; color: var(--sellai-primary) !important; }
+.sellai-rec-ask { display: none !important; flex: 0 0 auto !important; background: var(--sellai-primary-a07) !important; color: var(--sellai-primary) !important; border: 1px solid var(--sellai-primary-a15) !important; }
+.sellai-has-chat .sellai-rec-ask { display: inline-flex !important; }
+.sellai-rec-ask:hover { background: var(--sellai-primary-a15) !important; color: var(--sellai-primary) !important; }
+@media (max-width: 1024px) { .sellai-recs-grid { grid-template-columns: repeat(min(var(--sellai-recs-cols, 4), 3), minmax(0, 1fr)) !important; } .sellai-rec-ask span { display: none !important; } .sellai-rec-ask { width: 36px !important; padding: 0 !important; } }
+/* Phones: one row that scrolls sideways */
+@media (max-width: 640px) {
+    .sellai-recs-grid {
+        display: flex !important; overflow-x: auto !important; scroll-snap-type: x mandatory !important; scrollbar-width: none !important;
+        margin: 0 -16px !important; padding: 2px 16px 8px !important; gap: 10px !important;
+    }
+    .sellai-recs-grid::-webkit-scrollbar { display: none !important; }
+    .sellai-rec-card { flex: 0 0 44% !important; max-width: 190px !important; scroll-snap-align: start !important; border-radius: 16px !important; }
+    .sellai-rec-card:hover { transform: none !important; }
+    .sellai-recs-title { font-size: 18px !important; }
+    .sellai-rec-name, .sellai-rec-price { font-size: 13px !important; }
+    .sellai-rec-btn-cart, .sellai-rec-btn-view, .sellai-rec-ask { height: 34px !important; font-size: 12px !important; }
 }
-.sellai-rec-btn-cart:hover   { opacity: .88 !important; }
-.sellai-rec-btn-cart.added   { background: #16a34a !important; pointer-events: none !important; }
-.sellai-rec-btn-cart:disabled { opacity: .6 !important; cursor: wait !important; }
-.sellai-rec-btn-view {
-    display:         block !important;
-    text-align:      center !important;
-    width:           100% !important;
-    background:      transparent !important;
-    color:           var(--sellai-primary, #7c3aed) !important;
-    border:          1px solid var(--sellai-primary, #7c3aed) !important;
-    border-radius:   7px !important;
-    padding:         7px 0 !important;
-    font-size:       12px !important;
-    font-weight:     600 !important;
-    text-decoration: none !important;
-    transition:      background .15s, color .15s !important;
-    box-sizing:      border-box !important;
-}
-.sellai-rec-btn-view:hover {
-    background: var(--sellai-primary, #7c3aed) !important;
-    color: #fff !important;
-}
+
 
 /* ================================================================
    VARIANT SELECTORS
@@ -1907,7 +1871,7 @@ img.sellai-fp-brand-logo-img {
 .sellai-chat.sellai-style-soft .sellai-enq-btn { border-radius: 999px !important; }
 
 /* ── Minimal: white header, plain assistant text with a colour marker, dark accents ── */
-.sellai-toggle.sellai-style-minimal { background: #111827 !important; box-shadow: 0 8px 24px rgba(17,24,39,.25) !important; }
+.sellai-toggle.sellai-style-minimal { background: var(--sellai-primary) !important; box-shadow: 0 8px 24px rgba(17,24,39,.25) !important; }
 .sellai-chat.sellai-style-minimal { border-radius: 16px !important; border: 1px solid #e5e7eb !important; box-shadow: 0 20px 50px rgba(17,24,39,.15) !important; background: #fff !important; }
 .sellai-chat.sellai-style-minimal .sellai-header { background: #fff !important; color: #111827 !important; border-bottom: 1px solid #f1f5f9 !important; border-radius: 16px 16px 0 0 !important; min-height: 0 !important; padding: 10px 10px 10px 14px !important; }
 .sellai-chat.sellai-style-minimal .sellai-title { color: #111827 !important; }
@@ -1925,11 +1889,11 @@ img.sellai-fp-brand-logo-img {
 .sellai-chat.sellai-style-minimal .sellai-input-area { margin: 0 12px 10px !important; border: 1px solid #e5e7eb !important; border-radius: 14px !important; padding: 6px 6px 6px 10px !important; align-items: center !important; }
 .sellai-chat.sellai-style-minimal .sellai-input-area:focus-within { border-color: var(--sellai-primary) !important; box-shadow: 0 0 0 3px var(--sellai-primary-a15) !important; }
 .sellai-chat.sellai-style-minimal .sellai-input { border: 0 !important; padding: 6px 4px !important; border-radius: 0 !important; }
-.sellai-chat.sellai-style-minimal .sellai-btn-send { border-radius: 10px !important; background: #111827 !important; width: 36px !important; height: 36px !important; min-width: 36px !important; max-width: 36px !important; min-height: 36px !important; max-height: 36px !important; }
+.sellai-chat.sellai-style-minimal .sellai-btn-send { border-radius: 10px !important; background: var(--sellai-primary) !important; width: 36px !important; height: 36px !important; min-width: 36px !important; max-width: 36px !important; min-height: 36px !important; max-height: 36px !important; }
 .sellai-chat.sellai-style-minimal .sellai-enq-card { padding-left: 0 !important; }
 .sellai-chat.sellai-style-minimal .sellai-enq-card::before { display: none !important; }
 .sellai-chat.sellai-style-minimal .sellai-enq-card .sellai-bubble { border: 1px solid #e5e7eb !important; border-radius: 12px !important; padding: 14px !important; }
-.sellai-chat.sellai-style-minimal .sellai-enq-btn { background: #111827 !important; border-radius: 10px !important; }
+.sellai-chat.sellai-style-minimal .sellai-enq-btn { background: var(--sellai-primary) !important; border-radius: 10px !important; }
 
 /* ── Bold: tall coloured header, messages on a floating card, quick replies as list buttons ── */
 .sellai-toggle.sellai-style-bold { width: 64px !important; height: 64px !important; min-width: 64px !important; min-height: 64px !important; max-height: 64px !important; border-radius: 20px !important; box-shadow: 0 12px 28px var(--sellai-primary-a15), 0 4px 12px rgba(0,0,0,.14) !important; }
@@ -1986,3 +1950,384 @@ img.sellai-fp-brand-logo-img {
 .sellai-chat.sellai-style-soft .sellai-input { min-height: 44px !important; height: 44px; }
 .sellai-chat .sellai-input-area { align-items: center !important; }
 .sellai-chat .sellai-btn-attach { align-self: center !important; }
+
+/* ================================================================
+   2.1 — chat button with a label, welcome screen, larger window,
+   product carousel, follow-up questions, thinking states, stop,
+   answer feedback, "Glass" style
+   ================================================================ */
+
+/* ── Chat button with a label ("pill") ── */
+.sellai-toggle .sellai-toggle-label {
+    color: #fff !important;
+    font: 600 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    letter-spacing: .01em !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+}
+.sellai-toggle.has-label { gap: 9px !important; }
+.sellai-toggle-thumbs { display: none !important; }
+/* Phones: always a round button; with product photos when the shop has them */
+@media (max-width: 480px) {
+    .sellai-toggle.has-label { width: 56px !important; padding: 0 !important; }
+    .sellai-toggle.has-label .sellai-toggle-label { display: none !important; }
+    .sellai-toggle.has-thumbs:not(.is-open) .sellai-icon-open { display: none !important; }
+    .sellai-toggle.has-thumbs:not(.is-open) .sellai-toggle-thumbs {
+        display: block !important; position: relative !important; width: 34px !important; height: 34px !important; pointer-events: none !important;
+    }
+    .sellai-toggle-thumbs img {
+        position: absolute !important; width: 26px !important; height: 26px !important; object-fit: cover !important;
+        border-radius: 7px !important; border: 2px solid #fff !important; background: #fff !important; margin: 0 !important;
+        box-shadow: 0 2px 6px rgba(0,0,0,.25) !important;
+    }
+    .sellai-toggle-thumbs img:nth-child(1) { left: 0 !important; top: 5px !important; transform: rotate(-10deg) !important; }
+    .sellai-toggle-thumbs img:nth-child(2) { right: 0 !important; top: 2px !important; transform: rotate(8deg) !important; }
+}
+
+/* ── Header: "New conversation" + "Expand" ── */
+.sellai-btn-expand {
+    box-sizing: border-box !important; width: 32px !important; height: 32px !important; min-width: 32px !important; max-width: 32px !important;
+    min-height: 32px !important; max-height: 32px !important; background: rgba(255,255,255,.08) !important; border: none !important;
+    border-radius: 10px !important; cursor: pointer !important; display: flex !important; align-items: center !important;
+    justify-content: center !important; padding: 0 !important; margin: 0 !important; flex-shrink: 0 !important; color: #fff !important;
+    transition: background .14s !important; outline: none !important;
+}
+.sellai-btn-expand:hover { background: rgba(255,255,255,.35) !important; }
+.sellai-btn-expand svg { width: 16px !important; height: 16px !important; display: block !important; fill: currentColor !important; }
+.sellai-btn-expand .sellai-ico-collapse,
+.sellai-chat.is-expanded .sellai-btn-expand .sellai-ico-expand { display: none !important; }
+.sellai-chat.is-expanded .sellai-btn-expand .sellai-ico-collapse { display: block !important; }
+.sellai-btn-clear svg { width: 16px !important; height: 16px !important; }
+.sellai-btn-clear:focus-visible, .sellai-btn-close:focus-visible, .sellai-btn-expand:focus-visible { box-shadow: 0 0 0 2px #fff !important; }
+
+/* ── Larger window (computers) ── */
+@media (min-width: 769px) {
+    .sellai-chat.is-expanded:not(.sellai-inline) {
+        width: min(760px, calc(100vw - 2 * var(--sellai-offset-x, 24px))) !important;
+        height: calc(100vh - var(--sellai-offset-y, 24px) - 94px) !important;
+        max-height: calc(100vh - var(--sellai-offset-y, 24px) - 94px) !important;
+    }
+    .sellai-chat.is-expanded .sellai-msg { max-width: 78% !important; }
+    .sellai-chat.is-expanded .sellai-messages { padding: 20px 24px 8px !important; }
+}
+@media (max-width: 768px) {
+    .sellai-btn-expand { display: none !important; }
+}
+
+/* ── Welcome screen ── */
+.sellai-msg.sellai-welcome { max-width: 92% !important; gap: 8px !important; }
+.sellai-showcase {
+    display: flex !important; align-items: center !important; gap: 12px !important; width: 100% !important; max-width: 340px !important;
+    margin: 2px 0 0 !important; padding: 10px 12px 10px 10px !important; background: #fff !important; background-image: none !important;
+    border: 1px solid var(--sellai-border) !important; border-radius: 16px !important; box-shadow: 0 2px 10px rgba(15,23,42,.06) !important;
+    cursor: pointer !important; text-align: left !important; color: var(--sellai-text) !important; font: inherit !important;
+    text-transform: none !important; letter-spacing: 0 !important; appearance: none !important; height: auto !important;
+    transition: box-shadow .15s, transform .15s, border-color .15s !important;
+}
+.sellai-showcase:hover, .sellai-showcase:focus-visible {
+    border-color: var(--sellai-primary) !important; box-shadow: 0 6px 18px rgba(15,23,42,.10) !important; outline: none !important;
+    background: #fff !important; color: var(--sellai-text) !important;
+}
+.sellai-showcase-fan { position: relative !important; flex: 0 0 auto !important; width: 74px !important; height: 58px !important; display: block !important; }
+.sellai-showcase-fan img {
+    position: absolute !important; top: 6px !important; left: 18px !important; width: 40px !important; height: 48px !important;
+    object-fit: cover !important; border-radius: 9px !important; border: 2px solid #fff !important; background: #f4f4f5 !important;
+    box-shadow: 0 3px 10px rgba(15,23,42,.18) !important; margin: 0 !important; max-width: none !important;
+    transition: transform .2s ease !important;
+}
+.sellai-showcase-fan.is-2 img:nth-child(1), .sellai-showcase-fan.is-3 img:nth-child(1) { transform: translateX(-14px) rotate(-12deg) !important; }
+.sellai-showcase-fan.is-2 img:nth-child(2), .sellai-showcase-fan.is-3 img:nth-child(3) { transform: translateX(14px) rotate(12deg) !important; }
+.sellai-showcase-fan.is-3 img:nth-child(2) { z-index: 1 !important; transform: translateY(-3px) !important; }
+.sellai-showcase:hover .sellai-showcase-fan.is-3 img:nth-child(1) { transform: translateX(-18px) rotate(-16deg) !important; }
+.sellai-showcase:hover .sellai-showcase-fan.is-3 img:nth-child(3) { transform: translateX(18px) rotate(16deg) !important; }
+.sellai-showcase-text { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; flex: 1 1 auto !important; }
+.sellai-showcase-text strong { font-size: 13px !important; font-weight: 700 !important; line-height: 1.3 !important; color: var(--sellai-text) !important; }
+.sellai-showcase-names {
+    font-size: 12px !important; line-height: 1.35 !important; color: var(--sellai-muted) !important;
+    display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important;
+}
+.sellai-showcase-go { font-size: 22px !important; line-height: 1 !important; color: var(--sellai-primary) !important; flex: 0 0 auto !important; }
+.sellai-ai-notice { font-size: 11px !important; line-height: 1.4 !important; color: var(--sellai-muted) !important; padding: 0 4px !important; margin: 0 !important; }
+.sellai-ai-notice a { color: inherit !important; text-decoration: underline !important; }
+
+/* Welcome buttons in one row that scrolls sideways */
+.sellai-quick-actions {
+    flex-wrap: nowrap !important; overflow-x: auto !important; scrollbar-width: none !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent) !important; mask-image: linear-gradient(90deg, #000 85%, transparent) !important;
+}
+.sellai-quick-actions::-webkit-scrollbar { display: none !important; }
+.sellai-quick-actions::after { content: "" !important; flex: 0 0 24px !important; }
+
+/* ── Follow-up questions under an answer ── */
+.sellai-quick-replies.is-follow-ups { gap: 6px !important; }
+.sellai-quick-replies.is-follow-ups .sellai-quick-reply {
+    border-color: var(--sellai-border) !important; background: #fff !important; color: var(--sellai-text) !important; font-size: 12.5px !important;
+}
+.sellai-quick-replies.is-follow-ups .sellai-quick-reply:hover { border-color: var(--sellai-primary) !important; background: var(--sellai-primary-a07) !important; }
+
+/* ── Thinking states ── */
+.sellai-thinking {
+    font-size: 12.5px !important; color: var(--sellai-muted) !important; margin-left: 6px !important; line-height: 1.2 !important;
+    animation: sellai-fadein .2s ease !important;
+}
+.sellai-streaming-dots { align-items: center !important; }
+.sellai-msg-stopped { font-size: 11px !important; color: var(--sellai-muted) !important; padding: 2px 4px 0 !important; font-style: italic !important; }
+
+/* ── Stop button (replaces "send" while an answer is written) ── */
+.sellai-btn-send.is-stop { background: #111827 !important; }
+.sellai-btn-send.is-stop svg { display: none !important; }
+.sellai-btn-send.is-stop::before { content: "" !important; width: 12px !important; height: 12px !important; border-radius: 3px !important; background: #fff !important; display: block !important; }
+
+/* ── Answer feedback ── */
+.sellai-msg-meta { display: flex !important; align-items: center !important; gap: 6px !important; margin: 2px 0 0 !important; padding: 0 !important; }
+.sellai-msg-meta .sellai-msg-time { margin-top: 0 !important; }
+.sellai-fb { display: inline-flex !important; gap: 2px !important; margin: 0 !important; opacity: .0 !important; transition: opacity .15s !important; }
+.sellai-msg:hover .sellai-fb, .sellai-msg:last-child .sellai-fb, .sellai-fb:focus-within, .sellai-fb.is-done { opacity: 1 !important; }
+@media (hover: none) { .sellai-fb { opacity: 1 !important; } }
+.sellai-fb-btn {
+    width: 24px !important; height: 24px !important; min-width: 24px !important; padding: 4px !important; margin: 0 !important;
+    border: 0 !important; border-radius: 7px !important; background: transparent !important; color: var(--sellai-muted) !important;
+    cursor: pointer !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    box-shadow: none !important; appearance: none !important; line-height: 0 !important;
+}
+.sellai-fb-btn svg { width: 14px !important; height: 14px !important; display: block !important; }
+.sellai-fb-btn:hover:not(:disabled) { background: var(--sellai-primary-a07) !important; color: var(--sellai-text) !important; }
+.sellai-fb-btn:disabled { cursor: default !important; }
+.sellai-fb.is-done .sellai-fb-btn:not(.is-selected) { opacity: .35 !important; }
+.sellai-fb-btn.is-selected { color: var(--sellai-primary) !important; }
+.sellai-fb-form { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 6px !important; margin: 6px 0 0 !important; width: 100% !important; }
+.sellai-fb-q { font-size: 12px !important; color: var(--sellai-text) !important; width: 100% !important; margin: 0 !important; }
+.sellai-fb-input {
+    flex: 1 1 140px !important; min-width: 0 !important; height: 32px !important; padding: 4px 10px !important; margin: 0 !important;
+    font-size: 13px !important; border: 1px solid var(--sellai-border) !important; border-radius: 10px !important; background: #fff !important;
+    color: var(--sellai-text) !important; box-shadow: none !important; outline: none !important;
+}
+.sellai-fb-input:focus { border-color: var(--sellai-primary) !important; }
+.sellai-fb-send {
+    height: 32px !important; padding: 0 12px !important; margin: 0 !important; border: 0 !important; border-radius: 10px !important;
+    background: var(--sellai-primary) !important; color: #fff !important; font-size: 12px !important; font-weight: 600 !important; cursor: pointer !important;
+    box-shadow: none !important; text-transform: none !important; line-height: 32px !important;
+}
+.sellai-fb-thanks { font-size: 11px !important; color: var(--sellai-muted) !important; padding: 2px 4px 0 !important; }
+
+/* ── Order lookup form ── */
+.sellai-order-form {
+    display: flex !important; flex-direction: column !important; gap: 6px !important; width: 100% !important; max-width: 320px !important;
+    margin: 8px 0 0 !important; padding: 12px !important; background: #fff !important; border: 1px solid var(--sellai-border) !important;
+    border-radius: 16px !important; box-shadow: 0 2px 10px rgba(15,23,42,.06) !important; box-sizing: border-box !important;
+}
+.sellai-order-form-for { font-size: 13px !important; font-weight: 700 !important; color: var(--sellai-text) !important; margin: 0 0 2px !important; }
+.sellai-order-form-label { font-size: 12px !important; font-weight: 600 !important; color: var(--sellai-text) !important; margin: 2px 0 0 !important; display: block !important; }
+.sellai-order-form-input {
+    width: 100% !important; height: 40px !important; padding: 8px 12px !important; margin: 0 !important; font-size: 14px !important;
+    border: 1px solid var(--sellai-border) !important; border-radius: 10px !important; background: #fff !important; color: var(--sellai-text) !important;
+    box-shadow: none !important; outline: none !important; box-sizing: border-box !important; appearance: none !important;
+}
+.sellai-order-form-input:focus { border-color: var(--sellai-primary) !important; box-shadow: 0 0 0 3px var(--sellai-primary-a15) !important; }
+.sellai-order-form-input[aria-invalid="true"] { border-color: #dc2626 !important; }
+.sellai-order-form-error { font-size: 12px !important; color: #dc2626 !important; margin: 0 !important; }
+.sellai-order-form-error:empty { display: none !important; }
+.sellai-order-form-btn {
+    height: 40px !important; margin: 4px 0 0 !important; padding: 0 14px !important; border: 0 !important; border-radius: 10px !important;
+    background: var(--sellai-primary) !important; color: #fff !important; font-size: 14px !important; font-weight: 600 !important; cursor: pointer !important;
+    box-shadow: none !important; text-transform: none !important; line-height: 40px !important; appearance: none !important;
+}
+.sellai-order-form-btn:hover { background: var(--sellai-primary-dark) !important; }
+.sellai-order-form.is-sent { opacity: .6 !important; }
+.sellai-order-form.is-sent .sellai-order-form-btn { cursor: default !important; }
+.sellai-chat.sellai-style-glass .sellai-order-form-btn { background: var(--sellai-primary) !important; }
+
+/* ── Product carousel ── */
+.sellai-chat .sellai-messages .sellai-msg-bot:has(.sellai-cards-carousel) { max-width: 100% !important; width: 100% !important; }
+.sellai-carousel { position: relative !important; width: 100% !important; margin: 0 !important; }
+.sellai-carousel-track {
+    display: flex !important; flex-direction: row !important; gap: 10px !important; overflow-x: auto !important; overflow-y: hidden !important;
+    scroll-snap-type: x mandatory !important; scroll-padding: 0 2px !important; padding: 2px 2px 8px !important; margin: 0 !important;
+    scrollbar-width: none !important; outline: none !important; -webkit-overflow-scrolling: touch !important;
+}
+.sellai-carousel-track::-webkit-scrollbar { display: none !important; }
+.sellai-cards-carousel .sellai-pcard {
+    flex: 0 0 172px !important; width: 172px !important; flex-direction: column !important; gap: 0 !important; padding: 0 !important;
+    scroll-snap-align: start !important; background: #fff !important; border-radius: 16px !important;
+    box-shadow: 0 1px 3px rgba(15,23,42,.06) !important;
+}
+.sellai-chat.is-expanded .sellai-cards-carousel .sellai-pcard { flex-basis: 200px !important; width: 200px !important; }
+.sellai-cards-carousel .sellai-pcard-media { position: relative !important; width: 100% !important; aspect-ratio: 1 / 1 !important; background: #f4f4f5 !important; }
+.sellai-cards-carousel .sellai-pcard-img-wrap { width: 100% !important; height: 100% !important; display: block !important; }
+.sellai-cards-carousel .sellai-pcard-img-wrap img { width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: cover !important; }
+.sellai-cards-carousel .sellai-pcard-body { padding: 10px 11px 11px !important; gap: 4px !important; }
+.sellai-cards-carousel .sellai-pcard-name { font-size: 13px !important; font-weight: 600 !important; }
+.sellai-cards-carousel .sellai-pcard-price { font-size: 14px !important; color: var(--sellai-text) !important; }
+.sellai-cards-carousel .sellai-pcard-reason {
+    font-style: normal !important; color: var(--sellai-muted) !important; font-size: 11.5px !important;
+    display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important;
+}
+.sellai-cards-carousel .sellai-pcard-desc, .sellai-cards-carousel .sellai-pcard-sku { display: none !important; }
+.sellai-cards-carousel .sellai-pcard-actions { margin-top: auto !important; padding-top: 6px !important; flex-wrap: nowrap !important; gap: 6px !important; }
+.sellai-cards-carousel .sellai-qty-wrap { flex: 0 0 auto !important; }
+.sellai-cards-carousel .sellai-qty-btn { min-width: 20px !important; padding: 0 4px !important; }
+.sellai-cards-carousel .sellai-qty-input { width: 26px !important; }
+.sellai-cards-carousel .sellai-btn-cart, .sellai-cards-carousel .sellai-btn-view { padding: 5px 8px !important; min-width: 0 !important; }
+.sellai-cards-carousel .sellai-pcard-actions:has(.sellai-variant-select), .sellai-cards-carousel .sellai-pcard-actions:has(.sellai-btn-wishlist) { flex-wrap: wrap !important; }
+/* the total is shown in the bar above the message field */
+.sellai-cards-carousel .sellai-est-total { display: none !important; }
+.sellai-sticky-cart-total strong { white-space: nowrap !important; }
+.sellai-cards-carousel .sellai-btn-cart, .sellai-cards-carousel .sellai-btn-view { flex: 1 1 auto !important; text-align: center !important; }
+.sellai-cards-carousel .sellai-variant-select { max-width: 100% !important; }
+.sellai-quick-add {
+    position: absolute !important; right: 8px !important; bottom: 8px !important; width: 34px !important; height: 34px !important; min-width: 34px !important;
+    padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 50% !important; background: rgba(255,255,255,.95) !important;
+    color: #111827 !important; display: flex !important; align-items: center !important; justify-content: center !important; cursor: pointer !important;
+    box-shadow: 0 2px 8px rgba(15,23,42,.18) !important; appearance: none !important; line-height: 0 !important; transition: transform .15s, background .15s !important;
+}
+.sellai-quick-add:hover { transform: scale(1.08) !important; background: #fff !important; }
+.sellai-quick-add svg { width: 17px !important; height: 17px !important; display: block !important; }
+.sellai-quick-add .sellai-quick-add-ok { display: none !important; }
+.sellai-quick-add.added { background: #16a34a !important; color: #fff !important; cursor: default !important; }
+.sellai-quick-add.added svg { display: none !important; }
+.sellai-quick-add.added .sellai-quick-add-ok { display: block !important; }
+.sellai-carousel-btn {
+    position: absolute !important; top: 68px !important; z-index: 2 !important; width: 30px !important; height: 30px !important; min-width: 30px !important;
+    padding: 0 !important; margin: 0 !important; border: 1px solid var(--sellai-border) !important; border-radius: 50% !important;
+    background: #fff !important; color: var(--sellai-text) !important; font-size: 20px !important; line-height: 26px !important; cursor: pointer !important;
+    box-shadow: 0 2px 8px rgba(15,23,42,.15) !important; display: flex !important; align-items: center !important; justify-content: center !important;
+    appearance: none !important; transition: opacity .15s !important;
+}
+.sellai-carousel-prev { left: -6px !important; }
+.sellai-carousel-next { right: -6px !important; }
+.sellai-carousel.at-start .sellai-carousel-prev, .sellai-carousel.at-end .sellai-carousel-next { opacity: 0 !important; pointer-events: none !important; }
+@media (hover: none) { .sellai-carousel-btn { display: none !important; } }
+
+
+/* ── Phones: tall sheet from the bottom with a grab handle ── */
+@media (max-width: 480px) {
+    .sellai-chat:not(.sellai-inline) { height: 88dvh !important; max-height: 88dvh !important; }
+    .sellai-chat:not(.sellai-inline) .sellai-header { position: relative !important; padding-top: 20px !important; }
+    .sellai-chat:not(.sellai-inline) .sellai-header::before {
+        content: "" !important; position: absolute !important; top: 7px !important; left: 50% !important; width: 38px !important; height: 4px !important;
+        margin-left: -19px !important; border-radius: 4px !important; background: currentColor !important; opacity: .35 !important;
+    }
+    .sellai-cards-carousel .sellai-pcard { flex-basis: 158px !important; width: 158px !important; }
+}
+
+/* ================================================================
+   STYLE: Glass — frosted window, dark button (2.1)
+   ================================================================ */
+.sellai-toggle.sellai-style-glass { background: var(--sellai-primary) !important; box-shadow: 0 10px 30px -6px var(--sellai-primary), 0 0 0 5px rgba(255,255,255,.6) !important; }
+.sellai-chat.sellai-style-glass {
+    background: rgba(255,255,255,.74) !important; border: 1px solid rgba(255,255,255,.7) !important; border-radius: 28px !important;
+    -webkit-backdrop-filter: blur(22px) saturate(1.6) !important; backdrop-filter: blur(22px) saturate(1.6) !important;
+    box-shadow: 0 30px 80px rgba(15,23,42,.28), inset 0 1px 0 rgba(255,255,255,.8) !important;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .sellai-chat.sellai-style-glass { background: rgba(250,250,252,.97) !important; }
+}
+.sellai-chat.sellai-style-glass .sellai-header { background: transparent !important; color: #111827 !important; padding: 12px 10px 8px 16px !important; border: 0 !important; }
+.sellai-chat.sellai-style-glass .sellai-title { color: #111827 !important; }
+.sellai-chat.sellai-style-glass .sellai-status { color: #6b7280 !important; opacity: 1 !important; }
+.sellai-chat.sellai-style-glass .sellai-avatar { background: var(--sellai-primary) !important; border-radius: 12px !important; }
+.sellai-chat.sellai-style-glass .sellai-header-actions [role="button"] { background: rgba(17,24,39,.05) !important; color: #374151 !important; }
+.sellai-chat.sellai-style-glass .sellai-header-actions [role="button"]:hover { background: rgba(17,24,39,.12) !important; }
+.sellai-chat.sellai-style-glass .sellai-header-actions svg, .sellai-chat.sellai-style-glass .sellai-header-actions path { fill: currentColor !important; color: #374151 !important; }
+.sellai-chat.sellai-style-glass .sellai-messages, .sellai-chat.sellai-style-glass .sellai-quick-actions { background: transparent !important; border-top: 0 !important; }
+.sellai-chat.sellai-style-glass .sellai-msg-bot .sellai-bubble { background: rgba(255,255,255,.9) !important; box-shadow: 0 1px 2px rgba(15,23,42,.06) !important; border-radius: 18px 18px 18px 6px !important; }
+.sellai-chat.sellai-style-glass .sellai-msg-user .sellai-bubble { background: var(--sellai-primary) !important; color: #fff !important; border-radius: 18px 18px 6px 18px !important; }
+.sellai-chat.sellai-style-glass .sellai-quick-btn, .sellai-chat.sellai-style-glass .sellai-quick-reply { background: rgba(255,255,255,.85) !important; border-color: rgba(17,24,39,.08) !important; color: #111827 !important; }
+.sellai-chat.sellai-style-glass .sellai-quick-btn:hover, .sellai-chat.sellai-style-glass .sellai-quick-reply:hover { background: var(--sellai-primary) !important; color: #fff !important; border-color: var(--sellai-primary) !important; }
+.sellai-chat.sellai-style-glass .sellai-input-area {
+    background: #fff !important; border: 1px solid rgba(17,24,39,.08) !important; border-radius: 22px !important; margin: 4px 12px 12px !important;
+    padding: 5px 5px 5px 10px !important; box-shadow: 0 6px 20px rgba(15,23,42,.10) !important;
+}
+.sellai-chat.sellai-style-glass .sellai-input { border: 0 !important; background: transparent !important; padding: 9px 4px !important; height: 40px; }
+.sellai-chat.sellai-style-glass .sellai-btn-send { background: var(--sellai-primary) !important; }
+.sellai-chat.sellai-style-glass .sellai-showcase { background: rgba(255,255,255,.92) !important; border-color: rgba(17,24,39,.06) !important; }
+.sellai-chat.sellai-style-glass .sellai-cards-header { background: rgba(255,255,255,.7) !important; }
+.sellai-chat.sellai-style-glass .sellai-btn-cart { background: var(--sellai-primary) !important; }
+.sellai-chat.sellai-style-glass .sellai-btn-cart.added { background: #16a34a !important; }
+.sellai-chat.sellai-style-glass .sellai-sticky-cart { background: transparent !important; border-top-color: rgba(17,24,39,.06) !important; }
+.sellai-chat.sellai-style-glass .sellai-btn-add-all:not(.added) { background: var(--sellai-primary) !important; }
+.sellai-chat.sellai-style-glass .sellai-sticky-cart-total strong { color: var(--sellai-primary) !important; }
+@media (max-width: 480px) {
+    .sellai-chat.sellai-style-glass:not(.sellai-inline) { border-radius: 28px 28px 0 0 !important; }
+}
+
+/* ================================================================
+   2.1 — phones: compact answers (chat bubble and full-page chat)
+   ================================================================ */
+@media (max-width: 480px) {
+    /* 16px stops iOS from zooming into the page when the field gets focus */
+    .sellai-chat .sellai-input, .sellai-chat .sellai-order-form-input, .sellai-chat .sellai-fb-input { font-size: 16px !important; }
+    /* Follow-up questions: one row that scrolls sideways */
+    .sellai-quick-replies.is-follow-ups {
+        flex-wrap: nowrap !important; overflow-x: auto !important; scrollbar-width: none !important; max-width: none !important;
+        margin-right: -14px !important; padding-right: 14px !important; -webkit-overflow-scrolling: touch !important;
+    }
+    .sellai-quick-replies.is-follow-ups::-webkit-scrollbar { display: none !important; }
+    .sellai-quick-replies.is-follow-ups .sellai-quick-reply { white-space: nowrap !important; flex: 0 0 auto !important; font-size: 13px !important; padding: 6px 12px !important; min-height: 32px !important; }
+    /* "Add all" bar on one line */
+    .sellai-sticky-cart { padding: 6px 12px !important; gap: 8px !important; flex-wrap: nowrap !important; }
+    .sellai-sticky-cart-info { flex-direction: row !important; align-items: baseline !important; gap: 6px !important; min-width: 0 !important; white-space: nowrap !important; flex: 0 0 auto !important; }
+    .sellai-sticky-cart-total { font-size: 12px !important; }
+    .sellai-sticky-cart-count { display: none !important; }
+    .sellai-sticky-cart .sellai-btn-add-all { padding: 7px 12px !important; font-size: 12px !important; flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; display: block !important; }
+    /* Smaller product cards */
+    .sellai-chat .sellai-cards-carousel .sellai-pcard, .sellai-chat.sellai-fullpage .sellai-cards-carousel .sellai-pcard { flex-basis: 148px !important; width: 148px !important; border-radius: 14px !important; }
+    .sellai-cards-carousel .sellai-cards-header { background: transparent !important; padding: 0 2px !important; font-size: 11px !important; }
+    .sellai-cards-carousel .sellai-pcard-media { aspect-ratio: 5 / 4 !important; }
+    .sellai-cards-carousel .sellai-pcard-body { padding: 8px 9px 9px !important; gap: 3px !important; }
+    .sellai-cards-carousel .sellai-pcard-name { font-size: 12.5px !important; }
+    .sellai-cards-carousel .sellai-pcard-price { font-size: 13px !important; }
+    .sellai-cards-carousel .sellai-stock-ok { font-size: 10.5px !important; padding: 1px 6px !important; }
+    .sellai-cards-carousel .sellai-pcard-delivery { display: none !important; }
+    .sellai-cards-carousel .sellai-pcard-actions { gap: 4px !important; }
+    .sellai-cards-carousel .sellai-qty-btn { min-width: 18px !important; padding: 0 3px !important; }
+    .sellai-cards-carousel .sellai-qty-input { width: 22px !important; }
+    .sellai-cards-carousel .sellai-btn-cart, .sellai-cards-carousel .sellai-btn-view { padding: 5px 6px !important; font-size: 11px !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+    .sellai-cards-carousel .sellai-pcard-reason { font-size: 11px !important; }
+    .sellai-cards-carousel .sellai-quick-add { width: 30px !important; height: 30px !important; min-width: 30px !important; right: 6px !important; bottom: 6px !important; }
+    .sellai-cards-carousel .sellai-quick-add svg { width: 15px !important; height: 15px !important; }
+    .sellai-cards-header { padding: 4px 8px !important; }
+}
+
+/* Full-page chat on phones: edge to edge, no frame, light header */
+@media (max-width: 768px) {
+    .sellai-chat.sellai-fullpage {
+        width: 100vw !important; max-width: 100vw !important; margin-left: calc(50% - 50vw) !important; margin-right: calc(50% - 50vw) !important;
+        border-radius: 0 !important; border: 0 !important; box-shadow: none !important;
+        height: var(--sellai-fp-height, calc(100dvh - 64px)) !important; min-height: 440px !important;
+        border-top: 1px solid rgba(15,23,42,.06) !important;
+    }
+    .sellai-chat.sellai-fullpage .sellai-header { padding: 8px 12px !important; min-height: 0 !important; }
+    .sellai-chat.sellai-fullpage .sellai-avatar { width: 30px !important; height: 30px !important; min-width: 30px !important; padding: 6px !important; border-radius: 10px !important; }
+    .sellai-chat.sellai-fullpage .sellai-title { font-size: 15px !important; }
+    .sellai-chat.sellai-fullpage .sellai-status { display: none !important; }
+    .sellai-chat.sellai-fullpage .sellai-header-actions [role="button"] { width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important; max-height: 34px !important; padding: 0 !important; justify-content: center !important; border-radius: 10px !important; }
+    .sellai-chat.sellai-fullpage .sellai-messages { padding: 14px 12px 6px !important; gap: 10px !important; }
+    .sellai-chat.sellai-fullpage .sellai-msg { max-width: 94% !important; }
+    .sellai-chat.sellai-fullpage .sellai-msg-bot .sellai-bubble { box-shadow: none !important; border: 1px solid rgba(15,23,42,.07) !important; }
+    .sellai-chat.sellai-fullpage .sellai-input-area { margin: 4px 10px max(10px, env(safe-area-inset-bottom)) !important; padding: 4px 4px 4px 10px !important; border-radius: 18px !important; box-shadow: 0 6px 18px -8px rgba(15,23,42,.25) !important; }
+    .sellai-chat.sellai-fullpage .sellai-input { height: 42px; padding: 9px 4px !important; }
+    .sellai-chat.sellai-fullpage .sellai-btn-send { width: 36px !important; height: 36px !important; min-width: 36px !important; max-width: 36px !important; min-height: 36px !important; max-height: 36px !important; }
+    .sellai-chat.sellai-fullpage .sellai-sticky-cart { padding: 4px 12px !important; }
+    .sellai-chat.sellai-fullpage.is-empty .sellai-messages { padding: 18px 16px 4px !important; }
+    .sellai-chat.sellai-fullpage .sellai-fp-start { gap: 4px !important; }
+    .sellai-fp-title { font-size: 20px !important; }
+    .sellai-fp-tile { flex: 0 0 108px !important; padding: 5px 5px 8px !important; border-radius: 13px !important; }
+}
+
+/* A long placeholder stays on one line (the field is a textarea) */
+.sellai-chat .sellai-input:placeholder-shown { white-space: nowrap !important; overflow: hidden !important; }
+
+/* Chat button with a label in the Soft (60px) and Bold (64px) styles: grows to fit the text */
+.sellai-toggle.sellai-style-soft.has-label { width: auto !important; min-width: 60px !important; max-width: 300px !important; padding: 0 22px 0 18px !important; }
+.sellai-toggle.sellai-style-soft.is-open { width: 60px !important; min-width: 60px !important; max-width: 60px !important; padding: 0 !important; }
+.sellai-toggle.sellai-style-bold.has-label { width: auto !important; min-width: 64px !important; max-width: 300px !important; padding: 0 24px 0 20px !important; }
+.sellai-toggle.sellai-style-bold.is-open { width: 64px !important; min-width: 64px !important; max-width: 64px !important; padding: 0 !important; }
+.sellai-toggle.sellai-style-bold .sellai-icon-open svg { width: 24px !important; height: 24px !important; }
+@media (max-width: 480px) {
+    .sellai-toggle.sellai-style-bold.has-label { width: 64px !important; min-width: 64px !important; max-width: 64px !important; padding: 0 !important; }
+    .sellai-toggle.sellai-style-soft.has-label { width: 60px !important; min-width: 60px !important; max-width: 60px !important; padding: 0 !important; }
+}

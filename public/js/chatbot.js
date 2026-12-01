@@ -1,5 +1,5 @@
 /* global SellAI, jQuery */
-/* WooCommerce AI Sales Assistant — chatbot.js v2.5.0 */
+/* WooCommerce AI Sales Assistant — chatbot.js v2.6.0 */
 (function ($) {
     'use strict';
 
@@ -10,11 +10,16 @@
     // Per-chat lead capture message counter
     var leadMsgCount  = {};
     var leadFormShown = {};
+    // 2.1: stops the answer being streamed (null = nothing to stop).
+    var stopCurrent   = null;
+    var EXPAND_KEY    = 'sellai_expanded';
 
     /* ═══════════════════════════════════════════════════════ INIT ══ */
     function init() {
         var $chats = $('.sellai-chat');
         if (!$chats.length) return;
+        // "Ask AI" buttons of [sellai_recommendations] show only where a chat is on the page.
+        document.documentElement.classList.add('sellai-has-chat');
 
         // A/B test (Sell.AI Pro): pick / restore the visitor's variant before
         // the welcome message is shown, then count the impression.
@@ -39,9 +44,15 @@
             renderQuickBtns($chat);
             bindEvents($chat);
             // Restore history from server session (survives page navigation)
+            fillLauncherThumbs($chat);
+            if (!$chat.hasClass('sellai-inline')) {
+                var expanded = false;
+                try { expanded = window.localStorage.getItem(EXPAND_KEY) === '1'; } catch (e) { /* ignore */ }
+                if (expanded) setExpanded($chat, true);
+            }
             restoreSessionHistory($chat, function(hadHistory) {
                 if (!hadHistory) {
-                    appendBotMsg($chat, SellAI.welcome);
+                    renderWelcome($chat);
                 }
                 if (SellAI.auto_open && !$chat.hasClass('sellai-inline')) {
                     setTimeout(function () { openChat($chat); }, (parseInt(SellAI.auto_open_delay, 10) || 5) * 1000);
@@ -75,6 +86,133 @@
                 callback(true);
             }
         ).fail(function() { callback(false); });
+    }
+
+    /* ══════════════════════════════════════ WELCOME SCREEN (2.1) ══ */
+    /**
+     * Welcome message, the shop's products as a fanned stack (tap = ask the
+     * assistant about them) and a short note that an AI answers.
+     */
+    function renderWelcome($chat) {
+        if ($chat.hasClass('sellai-fullpage')) return renderFpStart($chat);
+        var $wrap = appendBotMsg($chat, SellAI.welcome);
+        $wrap.addClass('sellai-welcome');
+        var $time = $wrap.find('.sellai-msg-time');
+        var sc = SellAI.showcase;
+        if (sc && sc.items && sc.items.length && sc.ask && !$chat.hasClass('sellai-fullpage')) {
+            var items = sc.items.slice(0, 3);
+            var $btn  = $('<button type="button" class="sellai-showcase"></button>')
+                .attr('aria-label', sc.title + ': ' + sc.ask).data('message', sc.ask);
+            var $fan  = $('<span class="sellai-showcase-fan" aria-hidden="true"></span>').addClass('is-' + items.length);
+            items.forEach(function (p) {
+                $('<img alt="" loading="lazy" decoding="async">').attr('src', p.image).appendTo($fan);
+            });
+            var $text = $('<span class="sellai-showcase-text"></span>');
+            $('<strong></strong>').text(sc.title).appendTo($text);
+            $('<span class="sellai-showcase-names"></span>').text(items.map(function (p) { return decodeHtml(p.name); }).join(' · ')).appendTo($text);
+            $btn.append($fan, $text, '<span class="sellai-showcase-go" aria-hidden="true">&rsaquo;</span>');
+            if ($time.length) { $btn.insertBefore($time); } else { $wrap.append($btn); }
+        }
+        if (SellAI.ai_notice) {
+            var $note = $('<div class="sellai-ai-notice"></div>').text(i18n('ai_notice') + ' ');
+            if (SellAI.privacy_url) {
+                $('<a target="_blank" rel="noopener"></a>').attr('href', SellAI.privacy_url).text(i18n('privacy_link')).appendTo($note);
+            }
+            if ($time.length) { $note.insertBefore($time); } else { $wrap.append($note); }
+        }
+        $time.remove();
+        return $wrap;
+    }
+
+    /**
+     * Full-page chat start screen (2.1, [sellai_fullpage]): icon, heading,
+     * welcome text, the question field in the middle, suggested questions as
+     * cards and the shop's products as tiles. Removed with the first message.
+     */
+    function renderFpStart($chat) {
+        $chat.addClass('is-empty');
+        $chat.find('.sellai-fp-start, .sellai-fp-below').remove();
+        // [sellai_chatbot] (compact): a search bar; heading and text only when given.
+        var compact = $chat.hasClass('sellai-fp-compact');
+        var title   = $chat.data('fp-title') || (compact ? '' : $chat.find('.sellai-title').first().text());
+        var welcome = $chat.data('fp-welcome') || (compact ? '' : SellAI.welcome);
+        if ($chat.data('fp-placeholder')) $chat.find('.sellai-input').attr('placeholder', $chat.data('fp-placeholder'));
+        var $start  = $('<div class="sellai-fp-start"></div>');
+        if (!compact) {
+            $('<div class="sellai-fp-icon" aria-hidden="true"></div>').append($chat.find('.sellai-avatar').first().children().clone()).appendTo($start);
+        }
+        if (title) $start.append($('<h2 class="sellai-fp-title"></h2>').text(title));
+        if (welcome) $('<div class="sellai-fp-welcome"></div>').html(fmt(welcome)).appendTo($start);
+        $chat.find('.sellai-messages').append($start);
+
+        var $below = $('<div class="sellai-fp-below"></div>');
+        var btns = (SellAI.quick_btns || []).slice(0, 4);
+        if (btns.length) {
+            var $grid = $('<div class="sellai-fp-suggest-grid" role="list"></div>');
+            btns.forEach(function (b) {
+                $('<button type="button" class="sellai-fp-suggest" role="listitem"></button>').data('message', b.message)
+                    .append($('<span class="sellai-fp-suggest-text"></span>').text(b.label), '<span class="sellai-fp-suggest-go" aria-hidden="true">&#8599;</span>')
+                    .appendTo($grid);
+            });
+            $below.append($grid);
+        }
+        var sc = SellAI.showcase;
+        if (sc && sc.items && sc.items.length && String($chat.data('fp-products')) !== '0') {
+            var $sc = $('<div class="sellai-fp-products-row"></div>');
+            $('<div class="sellai-fp-label"></div>').text(sc.title).appendTo($sc);
+            var $tiles = $('<div class="sellai-fp-tiles"></div>').appendTo($sc);
+            sc.items.slice(0, 4).forEach(function (p) {
+                var name = decodeHtml(p.name);
+                $('<button type="button" class="sellai-fp-tile"></button>')
+                    .data('message', i18n('showcase_item_ask').replace('%s', name))
+                    .attr('aria-label', i18n('showcase_item_ask').replace('%s', name))
+                    .append($('<span class="sellai-fp-tile-img"></span>').append($('<img alt="" loading="lazy" decoding="async">').attr('src', p.image)),
+                        $('<span class="sellai-fp-tile-name"></span>').text(name),
+                        $('<span class="sellai-fp-tile-price"></span>').text(decodeHtml(p.price || '')))
+                    .appendTo($tiles);
+            });
+            $below.append($sc);
+        }
+        if (SellAI.ai_notice) {
+            var $note = $('<div class="sellai-ai-notice"></div>').text(i18n('ai_notice') + ' ');
+            if (SellAI.privacy_url) $('<a target="_blank" rel="noopener"></a>').attr('href', SellAI.privacy_url).text(i18n('privacy_link')).appendTo($note);
+            $below.append($note);
+        }
+        $chat.append($below);
+        return $start;
+    }
+    /** First message of a full-page chat: the start screen gives way to the conversation. */
+    function leaveFpStart($chat) {
+        if (!$chat.hasClass('is-empty')) return;
+        $chat.removeClass('is-empty');
+        $chat.find('.sellai-fp-start, .sellai-fp-below').remove();
+        // Phones: bring the whole chat into view, so the answer and the field are on screen.
+        if (window.innerWidth <= 768 && $chat[0].scrollIntoView) {
+            var top = $chat[0].getBoundingClientRect().top;
+            if (Math.abs(top) > 8) $chat[0].scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }
+    }
+
+    /** Product photos in the round chat button on phones, only when the shop turned it on (otherwise the chosen icon). */
+    function fillLauncherThumbs($chat) {
+        var $toggle = $('[data-sellai-target="' + $chat.attr('id') + '"]');
+        var sc = SellAI.showcase;
+        if (!SellAI.launcher_thumbs || !$toggle.length || !sc || !sc.items || sc.items.length < 2) return;
+        var $t = $toggle.find('.sellai-toggle-thumbs').empty();
+        sc.items.slice(0, 2).forEach(function (p) {
+            $('<img alt="" loading="lazy" decoding="async">').attr('src', p.image).appendTo($t);
+        });
+        $toggle.addClass('has-thumbs');
+    }
+
+    /** Larger window on computers (2.1); remembered in this browser. */
+    function setExpanded($chat, on) {
+        $chat.toggleClass('is-expanded', !!on);
+        var $b = $chat.find('.sellai-btn-expand');
+        var title = on ? $b.data('title-collapse') : $b.data('title-expand');
+        $b.attr({ 'aria-pressed': on ? 'true' : 'false', title: title, 'aria-label': title });
+        try { window.localStorage.setItem(EXPAND_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+        scrollBottom($chat);
     }
 
     /* ══════════════════════════════════════ QUICK ACTION BUTTONS ══ */
@@ -117,9 +255,49 @@
             if (e.type === 'keydown' && e.key !== 'Enter') return;
             clearChat($chat);
         });
-        $chat.on('click', '.sellai-btn-send', function () {
+        $chat.on('click keydown', '.sellai-btn-send', function (e) {
+            if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+            if (e.type === 'keydown') e.preventDefault();
+            if ($(this).hasClass('is-stop')) { if (stopCurrent) stopCurrent(); return; }
             if (!$(this).hasClass('is-disabled')) sendMessage($chat);
         });
+        $chat.on('click keydown', '.sellai-btn-expand', function (e) {
+            if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+            if (e.type === 'keydown') e.preventDefault();
+            setExpanded($chat, !$chat.hasClass('is-expanded'));
+        });
+        // Full-page start screen: suggested questions and product tiles.
+        $chat.on('click', '.sellai-fp-suggest, .sellai-fp-tile', function () {
+            if (loading) return;
+            var msg = $(this).data('message');
+            if (msg) { $chat.find('.sellai-input').val(msg); sendMessage($chat); }
+        });
+        // Welcome screen products: ask the assistant about them.
+        $chat.on('click', '.sellai-showcase', function () {
+            if (loading) return;
+            var msg = $(this).data('message');
+            if (msg) { $chat.find('.sellai-input').val(msg); sendMessage($chat); }
+        });
+        // Product carousel arrows.
+        $chat.on('click', '.sellai-carousel-btn', function () {
+            var track = $(this).closest('.sellai-carousel').find('.sellai-carousel-track')[0];
+            if (!track) return;
+            var card = track.querySelector('.sellai-pcard');
+            var step = card ? card.getBoundingClientRect().width + 10 : track.clientWidth * 0.8;
+            var dir  = $(this).hasClass('sellai-carousel-prev') ? -1 : 1;
+            if (document.documentElement.dir === 'rtl') dir = -dir;
+            track.scrollBy({ left: dir * step, behavior: 'smooth' });
+        });
+        // Photo button on a carousel card = the card's own "Add to cart" button.
+        $chat.on('click', '.sellai-quick-add', function () {
+            var $main = $(this).closest('.sellai-pcard').find('button.sellai-btn-cart').first();
+            if ($main.length && !$main.prop('disabled') && !$main.hasClass('added')) addToCart($chat, $main);
+        });
+        // Order lookup form (2.1, Sell.AI Pro order status).
+        $chat.on('submit', '.sellai-order-form', function (e) { e.preventDefault(); submitOrderForm($chat, $(this)); });
+        // Answer feedback (2.1).
+        $chat.on('click', '.sellai-fb-btn', function () { sendFeedback($chat, $(this)); });
+        $chat.on('submit', '.sellai-fb-form', function (e) { e.preventDefault(); sendFeedbackComment($(this)); });
         $chat.on('keydown', '.sellai-input', function (e) {
             if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage($chat); }
         });
@@ -127,7 +305,7 @@
             this.style.height = 'auto';
             this.style.height = Math.min(this.scrollHeight, 100) + 'px';
             // Typing an own answer dismisses the suggested replies.
-            if ($.trim(this.value)) removeQuickReplies($chat);
+            if (String(this.value || '').trim()) removeQuickReplies($chat);
         });
         // Quick reply chip: send its text as the visitor's message (buttons → Enter/Space work natively).
         $chat.on('click', '.sellai-quick-reply', function () {
@@ -213,7 +391,7 @@
     /* ══════════════════════════════════════════ SEND MESSAGE ══ */
     function sendMessage($chat) {
         if (loading) return;
-        var text  = $.trim($chat.find('.sellai-input').val());
+        var text  = String($chat.find('.sellai-input').val() || '').trim();
         var files = getStaged($chat);
         if (!text && !files.length) return;
 
@@ -226,6 +404,7 @@
         }
 
         trackEvent('chat_started');
+        leaveFpStart($chat);
         removeQuickReplies($chat);
         $chat.find('.sellai-input').val('').css('height', '');
         // A class, not .hide(): the stylesheet sets display:flex !important on the strip.
@@ -267,6 +446,7 @@
         text = text.replace(/\bSTAGE:\s*(?:browsing|comparing|deciding|ready)\b[^\n]*/gi, '');
         text = text.replace(/\bSTAGE:[^\n]*/g, '');
         text = text.replace(/\bQUICK_REPLIES:[^\n]*/g, '');
+        text = text.replace(/\bFOLLOW_UPS:[^\n]*/g, '');
         // Remove bare [ID:xxx] references GPT may write inline
         text = text.replace(/\[ID:\d+\]/gi, '');
         text = text.replace(/\n{3,}/g, '\n\n');
@@ -280,7 +460,7 @@
      * shows what it is, so tags never flash on screen.
      */
     var DIRECTIVE_HEADS = ['PRODUCT:[ID:', 'ADD_TO_CART', 'ADD_TO_WISHLIST', 'SET_QTY', 'LEAD_CAPTURE',
-        'PRICE_FILTER:', 'SORT:', 'INTENT:', 'STAGE:', 'QUICK_REPLIES:'];
+        'PRICE_FILTER:', 'SORT:', 'INTENT:', 'STAGE:', 'QUICK_REPLIES:', 'FOLLOW_UPS:'];
     function hidePartialDirective(text) {
         var m = /(^|[^A-Za-z0-9_])([A-Z][A-Z0-9_:\[\]]*)$/.exec(text);
         if (!m) return text;
@@ -300,13 +480,14 @@
         $chat.find('.sellai-quick-replies').remove();
     }
     /** Render up to 5 plain-text options as buttons under $msgWrap (text only, never HTML). */
-    function renderQuickReplies($chat, $msgWrap, options) {
+    function renderQuickReplies($chat, $msgWrap, options, followUps) {
         removeQuickReplies($chat);
-        if (!$.isArray(options) || !options.length) return;
-        var $group = $('<div class="sellai-quick-replies" role="group"></div>').attr('aria-label', i18n('quick_replies_label'));
+        if (!Array.isArray(options) || !options.length) return;
+        var $group = $('<div class="sellai-quick-replies" role="group"></div>').attr('aria-label', i18n(followUps ? 'follow_ups_label' : 'quick_replies_label'));
+        if (followUps) $group.addClass('is-follow-ups');
         options.forEach(function (o) {
             if (typeof o !== 'string' || $group.children().length >= QUICK_REPLIES_MAX) return;
-            var t = $.trim(o);
+            var t = String(o == null ? '' : o).trim();
             if (!t || t.length > QUICK_REPLY_MAX_LENGTH) return;
             $('<button type="button" class="sellai-quick-reply"></button>').text(t).data('reply', t).appendTo($group);
         });
@@ -350,12 +531,19 @@
             '<span class="sellai-tdot"></span>' +
             '<span class="sellai-tdot"></span>' +
             '</div>').appendTo($bubble);
+        var stopThinking = thinkingText($dots, text);
         $chat.find('.sellai-messages').append($msgWrap);
         scrollBottom($chat);
 
         var accumulated = '';
         var dotsRemoved = false;
         var finished    = false;
+        var stopped     = false;
+        var controller  = window.AbortController ? new AbortController() : null;
+        if (controller) {
+            stopCurrent = function () { stopped = true; controller.abort(); };
+            setLoading($chat, true, true);
+        }
 
         var params = new URLSearchParams({
             action:     'sellai_chat_stream',
@@ -369,7 +557,8 @@
         fetch(SellAI.ajaxurl, {
             method:  'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body:    params.toString()
+            body:    params.toString(),
+            signal:  controller ? controller.signal : undefined
         }).then(function(response) {
             var reader  = response.body.getReader();
             var decoder = new TextDecoder();
@@ -378,6 +567,8 @@
             function pump() {
                 return reader.read().then(function(result) {
                     if (result.done) {
+                        stopThinking();
+                        stopCurrent = null;
                         // The server closed without an answer (PHP error, timeout):
                         // never leave the typing dots on screen.
                         if (!accumulated && !finished) {
@@ -426,17 +617,24 @@
                                             ? buildCompareHtml(obj.product_cards)
                                             : buildCardsHtml(obj.product_cards, chatQty, obj.total_found);
                                         $msgWrap.append(cardsHtml);
+                                        initCarousels($msgWrap);
                                         updateStickyCartBar($chat, obj.product_cards);
                                     }
                                     if (obj.lead_capture && SellAI.lead_capture_enabled) showLeadForm($chat);
                                     processAiDirectives($chat, obj);
-                                    if (obj.quick_replies) renderQuickReplies($chat, $msgWrap, obj.quick_replies);
+                                    if (obj.quick_replies) {
+                                        renderQuickReplies($chat, $msgWrap, obj.quick_replies);
+                                    } else if (obj.follow_ups) {
+                                        renderQuickReplies($chat, $msgWrap, obj.follow_ups, true);
+                                    }
+                                    if (obj.form) renderOrderForm($chat, $msgWrap, obj.form);
+                                    if (obj.log_id) addFeedback($msgWrap, obj.log_id);
                                     scrollBottom($chat);
                                     return;
                                 }
 
                                 if (obj.text !== undefined) {
-                                    if (!dotsRemoved) { $dots.remove(); dotsRemoved = true; }
+                                    if (!dotsRemoved) { stopThinking(); $dots.remove(); dotsRemoved = true; }
                                     accumulated += obj.text;
                                     // Show cleaned text while streaming (no partial tags)
                                     $bubble.html(fmt(hidePartialDirective(stripDirectives(accumulated))));
@@ -450,9 +648,126 @@
             }
             return pump();
         }).catch(function() {
-            appendErrMsg($chat, i18n('error_connection'));
+            stopThinking();
+            stopCurrent = null;
+            if (stopped) {
+                // Stopped by the visitor: keep what was written so far.
+                if (accumulated) {
+                    $bubble.html(fmt(stripDirectives(accumulated)));
+                    $msgWrap.removeClass('sellai-msg-streaming').append($('<div class="sellai-msg-stopped"></div>').text(i18n('answer_stopped')));
+                } else {
+                    $msgWrap.remove();
+                }
+            } else {
+                appendErrMsg($chat, i18n('error_connection'));
+            }
             setLoading($chat, false);
+            $chat.find('.sellai-input').focus();
         });
+    }
+
+    /**
+     * What the assistant is doing while the visitor waits (2.1): "Thinking…",
+     * then "Searching the shop…" or "Checking your order…", then "Writing the
+     * answer…". Returns a function that stops the timers.
+     */
+    function thinkingText($dots, message) {
+        var $t = $('<span class="sellai-thinking"></span>').text(i18n('thinking')).appendTo($dots);
+        var order = /\b(zam[oó]wieni|order|bestell|commande|pedido|ordine|objedn[aá]vk|best[aä]llning)\w*/i.test(String(message || '')) || /#\d{3,}/.test(String(message || ''));
+        var steps = [
+            [1400, order ? 'thinking_order' : 'thinking_search'],
+            [5200, 'thinking_writing']
+        ];
+        var timers = steps.map(function (st) {
+            return setTimeout(function () { $t.text(i18n(st[1])); }, st[0]);
+        });
+        return function () { timers.forEach(clearTimeout); };
+    }
+
+    /* ── Order lookup form under an answer (2.1) ──
+     * Shown when an add-on (Sell.AI Pro order status) asks for the order
+     * number and / or e-mail address. Sends them as an ordinary message
+     * ("1234 anna@example.com"), the format the add-on reads; typing them in
+     * the chat keeps working. */
+    var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    function renderOrderForm($chat, $msgWrap, form) {
+        if (!form || form.type !== 'order_lookup' || !Array.isArray(form.fields) || !form.fields.length) return;
+        $chat.find('.sellai-order-form:not(.is-sent)').remove(); // only the latest form
+        var uid = $chat.attr('id') + '-of-' + Date.now();
+        var $f = $('<form class="sellai-order-form" novalidate></form>').data('number', form.number || '');
+        if (form.number && form.fields.indexOf('number') === -1) {
+            $('<div class="sellai-order-form-for"></div>').text(i18n('order_form_for').replace('%s', form.number)).appendTo($f);
+        }
+        if (form.fields.indexOf('number') !== -1) {
+            $('<label class="sellai-order-form-label"></label>').attr('for', uid + '-n').text(i18n('order_form_number')).appendTo($f);
+            $('<input type="text" class="sellai-order-form-input" name="number" maxlength="40" autocomplete="off" inputmode="text" placeholder="1234">').attr('id', uid + '-n').appendTo($f);
+        }
+        if (form.fields.indexOf('email') !== -1) {
+            $('<label class="sellai-order-form-label"></label>').attr('for', uid + '-e').text(i18n('order_form_email')).appendTo($f);
+            $('<input type="email" class="sellai-order-form-input" name="email" maxlength="190" autocomplete="email" inputmode="email" placeholder="anna@example.com">').attr('id', uid + '-e').appendTo($f);
+        }
+        $('<div class="sellai-order-form-error" role="alert"></div>').appendTo($f);
+        $('<button type="submit" class="sellai-order-form-btn"></button>').text(i18n('order_form_submit')).appendTo($f);
+        var $meta = $msgWrap.children('.sellai-msg-meta, .sellai-msg-time').last();
+        if ($meta.length) { $f.insertBefore($meta); } else { $msgWrap.append($f); }
+        scrollBottom($chat);
+        if (!window.matchMedia || !window.matchMedia('(hover: none)').matches) {
+            setTimeout(function () { $f.find('input').first().trigger('focus'); }, 60);
+        }
+    }
+    function submitOrderForm($chat, $f) {
+        if (loading || $f.hasClass('is-sent')) return;
+        var $n = $f.find('input[name="number"]'), $e = $f.find('input[name="email"]');
+        var number = $n.length ? String($n.val() || '').trim() : '';
+        var email  = $e.length ? String($e.val() || '').trim() : '';
+        var $err   = $f.find('.sellai-order-form-error').text('');
+        $f.find('input').removeAttr('aria-invalid');
+        if ($n.length && !number) { $err.text(i18n('order_form_no_number')); $n.attr('aria-invalid', 'true').trigger('focus'); return; }
+        if ($e.length && !EMAIL_RE.test(email)) { $err.text(i18n('order_form_bad_email')); $e.attr('aria-invalid', 'true').trigger('focus'); return; }
+        $f.addClass('is-sent').find('input, button').prop('disabled', true);
+        $chat.find('.sellai-input').val([number, email].filter(Boolean).join(' '));
+        sendMessage($chat);
+    }
+
+    /* ── Answer feedback: thumbs up / down (2.1) ── */
+    function addFeedback($msgWrap, logId) {
+        if (!SellAI.feedback_enabled || !logId || $msgWrap.find('.sellai-fb').length) return;
+        var up   = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M1 8.25a1.25 1.25 0 1 1 2.5 0v7.5a1.25 1.25 0 1 1-2.5 0v-7.5ZM11 3V1.7c0-.268.14-.526.395-.607A2 2 0 0 1 14 3c0 .995-.182 1.948-.514 2.826-.204.54.166 1.174.744 1.174h2.52c1.243 0 2.261 1.01 2.146 2.247a23.864 23.864 0 0 1-1.341 5.974C17.153 16.323 16.072 17 14.9 17h-3.192a3 3 0 0 1-1.341-.317l-2.734-1.366A3 3 0 0 0 6.292 15H5V8h.963c.685 0 1.258-.483 1.612-1.068a4.011 4.011 0 0 1 2.166-1.73c.432-.143.853-.386 1.011-.814.16-.432.248-.9.248-1.388Z"/></svg>';
+        var down = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M18.905 12.75a1.25 1.25 0 1 1-2.5 0v-7.5a1.25 1.25 0 0 1 2.5 0v7.5ZM8.905 17v1.3c0 .268-.14.526-.395.607A2 2 0 0 1 5.905 17c0-.995.182-1.948.514-2.826.204-.54-.166-1.174-.744-1.174h-2.52c-1.243 0-2.261-1.01-2.146-2.247.193-2.08.651-4.082 1.341-5.974C2.752 3.678 3.833 3 5.005 3h3.192a3 3 0 0 1 1.341.317l2.734 1.366A3 3 0 0 0 13.613 5h1.292v7h-.963c-.685 0-1.258.483-1.612 1.068a4.011 4.011 0 0 1-2.166 1.73c-.432.143-.853.386-1.011.814-.16.432-.248.9-.248 1.388Z"/></svg>';
+        var $fb = $('<div class="sellai-fb" role="group"></div>').attr('aria-label', i18n('feedback_label')).data('log', logId);
+        $('<button type="button" class="sellai-fb-btn sellai-fb-up" data-rating="1"></button>').attr({ title: i18n('feedback_up'), 'aria-label': i18n('feedback_up') }).html(up).appendTo($fb);
+        $('<button type="button" class="sellai-fb-btn sellai-fb-down" data-rating="-1"></button>').attr({ title: i18n('feedback_down'), 'aria-label': i18n('feedback_down') }).html(down).appendTo($fb);
+        // Time and thumbs in one row at the end of the answer (after cards and suggestions).
+        var $meta = $('<div class="sellai-msg-meta"></div>');
+        $meta.append($msgWrap.children('.sellai-msg-time').detach(), $fb);
+        $msgWrap.append($meta);
+    }
+    function sendFeedback($chat, $btn) {
+        var $fb = $btn.closest('.sellai-fb');
+        if ($fb.hasClass('is-done')) return;
+        var rating = parseInt($btn.data('rating'), 10) === 1 ? 1 : -1;
+        $fb.addClass('is-done').find('.sellai-fb-btn').prop('disabled', true).attr('aria-pressed', 'false');
+        $btn.addClass('is-selected').attr('aria-pressed', 'true');
+        $.post(SellAI.ajaxurl, { action: 'sellai_feedback', nonce: SellAI.nonce, log_id: $fb.data('log'), rating: rating });
+        var $msg = $fb.closest('.sellai-msg');
+        if (rating === -1) {
+            var $form = $('<form class="sellai-fb-form"></form>').data('log', $fb.data('log'));
+            $('<label class="sellai-fb-q"></label>').text(i18n('feedback_ask')).appendTo($form);
+            $('<input type="text" class="sellai-fb-input" maxlength="300">').attr('aria-label', i18n('feedback_ask')).appendTo($form);
+            $('<button type="submit" class="sellai-fb-send"></button>').text(i18n('feedback_send')).appendTo($form);
+            $msg.append($form);
+            setTimeout(function () { $form.find('input').trigger('focus'); }, 50);
+        } else {
+            $msg.append($('<div class="sellai-fb-thanks"></div>').text(i18n('feedback_thanks')));
+        }
+        scrollBottom($chat);
+    }
+    function sendFeedbackComment($form) {
+        var comment = String($form.find('input').val() || '').trim();
+        if (comment) {
+            $.post(SellAI.ajaxurl, { action: 'sellai_feedback', nonce: SellAI.nonce, log_id: $form.data('log'), rating: -1, comment: comment });
+        }
+        $form.replaceWith($('<div class="sellai-fb-thanks"></div>').text(i18n('feedback_thanks')));
     }
 
     /* ── Classic AJAX send (for file attachments) ── */
@@ -481,7 +796,13 @@
                     var $botMsg = appendBotMsg($chat, res.data.message, res.data.product_cards, chatQty, res.data.is_comparison, res.data.total_found);
                     if (res.data.lead_capture && SellAI.lead_capture_enabled) showLeadForm($chat);
                     processAiDirectives($chat, res.data);
-                    if (res.data.quick_replies) renderQuickReplies($chat, $botMsg, res.data.quick_replies);
+                    if (res.data.quick_replies) {
+                        renderQuickReplies($chat, $botMsg, res.data.quick_replies);
+                    } else if (res.data.follow_ups) {
+                        renderQuickReplies($chat, $botMsg, res.data.follow_ups, true);
+                    }
+                    if (res.data.form) renderOrderForm($chat, $botMsg, res.data.form);
+                    if (res.data.log_id) addFeedback($botMsg, res.data.log_id);
                 } else {
                     appendErrMsg($chat, res.data.message || i18n('error_generic'));
                     // If rate limited — disable input so user knows they need to start fresh
@@ -516,6 +837,7 @@
         }
         $wrap.append('<div class="sellai-msg-time">' + hhmm() + '</div>');
         $chat.find('.sellai-messages').append($wrap);
+        initCarousels($wrap);
         // Auto-check variant selects that may be pre-selected (e.g. single-option products, no change event fires)
         $wrap.find('.sellai-pcard').each(function() {
             var $firstSelect = $(this).find('.sellai-variant-select').first();
@@ -625,23 +947,35 @@
         var shown = cards.length;
         var total = parseInt(totalFound, 10) || shown;
 
-        var html = '<div class="sellai-cards-list">';
+        // 2.1: two or more products scroll sideways (carousel) unless the shop chose a list.
+        var carousel = SellAI.cards_layout !== 'list' && shown > 1;
+        var html = '<div class="sellai-cards-list' + (carousel ? ' sellai-cards-carousel' : '') + '">';
 
         // Results counter header
         html += '<div class="sellai-cards-header">' +
             '<span class="sellai-cards-label">' + esc(i18n('results_label') || 'Results') + '</span>' +
             '<span class="sellai-cards-counter">' + shown + '/' + total + '</span>' +
             '</div>';
+        if (carousel) html += '<div class="sellai-carousel"><div class="sellai-carousel-track" tabindex="0" role="list">';
 
         cards.forEach(function (p) {
             // Per-product qty: card.qty takes priority, then session default
             var cardQty = (p.qty && parseInt(p.qty, 10) > 0) ? parseInt(p.qty, 10) : fallbackQty;
-            html += '<div class="sellai-pcard" data-product-id="' + p.id + '">';
+            html += '<div class="sellai-pcard" data-product-id="' + p.id + '"' + (carousel ? ' role="listitem"' : '') + '>';
 
-            // Image
-            html += '<a href="' + esc(p.url) + '" target="_blank" class="sellai-pcard-img-wrap">' +
+            // Image (+ quick "add to cart" on the photo of a simple product in the carousel)
+            var quickAdd = carousel && p.in_stock && !(p.type === 'variable' && p.variants && p.variants.length) && SellAI.cart_enabled !== false;
+            html += '<div class="sellai-pcard-media">' +
+                '<a href="' + esc(p.url) + '" target="_blank" class="sellai-pcard-img-wrap">' +
                 '<img src="' + esc(p.image) + '" alt="' + escName(p.name) + '" loading="lazy"/>' +
                 '</a>';
+            if (quickAdd) {
+                html += '<button type="button" class="sellai-quick-add" aria-label="' + esc(i18n('btn_add_cart')) + ': ' + escName(p.name) + '">' +
+                    '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M6 5v1H4.667a1.75 1.75 0 0 0-1.743 1.598l-.826 9.5A1.75 1.75 0 0 0 3.84 19H16.16a1.75 1.75 0 0 0 1.743-1.902l-.826-9.5A1.75 1.75 0 0 0 15.333 6H14V5a4 4 0 0 0-8 0Zm4-2.5A2.5 2.5 0 0 0 7.5 5v1h5V5A2.5 2.5 0 0 0 10 2.5ZM7.5 10a2.5 2.5 0 0 0 5 0V8.75a.75.75 0 0 1 1.5 0V10a4 4 0 0 1-8 0V8.75a.75.75 0 0 1 1.5 0V10Z"/></svg>' +
+                    '<svg class="sellai-quick-add-ok" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z"/></svg>' +
+                    '</button>';
+            }
+            html += '</div>';
 
             html += '<div class="sellai-pcard-body">';
             html += '<a href="' + esc(p.url) + '" target="_blank" class="sellai-pcard-name">' + escName(p.name) + '</a>';
@@ -707,6 +1041,12 @@
             html += '</div>'; // .sellai-pcard-body
             html += '</div>'; // .sellai-pcard
         });
+        if (carousel) {
+            html += '</div>' +
+                '<button type="button" class="sellai-carousel-btn sellai-carousel-prev" aria-label="' + esc(i18n('carousel_prev')) + '">&lsaquo;</button>' +
+                '<button type="button" class="sellai-carousel-btn sellai-carousel-next" aria-label="' + esc(i18n('carousel_next')) + '">&rsaquo;</button>' +
+                '</div>';
+        }
 
         // Estimated total for in-stock products
         var instockCards = cards.filter(function(p) { return p.in_stock && p.type !== 'variable'; });
@@ -727,6 +1067,26 @@
         html += '</div>';
         return html;
     }
+
+    /** Carousel arrows: hidden at the start / end of the row and when everything fits. */
+    function updateCarouselArrows(track) {
+        if (!track) return;
+        var max  = track.scrollWidth - track.clientWidth;
+        var x    = Math.abs(track.scrollLeft);
+        var $c   = $(track).closest('.sellai-carousel');
+        $c.toggleClass('at-start', x <= 2).toggleClass('at-end', x >= max - 2);
+    }
+    function initCarousels($scope) {
+        $scope.find('.sellai-carousel-track').each(function () {
+            var track = this;
+            updateCarouselArrows(track);
+            // Images change the width once loaded.
+            $(track).find('img').one('load', function () { updateCarouselArrows(track); });
+        });
+    }
+    document.addEventListener('scroll', function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains('sellai-carousel-track')) updateCarouselArrows(e.target);
+    }, true);
 
     /** Format price using WooCommerce currency settings from localized data */
     function formatPrice(amount) {
@@ -793,6 +1153,9 @@
             '<div class="sellai-bubble">' +
             '<span class="sellai-tdot"></span><span class="sellai-tdot"></span><span class="sellai-tdot"></span>' +
             '</div></div>');
+        var stopThinking = thinkingText($t.find('.sellai-bubble'), '');
+        var remove = $t.remove;
+        $t.remove = function () { stopThinking(); return remove.apply(this, arguments); };
         $chat.find('.sellai-messages').append($t);
         scrollBottom($chat);
         return $t;
@@ -807,7 +1170,7 @@
         // New conversation: the contact form offer starts over.
         try { window.sessionStorage.removeItem(ENQ_OFFER); window.sessionStorage.removeItem(ENQ_SENT); } catch (e) { /* ignore */ }
         updateEnqBar($chat);
-        appendBotMsg($chat, SellAI.welcome);
+        renderWelcome($chat);
         renderQuickBtns($chat);
         $.post(SellAI.ajaxurl, { action: 'sellai_clear_chat', nonce: SellAI.nonce });
     }
@@ -878,6 +1241,7 @@
     function addToCart($chat, $btn) {
         var pid  = $btn.data('product-id');
         var $wrap = $btn.closest('.sellai-pcard-actions');
+        if (!$wrap.length) $wrap = $btn.closest('.sellai-pcard');
         var qty  = parseInt($wrap.find('.sellai-qty-input').val(), 10) || sessionQty[$chat.attr('id')] || 1;
         if (!pid) return;
 
@@ -892,6 +1256,7 @@
                         ? i18n('btn_added_qty').replace('%d', qty)
                         : i18n('btn_added');
                     $btn.addClass('added').text(label);
+                    $btn.closest('.sellai-pcard').find('.sellai-quick-add').addClass('added').attr('aria-label', label);
                     if (res.data && res.data.cart_count !== undefined) {
                         $('.cart-contents-count, .woocommerce-cart-count').text(res.data.cart_count);
                     }
@@ -1413,9 +1778,14 @@
     window.SellAIab = { pick: abPick, assign: abAssign, token: function () { return abToken; } };
 
     /* ═══════════════════════════════════════════ HELPERS ══ */
-    function setLoading($chat, val) {
+    function setLoading($chat, val, stoppable) {
         loading = val;
-        $chat.find('.sellai-btn-send').toggleClass('is-disabled', val).attr('tabindex', val ? '-1' : '0');
+        var stop = !!(val && stoppable);
+        $chat.find('.sellai-btn-send')
+            .toggleClass('is-disabled', val && !stop)
+            .toggleClass('is-stop', stop)
+            .attr('tabindex', val && !stop ? '-1' : '0')
+            .attr('aria-label', i18n(stop ? 'stop_label' : 'send_label'));
         $chat.find('.sellai-btn-attach').css({ opacity: val ? '0.38' : '', 'pointer-events': val ? 'none' : '' });
     }
     function scrollBottom($chat) {
@@ -1739,6 +2109,36 @@
             var $btn = $(this);
             $btn.replaceWith(chooseVariantLink($btn.closest('.sellai-pcard'), label));
         });
+    });
+
+    /* ═══════════════════ [sellai_recommendations] (2.1) ══ */
+    $(document).on('click', '.sellai-rec-btn-cart', function () {
+        var $btn = $(this), pid = $btn.data('product-id'), $label = $btn.find('span');
+        if (!pid || $btn.prop('disabled') || $btn.hasClass('added')) return;
+        $btn.prop('disabled', true).addClass('is-busy');
+        $.post(SellAI.ajaxurl, { action: 'sellai_add_to_cart', nonce: SellAI.nonce, product_id: pid, qty: 1 }, function (res) {
+            $btn.prop('disabled', false).removeClass('is-busy');
+            if (res && res.success) {
+                $btn.addClass('added');
+                $label.text(i18n('btn_added'));
+                $(document.body).trigger('wc_fragment_refresh');
+                trackEvent('add_to_cart', pid);
+            }
+        }).fail(function () { $btn.prop('disabled', false).removeClass('is-busy'); });
+    });
+    // "Ask AI": the question goes to the chat on this page (the floating chat first).
+    $(document).on('click', '.sellai-rec-ask', function () {
+        var msg = $(this).data('message');
+        var $chat = $('.sellai-chat:not(.sellai-inline)').first();
+        if (!$chat.length) $chat = $('.sellai-chat').first();
+        if (!$chat.length || !msg || loading) return;
+        if ($chat.hasClass('sellai-inline')) {
+            if ($chat[0].scrollIntoView) $chat[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+        } else if (!isOpen($chat)) {
+            openChat($chat);
+        }
+        $chat.find('.sellai-input').val(msg);
+        sendMessage($chat);
     });
 
     /* ══════════════════════════════════════════════ BOOT ══ */

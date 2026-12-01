@@ -1,7 +1,7 @@
 <?php
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 /**
- * Chatbot widget template v1.3.0
+ * Chatbot widget template v2.1.0
  * Variables injected by SellAI_Frontend::inject_widget() or SellAI_Shortcode::render():
  *   bool $inline      — true = embedded shortcode block (no toggle/overlay)
  *   int  $product_id  — pre-load product context (0 = none)
@@ -9,6 +9,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 $title       = SellAI_Options::get( 'chat_title',      'AI Assistant' );
+if ( ! empty( $inline_title ) ) $title = (string) $inline_title; // [sellai_chatbot title=""] (2.1)
 $placeholder = SellAI_Options::get( 'placeholder_text','Ask me anything...' );
 $chat_icon   = SellAI_Options::get( 'chat_icon',       'chat' );
 $icon_url    = SellAI_Options::get( 'chat_icon_url',   '' );
@@ -20,12 +21,18 @@ $widget_id   = 'sellai-' . wp_rand( 1000, 9999 );
 $side_toggle = ( ! $inline && $position === 'bottom-left' ) ? ' sellai-toggle-left' : '';
 // 2.0: widget style (as in Sell.AI Services); "classic" = the 1.x look. Floating widget only.
 $widget_style = (string) SellAI_Options::get( 'widget_style', 'classic' );
-$style_class  = ( ! $inline && in_array( $widget_style, [ 'soft', 'minimal', 'bold' ], true ) ) ? ' sellai-style-' . $widget_style : '';
+// 2.1: also the chat in the page content ([sellai_chatbot]); not the full-page chat, which has its own look.
+$style_class  = ( empty( $fullpage ) && in_array( $widget_style, [ 'soft', 'minimal', 'bold', 'glass' ], true ) ) ? ' sellai-style-' . $widget_style : '';
 $side_toggle .= $style_class;
 $side_chat   = ( ! $inline && $position === 'bottom-left' ) ? ' sellai-chat-left'   : '';
-$side_chat  .= ( ! $inline && in_array( (string) SellAI_Options::get( 'widget_style', 'classic' ), [ 'soft', 'minimal', 'bold' ], true ) ) ? ' sellai-style-' . (string) SellAI_Options::get( 'widget_style', 'classic' ) : '';
+$side_chat  .= $style_class;
+// 2.1: chat button with a label ("pill"); on phones it stays round.
+$launcher_pill  = ( ! $inline && 'pill' === (string) SellAI_Options::get( 'launcher_style', 'pill' ) );
+$launcher_label = trim( (string) SellAI_Options::get( 'launcher_label', '' ) );
+if ( '' === $launcher_label ) $launcher_label = SellAI_I18n::get( 'launcher_label' );
+if ( $launcher_pill ) $side_toggle .= ' has-label';
 $hide_mob    = ( ! $inline && ! $show_mob ) ? ' sellai-hide-mobile' : '';
-$fullpage_class = ( ! empty( $fullpage ) ) ? ' sellai-fullpage' : '';
+$fullpage_class = ( ! empty( $fullpage ) ) ? ' sellai-fullpage' . ( ! empty( $fp_compact ) ? ' sellai-fp-compact' : '' ) : '';
 
 // SVG icon library — keyed by chat_icon option value
 $icons = [
@@ -54,6 +61,10 @@ $use_custom_img = ( $chat_icon === 'custom' && $icon_url !== '' );
     <?php else : ?>
         <span class="sellai-icon-open"><?php echo wp_kses( $icon_svg, [ 'svg' => [ 'xmlns' => [], 'viewbox' => [], 'fill' => [], 'aria-hidden' => [], 'class' => [] ], 'path' => [ 'd' => [], 'fill-rule' => [], 'clip-rule' => [], 'fill' => [] ], 'circle' => [ 'cx' => [], 'cy' => [], 'r' => [], 'fill' => [] ] ] ); ?></span>
     <?php endif; ?>
+    <?php if ( $launcher_pill ) : ?>
+        <span class="sellai-toggle-label"><?php echo esc_html( $launcher_label ); ?></span>
+    <?php endif; ?>
+    <span class="sellai-toggle-thumbs" aria-hidden="true"></span>
     <!-- X icon shown when chat is open -->
     <svg class="sellai-icon-close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path fill-rule="evenodd" d="M5.47 5.47a.75.75 0 0 1 1.06 0L12 10.94l5.47-5.47a.75.75 0 1 1 1.06 1.06L13.06 12l5.47 5.47a.75.75 0 1 1-1.06 1.06L12 13.06l-5.47 5.47a.75.75 0 0 1-1.06-1.06L10.94 12 5.47 6.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/>
@@ -67,26 +78,16 @@ $use_custom_img = ( $chat_icon === 'custom' && $icon_url !== '' );
 <!-- ═══════════════════════════════════════════════════
      Chat window — class "sellai-chat" (JS looks for this)
      ═══════════════════════════════════════════════════ -->
-<div class="sellai-chat<?php echo esc_attr( $inline ? ' sellai-inline' . $fullpage_class : ( $side_chat . $hide_mob ) ); ?>"
+<div class="sellai-chat<?php echo esc_attr( $inline ? ' sellai-inline' . $fullpage_class . ( empty( $fullpage ) ? $style_class : '' ) : ( $side_chat . $hide_mob ) ); ?>"
      id="<?php echo esc_attr( $widget_id ); ?>"
+     <?php if ( ! empty( $fullpage ) ) : // 2.1: [sellai_fullpage title="" welcome="" height=""] ?>
+     data-fp-title="<?php echo esc_attr( (string) ( $fp_title ?? '' ) ); ?>" data-fp-welcome="<?php echo esc_attr( (string) ( $fp_welcome ?? '' ) ); ?>"
+     data-fp-placeholder="<?php echo esc_attr( (string) ( $fp_placeholder ?? '' ) ); ?>" data-fp-products="<?php echo ( empty( $fp_compact ) || ! empty( $fp_products ) ) ? '1' : '0'; ?>"
+     <?php if ( ! empty( $fp_height ) ) : ?>style="--sellai-fp-height: <?php echo esc_attr( (string) $fp_height ); ?>"<?php endif; ?>
+     <?php endif; ?>
+     <?php if ( $inline && empty( $fullpage ) && ! empty( $inline_height ) ) : ?>style="--sellai-inline-height: <?php echo esc_attr( (string) $inline_height ); ?>"<?php endif; ?>
      aria-live="polite" role="region" aria-label="<?php echo esc_attr( $title ); ?>">
 
-<?php if ( ! empty( $fullpage ) ) : ?>
-    <!-- ── Fullpage sidebar — accumulated product panel ── -->
-    <aside class="sellai-fp-sidebar">
-        <div class="sellai-fp-brand">
-            <img src="<?php echo esc_url( plugins_url( 'admin/images/sellia-icon.svg', SELLAI_PLUGIN_FILE ) ); ?>" alt="Sell.AI" class="sellai-fp-brand-logo-img">
-            <span class="sellai-fp-brand-name"><?php echo esc_html( $title ); ?></span>
-        </div>
-
-        <div class="sellai-fp-section-title"><?php esc_html_e( 'Products', 'sell-ai-chatbot-for-woocommerce' ); ?></div>
-        <div class="sellai-fp-products" id="sellai-fp-products-<?php echo esc_attr( $widget_id ); ?>">
-            <!-- JS populates this from product_cards responses -->
-        </div>
-
-        <div class="sellai-fp-spacer"></div>
-    </aside>
-<?php endif; ?>
 
     <!-- Header -->
     <div class="sellai-header">
@@ -107,13 +108,26 @@ $use_custom_img = ( $chat_icon === 'custom' && $icon_url !== '' );
             </div>
         </div>
         <div class="sellai-header-actions">
+            <!-- 2.1: "New conversation" (was a bin icon) -->
             <div class="sellai-btn-clear" role="button" tabindex="0"
-                 title="<?php echo esc_attr( SellAI_I18n::get( 'clear_title' ) ); ?>" aria-label="<?php echo esc_attr( SellAI_I18n::get( 'clear_title' ) ); ?>">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M5 3.25V4H2.75a.75.75 0 0 0 0 1.5h.3l.815 8.15A1.5 1.5 0 0 0 5.357 15h5.285a1.5 1.5 0 0 0 1.493-1.35l.815-8.15h.3a.75.75 0 0 0 0-1.5H11v-.75A2.25 2.25 0 0 0 8.75 1h-1.5A2.25 2.25 0 0 0 5 3.25Zm2.25-.75a.75.75 0 0 0-.75.75V4h3v-.75a.75.75 0 0 0-.75-.75h-1.5ZM6.05 6a.75.75 0 0 1 .787.713l.275 5.5a.75.75 0 0 1-1.498.075l-.275-5.5A.75.75 0 0 1 6.05 6Zm3.9 0a.75.75 0 0 1 .712.787l-.275 5.5a.75.75 0 0 1-1.498-.075l.275-5.5a.75.75 0 0 1 .786-.711Z" clip-rule="evenodd"/>
+                 title="<?php echo esc_attr( SellAI_I18n::get( 'new_chat_title' ) ); ?>" aria-label="<?php echo esc_attr( SellAI_I18n::get( 'new_chat_title' ) ); ?>">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z"/>
+                    <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z"/>
                 </svg>
             </div>
             <?php if ( ! $inline ) : ?>
+            <!-- 2.1: larger window on computers -->
+            <div class="sellai-btn-expand" role="button" tabindex="0" aria-pressed="false"
+                 title="<?php echo esc_attr( SellAI_I18n::get( 'expand_title' ) ); ?>" aria-label="<?php echo esc_attr( SellAI_I18n::get( 'expand_title' ) ); ?>"
+                 data-title-expand="<?php echo esc_attr( SellAI_I18n::get( 'expand_title' ) ); ?>" data-title-collapse="<?php echo esc_attr( SellAI_I18n::get( 'collapse_title' ) ); ?>">
+                <svg class="sellai-ico-expand" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M13.28 7.78 15.5 5.56v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69l-2.22 2.22a.75.75 0 0 0 1.06 1.06ZM4.5 13.44v-1.69a.75.75 0 0 0-1.5 0v3.5c0 .414.336.75.75.75h3.5a.75.75 0 0 0 0-1.5H5.56l2.22-2.22a.75.75 0 0 0-1.06-1.06L4.5 13.44Z"/>
+                </svg>
+                <svg class="sellai-ico-collapse" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M3.28 2.22a.75.75 0 0 0-1.06 1.06L4.44 5.5H2.75a.75.75 0 0 0 0 1.5h3.5A.75.75 0 0 0 7 6.25v-3.5a.75.75 0 0 0-1.5 0v1.69L3.28 2.22ZM13.5 2.75a.75.75 0 0 0-1.5 0v3.5c0 .414.336.75.75.75h3.5a.75.75 0 0 0 0-1.5h-1.69l2.22-2.22a.75.75 0 0 0-1.06-1.06L13.5 4.44V2.75ZM3.28 17.78l2.22-2.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69l-2.22 2.22a.75.75 0 1 0 1.06 1.06ZM13.5 15.56l2.22 2.22a.75.75 0 1 0 1.06-1.06l-2.22-2.22h1.69a.75.75 0 0 0 0-1.5h-3.5a.75.75 0 0 0-.75.75v3.5a.75.75 0 0 0 1.5 0v-1.69Z"/>
+                </svg>
+            </div>
             <div class="sellai-btn-close" role="button" tabindex="0"
                  title="<?php echo esc_attr( SellAI_I18n::get( 'close_title' ) ); ?>" aria-label="<?php echo esc_attr( SellAI_I18n::get( 'close_title' ) ); ?>">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">

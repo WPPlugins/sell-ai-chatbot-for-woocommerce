@@ -4,7 +4,7 @@ Tags: woocommerce, chatbot, ai, openai, product search
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,7 +29,11 @@ AI-powered sales chatbot for WooCommerce. Helps customers find products, capture
 * Works with any OpenAI model you configure: gpt-5, gpt-5-mini, and others
 * Customers use their own natural language — any language, no setup required
 * Conversation history for logged-in users across sessions
-* 3 configurable quick-action buttons (e.g. "Show me your bestsellers")
+* Up to 4 quick questions as buttons (e.g. "Show me your bestsellers")
+* Welcome screen with your products (best sellers, featured, on sale, newest or chosen) and an optional AI notice
+* Follow-up questions under each answer, "Thinking… / Searching the shop…" states and a stop button
+* Thumbs up / down ratings with comments, shown in the admin panel
+* Larger window button on computers, tall bottom sheet on phones
 
 **Product Search**
 
@@ -43,6 +47,7 @@ AI-powered sales chatbot for WooCommerce. Helps customers find products, capture
 **Product Cards**
 
 * Rich product cards: thumbnail, name, price, stock status
+* Product carousel with a cart button on each photo (or a list)
 * One-click Add to Cart with quantity selector
 * Supports WooCommerce variable products and product variations
 * Compatible with WooCommerce block-based cart and checkout (HPOS)
@@ -62,10 +67,11 @@ AI-powered sales chatbot for WooCommerce. Helps customers find products, capture
 
 **Customization**
 
-* Four widget styles: Classic, Soft, Minimal and Bold
-* Brand colors, chat icon (6 built-in icons or your own image), widget position (bottom left or bottom right), size
+* Five widget styles: Classic, Soft, Minimal, Bold and Glass, all in your colour
+* Chat button with a label ("Ask AI") or round, chat icon (6 built-in icons or your own image), position, window size (Compact / Standard / Large / Custom)
 * Custom welcome message and placeholder text
 * Hide chatbot on specific pages (page IDs or URLs)
+* Shortcodes: `[sellai_chatbot]` (a search bar in the page content that opens the answers below it), `[sellai_fullpage]` (a full-page shopping assistant) and `[sellai_recommendations]` (products picked for the visitor with "Add to cart" and "Ask AI")
 * Store FAQ textarea — AI uses this to answer shipping/returns questions
 * Response tone (formal / friendly / casual), response length and sales mode (passive / active / aggressive)
 * Custom system prompt instructions
@@ -210,6 +216,23 @@ No other external services are used by this plugin.
 
 == Changelog ==
 
+= 2.1.0 =
+* New: chat button with a label ("Ask AI" in the chat language or your own text). On phones it stays round with your icon (optionally with photos of your products: "Product photos in the button"). Settings → Chat window → Chat button.
+* New: welcome screen. Under the welcome message the chat shows photos of up to 3 products as a fanned stack (best sellers, featured, on sale, newest or products you choose); a tap asks the assistant about them. Optional note that an AI answers, with a link to your privacy policy.
+* New: products scroll sideways in a row (carousel) with arrows; a cart button on each photo adds a simple product in one tap. The list layout is still available (Settings → Products in the chat → Card layout).
+* New: follow-up questions. Under an answer the assistant suggests 2-3 questions the customer may ask next, as buttons (Settings → Answers).
+* New: answer ratings. Thumbs up / down under answers with an optional comment; ratings show on the Start tab (last 30 days) and next to the answer in the conversation. Stored in a new small table; included in the personal data export and erasure.
+* New: "Thinking…", "Searching the shop…", "Checking your order…" while the answer is prepared, and a stop button that ends an answer being written.
+* New: "Larger window" button on computers; on phones the chat opens as a tall sheet from the bottom.
+* New: "New conversation" button in the header (replaces the bin icon).
+* New: widget style Glass (frosted window in your colour).
+* Window size: choose Compact, Standard or Large (or Custom with width and height) in Settings → Chat window, instead of two sliders under "More". The width is at least 320 px so the product cards fit.
+* New: full-page chat (`[sellai_fullpage]`) redesigned. A start screen with your chat icon, a heading, the welcome text and a large question field in the middle, suggested questions as cards and your products as tiles; after the first message the conversation runs in a centred column with the product carousel and the field at the bottom. The chat scrolls inside its own frame. New attributes: `title`, `welcome` and `height` (e.g. `[sellai_fullpage title="Shopping assistant" height="720px"]`). The side panel with the Sell.AI logo is gone.
+* New: `[sellai_recommendations]` redesigned: product tiles with a sale badge, price, "Add to cart" ("Choose options" for variable products, which used to be added without options) and "Ask AI", which asks the chat about the product; on phones one row that scrolls sideways. The heading is translated ("Picked for you"; `title="none"` hides it). The `context` attribute now works: `auto`, `cart`, `history` or `popular`; new `ask="0"` hides "Ask AI".
+* New: `[sellai_chatbot]` (chat in the page content) starts as a search bar with suggested questions; the first question opens the conversation with the answers and product cards right below it. Attributes: `title`, `welcome`, `placeholder`, `products="1"` (product tiles under the bar), `height`. `layout="window"` keeps a chat window, now in the chat style from the settings.
+* Phones: 16px message field (iOS no longer zooms into the page), follow-up questions in one row, the "add all" bar on one line, smaller product cards; the full-page chat goes edge to edge.
+* For developers: filters `sellai_showcase_products` and `sellai_follow_ups_enabled`; `SellAI_Session::log_to_db()` returns the row ID.
+
 = 2.0.0 =
 * New admin panel in the native WordPress look, the same as the other Sell.AI plugins: one "Sell.AI" menu item with tabs Start, Enquiries, Conversations, Analytics, Search & AI, Settings and System, a chat on/off switch in the header and the number of new enquiries in the menu. Old links (Analytics → Logs, Analytics → Leads) still work.
 * New: Start tab with a setup checklist, new enquiries, conversations and sales after a chat.
@@ -339,6 +362,9 @@ No other external services are used by this plugin.
 * Initial release on WordPress.org
 
 == Upgrade Notice ==
+
+= 2.1.0 =
+New chat look: button with a label, welcome screen with your products, product carousel, follow-up questions, answer ratings, stop button, larger window and the Glass style. Every new element can be switched off in Settings → Chat window.
 
 = 2.0.0 =
 New admin panel, contact form and enquiries instead of the e-mail lead form, a knowledge base from your pages, store facts from WooCommerce, four widget styles and WordPress translations. Your settings, conversations and leads are kept. Back up your database before updating, as for every major version.

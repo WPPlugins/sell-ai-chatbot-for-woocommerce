@@ -147,6 +147,7 @@ class SellAI_Product_Context {
         ];
         $stage_tags    = self::stage_detection_enabled();
         $quick_replies = self::quick_replies_enabled();
+        $follow_ups    = self::follow_ups_enabled();
         $sections = [];
 
         $tone_map = [
@@ -384,6 +385,14 @@ class SellAI_Product_Context {
             $p .= "  QUICK_REPLIES:Option one|Option two|Option three\n";
             $p .= "On its own line; 2-5 options separated by |, each a short answer (max 60 characters) in the customer's language, plain text only.\n";
             $p .= "Only when your reply ends with a question that has a few clear answers. Otherwise do NOT output QUICK_REPLIES.\n\n";
+        }
+        if ( $follow_ups ) {
+            $p .= "### FOLLOW_UPS — what the customer may want to ask next:\n";
+            $p .= "  FOLLOW_UPS:Question one|Question two|Question three\n";
+            $p .= "On its own line at the very end; 2-3 short questions (max 50 characters each) written as the CUSTOMER would type them, in the customer's language, plain text only. "
+                . "Make them specific to this answer and the products in it (e.g. compare two products, ask about size, delivery, ingredients, a cheaper option). "
+                . "Never repeat a question already answered. "
+                . ( $quick_replies ? "Do NOT output FOLLOW_UPS when you output QUICK_REPLIES.\n\n" : "\n\n" );
         }
 
         self::cut( $sections, 'signal_extraction', $p );
@@ -2492,6 +2501,38 @@ class SellAI_Product_Context {
     }
 
     /**
+     * Whether the AI suggests what the customer may ask next (FOLLOW_UPS tag),
+     * shown as chips under the answer (2.1; option "Follow-up questions").
+     */
+    public static function follow_ups_enabled(): bool {
+        /**
+         * Filters whether the chat prompt asks for FOLLOW_UPS and the parsed
+         * questions are sent to the widget.
+         *
+         * @since 2.1.0
+         *
+         * @param bool $enabled The "Follow-up questions" option (default on).
+         */
+        return (bool) apply_filters( 'sellai_follow_ups_enabled', (bool) SellAI_Options::get( 'follow_ups', 1 ) );
+    }
+
+    /**
+     * Questions of a FOLLOW_UPS tag: validated like quick replies, at most 3.
+     *
+     * @return string[]
+     */
+    public static function extract_follow_ups( string $reply ): array {
+        if ( ! preg_match( '/\bFOLLOW_UPS:[ \t]*([^\n]*)/', $reply, $m ) ) {
+            return [];
+        }
+        $line = trim( $m[1] );
+        if ( str_starts_with( $line, '[' ) && str_ends_with( $line, ']' ) ) {
+            $line = str_replace( '","', '|', str_replace( '", "', '|', substr( $line, 1, -1 ) ) );
+        }
+        return array_slice( self::sanitize_quick_replies( explode( '|', $line ) ), 0, 3 );
+    }
+
+    /**
      * Purchase stage from a STAGE tag ('' = none or not a known stage).
      */
     public static function extract_stage( string $reply ): string {
@@ -2540,7 +2581,7 @@ class SellAI_Product_Context {
             if ( $text === '' || mb_strlen( $text ) > self::QUICK_REPLY_MAX_LENGTH ) {
                 continue;
             }
-            if ( preg_match( '/\[ID:|\b(?:PRODUCT|ADD_TO_CART|ADD_TO_WISHLIST|SET_QTY|LEAD_CAPTURE|PRICE_FILTER|SORT|INTENT|STAGE|QUICK_REPLIES)\s*:/', $text ) ) {
+            if ( preg_match( '/\[ID:|\b(?:PRODUCT|ADD_TO_CART|ADD_TO_WISHLIST|SET_QTY|LEAD_CAPTURE|PRICE_FILTER|SORT|INTENT|STAGE|QUICK_REPLIES|FOLLOW_UPS)\s*:/', $text ) ) {
                 continue;
             }
             $key = mb_strtolower( $text );
@@ -2580,6 +2621,7 @@ class SellAI_Product_Context {
         $message = preg_replace( '/\bSTAGE:\s*(?:browsing|comparing|deciding|ready)\b[^\n]*\n?/i', '', $message );
         $message = preg_replace( '/\bSTAGE:[^\n]*\n?/',        '', $message );
         $message = preg_replace( '/\bQUICK_REPLIES:[^\n]*\n?/', '', $message );
+        $message = preg_replace( '/\bFOLLOW_UPS:[^\n]*\n?/', '', $message );
         // Remove PRODUCT: lines
         $message = preg_replace( '/PRODUCT:\[ID:\d+\][^\n]*\n?/i', '', $message );
         // Remove bare [ID:xxx] references that GPT may write inline

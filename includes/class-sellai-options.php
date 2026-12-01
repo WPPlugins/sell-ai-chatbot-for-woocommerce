@@ -225,7 +225,7 @@ class SellAI_Options {
         'quick_actions_enabled', 'global_enabled', 'show_on_mobile', 'auto_open', 'show_product_cards',
         'enable_cart_add', 'enable_wishlist', 'enable_upsell', 'enable_crosssell', 'use_emoji',
         'enable_logging', 'search_debug', 'delete_data_on_uninstall', 'lead_capture_enabled', 'lead_notify_admin',
-        'lead_customer_email',
+        'lead_customer_email', 'ai_notice', 'follow_ups', 'feedback_enabled', 'launcher_thumbs',
     ];
 
     /**
@@ -238,7 +238,7 @@ class SellAI_Options {
      */
     const TAB_CHECKBOXES = [
         'api'          => [],
-        'design'       => [ 'show_on_mobile', 'auto_open', 'show_product_cards', 'enable_cart_add', 'enable_wishlist', 'quick_actions_enabled' ],
+        'design'       => [ 'show_on_mobile', 'auto_open', 'show_product_cards', 'enable_cart_add', 'enable_wishlist', 'quick_actions_enabled', 'ai_notice', 'follow_ups', 'feedback_enabled', 'launcher_thumbs' ],
         'advanced_all' => [ 'enable_logging', 'delete_data_on_uninstall' ],
         // 2.0 tabs saved through the advanced_all fields.
         'assistant'    => [ 'use_emoji' ],
@@ -424,6 +424,16 @@ class SellAI_Options {
             'welcome_message'       => "Hi! I'm your personal shopping assistant. How can I help you today?",
             'placeholder_text'      => 'Ask me anything about our products...',
             'widget_style'          => 'classic',
+            // 2.1: chat button with a label, welcome screen, product carousel, answer extras.
+            'launcher_style'        => 'pill',
+            'launcher_label'        => '', // '' = "Ask AI" in the chat language.
+            'launcher_thumbs'       => 0,  // product photos instead of the icon in the round button on phones
+            'showcase'              => 'bestsellers',
+            'showcase_ids'          => '',
+            'ai_notice'             => 1,
+            'cards_layout'          => 'carousel',
+            'follow_ups'            => 1,
+            'feedback_enabled'      => 1,
             'primary_color'         => '#7c3aed',
             'position'              => 'bottom-right',
             'offset_x'              => 24,
@@ -526,12 +536,12 @@ class SellAI_Options {
                 $out['welcome_message']  = self::encode_emoji( wp_kses( $in['welcome_message'] ?? $d['welcome_message'], [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] ) );
                 $out['placeholder_text'] = sanitize_text_field( $in['placeholder_text']     ?? $d['placeholder_text'] );
                 $out['primary_color']    = sanitize_hex_color( $in['primary_color'] ?? '#7c3aed' ) ?: '#7c3aed';
-                $out['widget_style']     = self::choice( $in, 'widget_style', [ 'classic', 'soft', 'minimal', 'bold' ], 'classic' );
+                $out['widget_style']     = self::choice( $in, 'widget_style', [ 'classic', 'soft', 'minimal', 'bold', 'glass' ], 'classic' );
                 $out['position']         = self::choice( $in, 'position', [ 'bottom-right', 'bottom-left' ], 'bottom-right' );
                 $out['offset_x']         = max( 0, min( 500, (int) ( $in['offset_x'] ?? 24 ) ) );
                 $out['offset_y']         = max( 0, min( 500, (int) ( $in['offset_y'] ?? 24 ) ) );
-                $out['chat_width']       = (string) max( 280, min( 900, (int) ( $in['chat_width']  ?? 380 ) ) );
-                $out['chat_height']      = (string) max( 300, min( 900, (int) ( $in['chat_height'] ?? 560 ) ) );
+                $out['chat_width']       = (string) max( 320, min( 900, (int) ( $in['chat_width']  ?? 380 ) ) ); // 2.1: 320+ so product cards fit
+                $out['chat_height']      = (string) max( 400, min( 900, (int) ( $in['chat_height'] ?? 560 ) ) );
                 $out['quick_actions_enabled'] = ! empty( $in['quick_actions_enabled'] ) ? 1 : 0;
                 for ( $i = 1; $i <= 3; $i++ ) {
                     $out["quick_action_{$i}_label"] = sanitize_text_field( $in["quick_action_{$i}_label"] ?? $d["quick_action_{$i}_label"] );
@@ -609,13 +619,22 @@ class SellAI_Options {
                 $out['welcome_message']  = self::encode_emoji( wp_kses( $in['welcome_message'] ?? $d['welcome_message'], [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] ) );
                 $out['placeholder_text'] = sanitize_text_field( $in['placeholder_text']     ?? $d['placeholder_text'] );
                 $out['primary_color']    = sanitize_hex_color( $in['primary_color'] ?? '#7c3aed' ) ?: '#7c3aed';
-                $out['widget_style']     = self::choice( $in, 'widget_style', [ 'classic', 'soft', 'minimal', 'bold' ], 'classic' );
+                $out['widget_style']     = self::choice( $in, 'widget_style', [ 'classic', 'soft', 'minimal', 'bold', 'glass' ], 'classic' );
                 $out['position']         = self::choice( $in, 'position', [ 'bottom-right', 'bottom-left' ], 'bottom-right' );
                 $out['offset_x']         = max( 0, min( 500, (int) ( $in['offset_x'] ?? 24 ) ) );
                 $out['offset_y']         = max( 0, min( 500, (int) ( $in['offset_y'] ?? 24 ) ) );
-                $out['chat_width']       = (string) max( 280, min( 900, (int) ( $in['chat_width']  ?? 380 ) ) );
-                $out['chat_height']      = (string) max( 300, min( 900, (int) ( $in['chat_height'] ?? 560 ) ) );
+                $out['chat_width']       = (string) max( 320, min( 900, (int) ( $in['chat_width']  ?? 380 ) ) ); // 2.1: 320+ so product cards fit
+                $out['chat_height']      = (string) max( 400, min( 900, (int) ( $in['chat_height'] ?? 560 ) ) );
                 $out['show_on_mobile']   = ! empty( $in['show_on_mobile'] ) ? 1 : 0;
+                $out['launcher_style']   = self::choice( $in, 'launcher_style', [ 'pill', 'round' ], 'pill' );
+                $out['launcher_label']   = mb_substr( sanitize_text_field( (string) ( $in['launcher_label'] ?? '' ) ), 0, 30 );
+                $out['showcase']         = self::choice( $in, 'showcase', [ 'bestsellers', 'featured', 'sale', 'latest', 'manual', 'off' ], 'bestsellers' );
+                $out['showcase_ids']     = implode( ',', array_slice( array_filter( array_map( 'absint', preg_split( '/[\s,;]+/', (string) ( $in['showcase_ids'] ?? '' ) ) ) ), 0, 12 ) );
+                $out['ai_notice']        = ! empty( $in['ai_notice'] ) ? 1 : 0;
+                $out['launcher_thumbs']  = ! empty( $in['launcher_thumbs'] ) ? 1 : 0;
+                $out['cards_layout']     = self::choice( $in, 'cards_layout', [ 'carousel', 'list' ], 'carousel' );
+                $out['follow_ups']       = ! empty( $in['follow_ups'] ) ? 1 : 0;
+                $out['feedback_enabled'] = ! empty( $in['feedback_enabled'] ) ? 1 : 0;
                 $out['auto_open']        = ! empty( $in['auto_open'] ) ? 1 : 0;
                 $out['auto_open_delay']  = (int) max( 1, min( 60, $in['auto_open_delay'] ?? 5 ) );
                 $out['show_product_cards']  = ! empty( $in['show_product_cards'] ) ? 1 : 0;

@@ -563,21 +563,28 @@ class SellAI_Conversations {
      *  - conversation history (viewed products)
      *  - browsing context (current page)
      */
-    public static function get_recommendations( int $user_id = 0, int $current_product_id = 0, int $limit = 6 ): array {
+    public static function get_recommendations( int $user_id = 0, int $current_product_id = 0, int $limit = 6, string $context = 'auto' ): array {
         $context_ids = [];
+        // 2.1: 'popular' = best sellers only; 'cart' = from the cart only;
+        // 'history' = from what the customer viewed only; 'auto' = all of them.
+        if ( 'popular' === $context ) {
+            return self::get_popular_products( $limit );
+        }
+        $use_cart    = in_array( $context, [ 'auto', 'cart' ], true );
+        $use_history = in_array( $context, [ 'auto', 'history' ], true );
 
         // 1. Cart products
-        if ( ! is_null( WC()->cart ) ) {
+        if ( $use_cart && function_exists( 'WC' ) && ! is_null( WC()->cart ) ) {
             foreach ( WC()->cart->get_cart() as $item ) {
                 $context_ids[] = (int) $item['product_id'];
             }
         }
 
         // 2. Current product
-        if ( $current_product_id ) $context_ids[] = $current_product_id;
+        if ( $current_product_id && 'cart' !== $context ) $context_ids[] = $current_product_id;
 
         // 3. Recently viewed in chat (last 3 sessions for logged-in users)
-        if ( $user_id ) {
+        if ( $user_id && $use_history ) {
             global $wpdb;
             $table   = $wpdb->prefix . self::TABLE_INTEREST;
             $recent  = $wpdb->get_col( $wpdb->prepare(
@@ -589,13 +596,15 @@ class SellAI_Conversations {
         }
 
         // 4. Also check session interest
-        $session_id = SellAI_Session::get_session_id();
-        global $wpdb;
-        $table = $wpdb->prefix . self::TABLE_INTEREST;
-        $sess_ids = (array) $wpdb->get_col( $wpdb->prepare(
-            "SELECT DISTINCT product_id FROM {$table} WHERE session_id=%s", $session_id
-        ) );
-        $context_ids = array_merge( $context_ids, array_map( 'intval', $sess_ids ) );
+        if ( $use_history ) {
+            $session_id = SellAI_Session::get_session_id();
+            global $wpdb;
+            $table = $wpdb->prefix . self::TABLE_INTEREST;
+            $sess_ids = (array) $wpdb->get_col( $wpdb->prepare(
+                "SELECT DISTINCT product_id FROM {$table} WHERE session_id=%s", $session_id
+            ) );
+            $context_ids = array_merge( $context_ids, array_map( 'intval', $sess_ids ) );
+        }
         $context_ids = array_unique( array_filter( $context_ids ) );
 
         if ( empty( $context_ids ) ) {

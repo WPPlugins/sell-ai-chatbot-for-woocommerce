@@ -306,6 +306,9 @@ class SellAI_Admin_Conversations {
         if ( defined( 'SellAI_Conversations::TABLE_INTEREST' ) ) {
             $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}" . SellAI_Conversations::TABLE_INTEREST . " WHERE session_id IN ({$in})", ...$sessions ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
         }
+        if ( class_exists( 'SellAI_Feedback' ) ) {
+            SellAI_Feedback::delete_sessions( $sessions );
+        }
         return $n;
     }
 
@@ -376,7 +379,7 @@ class SellAI_Admin_Conversations {
     private static function render_detail( string $session ): void {
         global $wpdb;
         $messages = $wpdb->get_results( $wpdb->prepare(
-            "SELECT role, message, tokens_used, created_at FROM {$wpdb->prefix}sellai_chat_logs WHERE session_id = %s ORDER BY id ASC",
+            "SELECT id, role, message, tokens_used, created_at FROM {$wpdb->prefix}sellai_chat_logs WHERE session_id = %s ORDER BY id ASC",
             $session
         ), ARRAY_A );
         if ( ! $messages ) {
@@ -388,6 +391,7 @@ class SellAI_Admin_Conversations {
         $tokens = array_sum( array_map( 'intval', wp_list_pluck( $messages, 'tokens_used' ) ) );
         $user   = (int) ( $conv['user_id'] ?? 0 ) > 0 ? get_userdata( (int) $conv['user_id'] ) : false;
         $item   = $conv + [ 'enquiries' => count( (array) $leads ) ];
+        $rated  = class_exists( 'SellAI_Feedback' ) ? SellAI_Feedback::for_session( $session ) : [];
         ?>
         <p><a href="<?php echo esc_url( self::url() ); ?>">&larr; <?php esc_html_e( 'All conversations', 'sell-ai-chatbot-for-woocommerce' ); ?></a></p>
         <div class="sellai-grid">
@@ -399,8 +403,14 @@ class SellAI_Admin_Conversations {
                             <div class="sellai-line-meta">
                                 <?php echo 'user' === $m['role'] ? esc_html__( 'Customer', 'sell-ai-chatbot-for-woocommerce' ) : esc_html__( 'Assistant', 'sell-ai-chatbot-for-woocommerce' ); ?>
                                 · <?php echo esc_html( self::date( (string) $m['created_at'] ) ); ?>
+                                <?php if ( isset( $rated[ (int) $m['id'] ] ) ) : $sellai_fb = $rated[ (int) $m['id'] ]; ?>
+                                    · <span class="sellai-rating sellai-rating-<?php echo $sellai_fb['rating'] > 0 ? 'up' : 'down'; ?>"><?php echo $sellai_fb['rating'] > 0 ? '👍 ' . esc_html__( 'Helpful', 'sell-ai-chatbot-for-woocommerce' ) : '👎 ' . esc_html__( 'Not helpful', 'sell-ai-chatbot-for-woocommerce' ); ?></span>
+                                <?php endif; ?>
                             </div>
                             <div class="sellai-line-text"><?php echo self::text( (string) $m['message'], (string) $m['role'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in text(). ?></div>
+                            <?php if ( isset( $rated[ (int) $m['id'] ] ) && '' !== $rated[ (int) $m['id'] ]['comment'] ) : ?>
+                                <div class="sellai-rating-comment"><?php echo esc_html( sprintf( /* translators: %s: customer's comment on an answer */ __( 'Customer\'s comment: %s', 'sell-ai-chatbot-for-woocommerce' ), $rated[ (int) $m['id'] ]['comment'] ) ); ?></div>
+                            <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
                 </div>

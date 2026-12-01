@@ -4893,3 +4893,400 @@ msgstr "Les résumés de conversation et les produits qui vous ont été présen
 #, php-format
 msgid "Customers rate this product %s/5."
 msgstr "Les clients notent ce produit %s/5."
+
+#: admin/views/settings.php
+msgid "Helpful"
+msgstr "Utile"
+
+#: admin/views/settings.php
+msgid "Not helpful"
+msgstr "Pas utile"
+
+#: admin/views/settings.php
+#, php-format
+msgid "Customer's comment: %s"
+msgstr "Commentaire du client : %s"
+
+#: admin/views/settings.php
+#, php-format
+msgid "Answer ratings (30 days): 👍 %1$s · 👎 %2$s (%3$s%% helpful)."
+msgstr "Évaluations des réponses (30 jours) : 👍 %1$s · 👎 %2$s (%3$s%% utiles)."
+
+#: admin/views/settings.php
+msgid "Glass"
+msgstr "Verre"
+
+#: admin/views/settings.php
+msgid "Chat button"
+msgstr "Bouton du chat"
+
+#: admin/views/settings.php
+msgid "On phones the button is always round."
+msgstr "Sur les téléphones, le bouton est toujours rond."
+
+#: admin/views/settings.php
+msgid "Icon and text"
+msgstr "Icône et texte"
+
+#: admin/views/settings.php
+msgid "Round, icon only"
+msgstr "Rond, icône seule"
+
+#: admin/views/settings.php
+msgid "Button text"
+msgstr "Texte du bouton"
+
+#: admin/views/settings.php
+msgid "Empty = \"Ask AI\" in the chat language."
+msgstr "Vide = « Demander à l’IA » dans la langue du chat."
+
+#: admin/views/settings.php
+msgid "Products on the welcome screen"
+msgstr "Produits sur l’écran d’accueil"
+
+#: admin/views/settings.php
+msgid "Photos of up to 3 products under the welcome message (and in the round button on phones). A tap asks the assistant about them."
+msgstr "Photos de 3 produits au maximum sous le message d’accueil (et dans le bouton rond sur téléphone). Un appui interroge l’assistant à leur sujet."
+
+#: admin/views/settings.php
+msgid "Best sellers"
+msgstr "Meilleures ventes"
+
+#: admin/views/settings.php
+msgid "Featured products"
+msgstr "Produits mis en avant"
+
+#: admin/views/settings.php
+msgid "Products on sale"
+msgstr "Produits en promotion"
+
+#: admin/views/settings.php
+msgid "Newest products"
+msgstr "Produits les plus récents"
+
+#: admin/views/settings.php
+msgid "Products I choose"
+msgstr "Produits que je choisis"
+
+#: admin/views/settings.php
+msgid "None"
+msgstr "Aucun"
+
+#: admin/views/settings.php
+msgid "Chosen products"
+msgstr "Produits choisis"
+
+#: admin/views/settings.php
+msgid "Product IDs separated by commas (for \"Products I choose\")."
+msgstr "ID des produits séparés par des virgules (pour « Produits que je choisis »)."
+
+#: admin/views/settings.php
+msgid "AI notice"
+msgstr "Mention IA"
+
+#: admin/views/settings.php
+msgid "Show under the welcome message that an AI answers, with a link to the privacy policy."
+msgstr "Indiquer sous le message d’accueil qu’une IA répond, avec un lien vers la politique de confidentialité."
+
+#: admin/views/settings.php
+msgid "Card layout"
+msgstr "Disposition des fiches"
+
+#: admin/views/settings.php
+msgid "In a row, several products scroll sideways and a cart button sits on each photo."
+msgstr "En ligne, plusieurs produits défilent horizontalement et un bouton panier se trouve sur chaque photo."
+
+#: admin/views/settings.php
+msgid "In a row (carousel)"
+msgstr "En ligne (carrousel)"
+
+#: admin/views/settings.php
+msgid "List"
+msgstr "Liste"
+
+#: admin/views/settings.php
+msgid "Answers"
+msgstr "Réponses"
+
+#: admin/views/settings.php
+msgid "Follow-up questions"
+msgstr "Questions de suivi"
+
+#: admin/views/settings.php
+msgid "Under an answer, suggest 2-3 questions the customer may ask next."
+msgstr "Sous une réponse, proposer 2-3 questions que le client pourrait poser ensuite."
+
+#: admin/views/settings.php
+msgid "Answer ratings"
+msgstr "Évaluation des réponses"
+
+#: admin/views/settings.php
+msgid "Thumbs up / down under answers. Ratings and comments are shown in Conversations (needs conversation logging)."
+msgstr "Pouce levé / baissé sous les réponses. Évaluations et commentaires visibles dans Conversations (journal des conversations requis)."
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Ask AI"
+msgstr "Demander à l’IA"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "New conversation"
+msgstr "Nouvelle conversation"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Larger window"
+msgstr "Fenêtre plus grande"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Smaller window"
+msgstr "Fenêtre plus petite"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Our best sellers"
+msgstr "Nos meilleures ventes"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Show me your best sellers"
+msgstr "Montrez-moi vos meilleures ventes"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Recommended for you"
+msgstr "Recommandé pour vous"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Show me the products you recommend"
+msgstr "Montrez-moi les produits que vous recommandez"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "On sale now"
+msgstr "En promotion"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "New in"
+msgstr "Nouveautés"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Show me your new products"
+msgstr "Montrez-moi vos nouveautés"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "An AI assistant answers and can make mistakes."
+msgstr "Un assistant IA répond et peut se tromper."
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Privacy"
+msgstr "Confidentialité"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "You may also ask"
+msgstr "Vous pouvez aussi demander"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Thinking…"
+msgstr "Je réfléchis…"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Searching the shop…"
+msgstr "Je cherche dans la boutique…"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Checking your order…"
+msgstr "Je vérifie votre commande…"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Writing the answer…"
+msgstr "Je rédige la réponse…"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Stopped."
+msgstr "Arrêté."
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Stop the answer"
+msgstr "Arrêter la réponse"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Rate this answer"
+msgstr "Évaluer cette réponse"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Helpful"
+msgstr "Utile"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Not helpful"
+msgstr "Pas utile"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "What was wrong? (optional)"
+msgstr "Qu’est-ce qui n’allait pas ? (facultatif)"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Thank you for your feedback!"
+msgstr "Merci pour votre avis !"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Previous products"
+msgstr "Produits précédents"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "More products"
+msgstr "Plus de produits"
+
+#: admin/views/settings.php
+msgid "Sell.AI chatbot answer ratings"
+msgstr "Sell.AI : évaluations des réponses du chatbot"
+
+#: admin/views/settings.php
+msgid "Chatbot answer ratings"
+msgstr "Évaluations des réponses du chatbot"
+
+#: admin/views/settings.php
+msgid "Rating"
+msgstr "Évaluation"
+
+#: admin/views/settings.php
+msgid "Comment"
+msgstr "Commentaire"
+
+#: admin/views/settings.php
+msgid "If you rate an answer of the assistant (thumbs up or down) and optionally add a comment, we store the rating and the comment with the chat session identifier to improve the assistant."
+msgstr "Si vous évaluez une réponse de l’assistant (pouce levé ou baissé) et ajoutez éventuellement un commentaire, nous enregistrons l’évaluation et le commentaire avec l’identifiant de session du chat afin d’améliorer l’assistant."
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Order number"
+msgstr "Numéro de commande"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "E-mail address used for the order"
+msgstr "Adresse e-mail de la commande"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Check order"
+msgstr "Vérifier la commande"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Enter the order number."
+msgstr "Saisissez le numéro de commande."
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Enter a valid e-mail address."
+msgstr "Saisissez une adresse e-mail valide."
+
+#: includes/class-sellai-i18n.php
+#, php-format
+msgctxt "chat"
+msgid "Order %s"
+msgstr "Commande %s"
+
+#: includes/class-sellai-i18n.php
+#, php-format
+msgctxt "chat"
+msgid "Tell me more about %s"
+msgstr "Parlez-moi de %s"
+
+#: admin/views/settings.php
+msgid "heading and text of the start screen, chat height (px or vh)"
+msgstr "titre et texte de l’écran d’accueil, hauteur du chat (px ou vh)"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Picked for you"
+msgstr "Sélectionnés pour vous"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Sale"
+msgstr "Promo"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Ask the assistant about this product"
+msgstr "Interroger l’assistant sur ce produit"
+
+#: admin/views/settings.php
+msgid "products picked for the visitor with \"Add to cart\" and \"Ask AI\"; context: auto, cart, history or popular"
+msgstr "produits choisis pour le visiteur avec « Ajouter au panier » et « Demander à l’IA » ; context : auto, cart, history ou popular"
+
+#: admin/views/settings.php
+msgid "chat in the page content: a search bar with suggested questions, the answers open right below it"
+msgstr "chat dans le contenu de la page : une barre de recherche avec des questions suggérées, les réponses s’ouvrent juste en dessous"
+
+#: admin/views/settings.php
+msgid "for a chat window"
+msgstr "pour une fenêtre de chat"
+
+#: admin/views/settings.php
+msgid "Compact"
+msgstr "Compacte"
+
+#: admin/views/settings.php
+msgid "Standard"
+msgstr "Standard"
+
+#: admin/views/settings.php
+msgid "Large"
+msgstr "Grande"
+
+#: admin/views/settings.php
+msgid "Custom"
+msgstr "Personnalisée"
+
+#: admin/views/settings.php
+msgid "your size"
+msgstr "votre taille"
+
+#: admin/views/settings.php
+msgid "Width"
+msgstr "Largeur"
+
+#: admin/views/settings.php
+msgid "Height"
+msgstr "Hauteur"
+
+#: admin/views/settings.php
+msgid "On computers. On phones the chat fills almost the whole screen. Customers can also make the window larger with the button in its header."
+msgstr "Sur ordinateur. Sur téléphone, le chat occupe presque tout l’écran. Les clients peuvent aussi agrandir la fenêtre avec le bouton de l’en-tête."
+
+#: admin/views/settings.php
+msgid "Product photos in the button"
+msgstr "Photos de produits dans le bouton"
+
+#: admin/views/settings.php
+msgid "On phones, show 2 photos of the welcome screen products in the round button instead of the icon."
+msgstr "Sur téléphone, afficher 2 photos des produits de l’écran d’accueil dans le bouton rond au lieu de l’icône."
+
+#: admin/views/settings.php
+msgid "Photos of up to 3 products under the welcome message. A tap asks the assistant about them."
+msgstr "Photos de 3 produits au maximum sous le message d’accueil. Un appui interroge l’assistant à leur sujet."

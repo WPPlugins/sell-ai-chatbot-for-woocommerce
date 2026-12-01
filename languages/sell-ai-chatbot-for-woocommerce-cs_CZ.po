@@ -4897,3 +4897,400 @@ msgstr ""
 #, php-format
 msgid "Customers rate this product %s/5."
 msgstr ""
+
+#: admin/views/settings.php
+msgid "Helpful"
+msgstr "Užitečná"
+
+#: admin/views/settings.php
+msgid "Not helpful"
+msgstr "Neužitečná"
+
+#: admin/views/settings.php
+#, php-format
+msgid "Customer's comment: %s"
+msgstr "Komentář zákazníka: %s"
+
+#: admin/views/settings.php
+#, php-format
+msgid "Answer ratings (30 days): 👍 %1$s · 👎 %2$s (%3$s%% helpful)."
+msgstr "Hodnocení odpovědí (30 dní): 👍 %1$s · 👎 %2$s (%3$s%% užitečných)."
+
+#: admin/views/settings.php
+msgid "Glass"
+msgstr "Sklo"
+
+#: admin/views/settings.php
+msgid "Chat button"
+msgstr "Tlačítko chatu"
+
+#: admin/views/settings.php
+msgid "On phones the button is always round."
+msgstr "Na telefonech je tlačítko vždy kulaté."
+
+#: admin/views/settings.php
+msgid "Icon and text"
+msgstr "Ikona a text"
+
+#: admin/views/settings.php
+msgid "Round, icon only"
+msgstr "Kulaté, jen ikona"
+
+#: admin/views/settings.php
+msgid "Button text"
+msgstr "Text tlačítka"
+
+#: admin/views/settings.php
+msgid "Empty = \"Ask AI\" in the chat language."
+msgstr "Prázdné = „Zeptat se AI“ v jazyce chatu."
+
+#: admin/views/settings.php
+msgid "Products on the welcome screen"
+msgstr "Produkty na úvodní obrazovce"
+
+#: admin/views/settings.php
+msgid "Photos of up to 3 products under the welcome message (and in the round button on phones). A tap asks the assistant about them."
+msgstr "Fotky až 3 produktů pod uvítací zprávou (a v kulatém tlačítku na telefonech). Klepnutím se na ně zeptáte asistenta."
+
+#: admin/views/settings.php
+msgid "Best sellers"
+msgstr "Nejprodávanější"
+
+#: admin/views/settings.php
+msgid "Featured products"
+msgstr "Doporučené produkty"
+
+#: admin/views/settings.php
+msgid "Products on sale"
+msgstr "Produkty ve slevě"
+
+#: admin/views/settings.php
+msgid "Newest products"
+msgstr "Nejnovější produkty"
+
+#: admin/views/settings.php
+msgid "Products I choose"
+msgstr "Produkty, které vyberu"
+
+#: admin/views/settings.php
+msgid "None"
+msgstr "Žádné"
+
+#: admin/views/settings.php
+msgid "Chosen products"
+msgstr "Vybrané produkty"
+
+#: admin/views/settings.php
+msgid "Product IDs separated by commas (for \"Products I choose\")."
+msgstr "ID produktů oddělená čárkami (pro „Produkty, které vyberu“)."
+
+#: admin/views/settings.php
+msgid "AI notice"
+msgstr "Upozornění na AI"
+
+#: admin/views/settings.php
+msgid "Show under the welcome message that an AI answers, with a link to the privacy policy."
+msgstr "Pod uvítací zprávou zobrazit, že odpovídá AI, s odkazem na zásady ochrany soukromí."
+
+#: admin/views/settings.php
+msgid "Card layout"
+msgstr "Rozvržení karet"
+
+#: admin/views/settings.php
+msgid "In a row, several products scroll sideways and a cart button sits on each photo."
+msgstr "V řadě se více produktů posouvá do strany a na každé fotce je tlačítko košíku."
+
+#: admin/views/settings.php
+msgid "In a row (carousel)"
+msgstr "V řadě (karusel)"
+
+#: admin/views/settings.php
+msgid "List"
+msgstr "Seznam"
+
+#: admin/views/settings.php
+msgid "Answers"
+msgstr "Odpovědi"
+
+#: admin/views/settings.php
+msgid "Follow-up questions"
+msgstr "Navazující otázky"
+
+#: admin/views/settings.php
+msgid "Under an answer, suggest 2-3 questions the customer may ask next."
+msgstr "Pod odpovědí navrhnout 2-3 otázky, které se zákazník může zeptat dál."
+
+#: admin/views/settings.php
+msgid "Answer ratings"
+msgstr "Hodnocení odpovědí"
+
+#: admin/views/settings.php
+msgid "Thumbs up / down under answers. Ratings and comments are shown in Conversations (needs conversation logging)."
+msgstr "Palec nahoru / dolů pod odpověďmi. Hodnocení a komentáře najdete v Konverzacích (vyžaduje ukládání konverzací)."
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Ask AI"
+msgstr "Zeptat se AI"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "New conversation"
+msgstr "Nová konverzace"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Larger window"
+msgstr "Větší okno"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Smaller window"
+msgstr "Menší okno"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Our best sellers"
+msgstr "Naše nejprodávanější"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Show me your best sellers"
+msgstr "Ukaž mi nejprodávanější produkty"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Recommended for you"
+msgstr "Doporučujeme"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Show me the products you recommend"
+msgstr "Ukaž mi produkty, které doporučujete"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "On sale now"
+msgstr "Právě ve slevě"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "New in"
+msgstr "Novinky"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Show me your new products"
+msgstr "Ukaž mi novinky"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "An AI assistant answers and can make mistakes."
+msgstr "Odpovídá asistent AI, který se může mýlit."
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Privacy"
+msgstr "Soukromí"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "You may also ask"
+msgstr "Můžete se také zeptat"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Thinking…"
+msgstr "Přemýšlím…"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Searching the shop…"
+msgstr "Hledám v obchodě…"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Checking your order…"
+msgstr "Kontroluji vaši objednávku…"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Writing the answer…"
+msgstr "Píšu odpověď…"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Stopped."
+msgstr "Zastaveno."
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Stop the answer"
+msgstr "Zastavit odpověď"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Rate this answer"
+msgstr "Ohodnoťte tuto odpověď"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Helpful"
+msgstr "Užitečná"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Not helpful"
+msgstr "Neužitečná"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "What was wrong? (optional)"
+msgstr "Co bylo špatně? (nepovinné)"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Thank you for your feedback!"
+msgstr "Děkujeme za zpětnou vazbu!"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Previous products"
+msgstr "Předchozí produkty"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "More products"
+msgstr "Další produkty"
+
+#: admin/views/settings.php
+msgid "Sell.AI chatbot answer ratings"
+msgstr "Sell.AI: hodnocení odpovědí chatbota"
+
+#: admin/views/settings.php
+msgid "Chatbot answer ratings"
+msgstr "Hodnocení odpovědí chatbota"
+
+#: admin/views/settings.php
+msgid "Rating"
+msgstr "Hodnocení"
+
+#: admin/views/settings.php
+msgid "Comment"
+msgstr "Komentář"
+
+#: admin/views/settings.php
+msgid "If you rate an answer of the assistant (thumbs up or down) and optionally add a comment, we store the rating and the comment with the chat session identifier to improve the assistant."
+msgstr "Pokud ohodnotíte odpověď asistenta (palec nahoru nebo dolů) a případně přidáte komentář, uložíme hodnocení a komentář s identifikátorem relace chatu, abychom asistenta zlepšili."
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Order number"
+msgstr "Číslo objednávky"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "E-mail address used for the order"
+msgstr "E-mail uvedený v objednávce"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Check order"
+msgstr "Zkontrolovat objednávku"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Enter the order number."
+msgstr "Zadejte číslo objednávky."
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Enter a valid e-mail address."
+msgstr "Zadejte platný e-mail."
+
+#: includes/class-sellai-i18n.php
+#, php-format
+msgctxt "chat"
+msgid "Order %s"
+msgstr "Objednávka %s"
+
+#: includes/class-sellai-i18n.php
+#, php-format
+msgctxt "chat"
+msgid "Tell me more about %s"
+msgstr "Řekni mi víc o: %s"
+
+#: admin/views/settings.php
+msgid "heading and text of the start screen, chat height (px or vh)"
+msgstr "nadpis a text úvodní obrazovky, výška chatu (px nebo vh)"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Picked for you"
+msgstr "Vybráno pro vás"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Sale"
+msgstr "Akce"
+
+#: includes/class-sellai-i18n.php
+msgctxt "chat"
+msgid "Ask the assistant about this product"
+msgstr "Zeptat se asistenta na tento produkt"
+
+#: admin/views/settings.php
+msgid "products picked for the visitor with \"Add to cart\" and \"Ask AI\"; context: auto, cart, history or popular"
+msgstr "produkty vybrané pro návštěvníka s tlačítky „Do košíku“ a „Zeptat se AI“; context: auto, cart, history nebo popular"
+
+#: admin/views/settings.php
+msgid "chat in the page content: a search bar with suggested questions, the answers open right below it"
+msgstr "chat v obsahu stránky: vyhledávací lišta s navrženými otázkami, odpovědi se otevřou přímo pod ní"
+
+#: admin/views/settings.php
+msgid "for a chat window"
+msgstr "pro okno chatu"
+
+#: admin/views/settings.php
+msgid "Compact"
+msgstr "Kompaktní"
+
+#: admin/views/settings.php
+msgid "Standard"
+msgstr "Standardní"
+
+#: admin/views/settings.php
+msgid "Large"
+msgstr "Velké"
+
+#: admin/views/settings.php
+msgid "Custom"
+msgstr "Vlastní"
+
+#: admin/views/settings.php
+msgid "your size"
+msgstr "vaše velikost"
+
+#: admin/views/settings.php
+msgid "Width"
+msgstr "Šířka"
+
+#: admin/views/settings.php
+msgid "Height"
+msgstr "Výška"
+
+#: admin/views/settings.php
+msgid "On computers. On phones the chat fills almost the whole screen. Customers can also make the window larger with the button in its header."
+msgstr "Na počítačích. Na telefonech chat zabírá téměř celou obrazovku. Zákazníci mohou okno také zvětšit tlačítkem v záhlaví."
+
+#: admin/views/settings.php
+msgid "Product photos in the button"
+msgstr "Fotky produktů v tlačítku"
+
+#: admin/views/settings.php
+msgid "On phones, show 2 photos of the welcome screen products in the round button instead of the icon."
+msgstr "Na telefonech zobrazit v kulatém tlačítku místo ikony 2 fotky produktů z úvodní obrazovky."
+
+#: admin/views/settings.php
+msgid "Photos of up to 3 products under the welcome message. A tap asks the assistant about them."
+msgstr "Fotky až 3 produktů pod uvítací zprávou. Klepnutím se na ně zeptáte asistenta."
